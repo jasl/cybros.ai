@@ -66,7 +66,7 @@ gem "ruby-vips", "~> 2.3", require: false
 
 gem "httpx"
 # Validate enterprise identity tokens against the configured issuer's JWKS.
-gem "jwt", "~> 3.1"
+gem "jwt", "~> 3.3"
 # The MCP protocol client uses Nexus's bounded HTTPX transport.
 gem "mcp"
 # MCP OAuth error handlers reference Faraday exception classes even when the
