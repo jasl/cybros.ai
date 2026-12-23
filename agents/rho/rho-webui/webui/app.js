@@ -26,14 +26,19 @@ import { register as registerBackground } from "./features/background/index.js";
 import { register as registerUsage } from "./features/usage/index.js";
 import { register as registerTask } from "./features/task/index.js";
 import { register as registerBots } from "./features/bots/index.js";
+import { questionForm } from "./features/conversation/question_form.js";
+import { botsPage } from "./features/bots/page.js";
 import { register as registerNexus } from "./features/nexus/index.js";
+import { registerSuperagentWorkbenches } from "./bundle/superagent.js";
 
 // The page speaks one control version; a daemon that speaks another gets a
 // sentence instead of a half-working console.
 const CONTROL_VERSION = 4;
 const MODULE_BOOT_DEADLINE = 3000;
 const BUILT_INS = [
-  ["conversation", registerConversation], ["plugins", registerPlugins], ["settings", registerSettings],
+  ["conversation", registerConversation],
+  ["superagent", (ui, shell) => registerSuperagentWorkbenches(ui, shell, { botsPageFactory: () => botsPage(shell), questionForm })],
+  ["plugins", registerPlugins], ["settings", registerSettings],
   ["schedules", registerSchedules], ["bots", registerBots], ["nexus", registerNexus], ["background", registerBackground], ["usage", registerUsage],
   ["task", registerTask],
 ];
@@ -139,7 +144,7 @@ function createSession() {
   const bots = createBots({ call, signal, setup });
   const nexus = createNexus({ call });
   const shell = {
-    signal, slots, call, follow: followStream, artifactBytes: readArtifact, router, navigation, navigate, openPlugin, inventory, modules, setup, theme,
+    signal, slots, call, t, follow: followStream, artifactBytes: readArtifact, router, navigation, navigate, openPlugin, inventory, modules, setup, theme,
     workspaces, bots, nexus, toast, dock, renderError, leave,
     // Settings is a main page; an opener may name the section it lands on.
     settings: { request: settingsRequest, open: (section, item = null) => { if (section) settingsRequest.set({ section, item }); navigate("settings"); } },
@@ -205,12 +210,6 @@ async function main() {
   await resume();
 }
 
-// Leaving tears the page down — streams close and the daemon's followers are
-// released — whether the tab is closing or the document is going into the
-// back/forward cache. A document that comes back from that cache is the
-// torn-down one (a login whose controller is aborted, a session whose frame
-// is gone), so it is rebuilt as a fresh load would be. The first show of a
-// new document has `persisted` false and is `main`'s.
 window.addEventListener("pagehide", () => { login?.destroy(); session?.dispose(); });
 window.addEventListener("pageshow", (event) => { if (event.persisted) resume(); });
 main();

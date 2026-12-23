@@ -144,7 +144,7 @@ turn off more connections or tools; neither it nor a nested child can restore a
 tool absent from its direct parent. Publishing a role creates no additional
 connection authority.
 
-**Follow the initiating conversation** takes the calling task's current model,
+**Follow the delegator** takes the calling task's current model,
 including any completed fallback. **Use the Preset's initial model** takes that
 Preset's resolved default. A model explicitly requested for one delegation
 overrides either choice for that task; it does not edit the Preset. The role's

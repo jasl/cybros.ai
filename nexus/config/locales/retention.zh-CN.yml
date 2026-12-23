@@ -1,0 +1,7 @@
+zh-CN:
+  admin:
+    retentions:
+      updated: "已保存保留设置。"
+  layouts:
+    application:
+      retention: "保留设置"

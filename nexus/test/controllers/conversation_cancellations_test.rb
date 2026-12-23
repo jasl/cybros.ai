@@ -78,7 +78,7 @@ class ConversationCancellationsTest < ActionDispatch::IntegrationTest
     assert_nil @conversation.reload.active_turn_id
     get conversation_turn_variant_path(@conversation, turn.public_id, candidate.public_id)
     assert_response :success
-    assert_select "[data-variant-id=?] .badge", candidate.public_id,
+    assert_select "[data-variant-id=?] span", candidate.public_id,
       text: I18n.t("conversation_console.variant_status.canceled")
   end
 
@@ -295,9 +295,11 @@ class ConversationCancellationsTest < ActionDispatch::IntegrationTest
 
     get new_conversation_cancellation_path(@conversation)
     assert_response :success
-    token = response.parsed_body.at_css("meta[name='csrf-token']")["content"]
+    assert_select "form[action=?][method='post']", conversation_cancellation_path(@conversation)
+
+    # The confirmation uses Rails' header-only CSRF strategy.
     post conversation_cancellation_path(@conversation),
-      params: { authenticity_token: token }, headers: { "Sec-Fetch-Site" => "same-origin" }
+      headers: { "Origin" => request.base_url, "Sec-Fetch-Site" => "same-origin" }
     assert_response :see_other
     assert_predicate seam.run.reload, :stopped?
     assert Input.exists?(queued.id)

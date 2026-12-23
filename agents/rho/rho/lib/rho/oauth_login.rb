@@ -60,6 +60,8 @@ module Rho
       @sessions = {}
       @completion_lock = Mutex.new
       @completing = false
+      @verify_lock = Mutex.new
+      @inflight_verifications = {}
     end
 
     def register(api)
@@ -306,7 +308,7 @@ module Rho
       end
 
       def transport
-        @wire.api_transport || (@transport ||= CybrosAgent::HttpTransport.new(base_url: @home.base_url))
+        @wire.transport
       end
 
       def public_nexus_url = @config.nexus_public_url || @home.base_url
@@ -432,11 +434,13 @@ module Rho
         @sessions[key] = Session.new(oauth: oauth, user: user, agent_public_id: store.agent_public_id)
       end
 
-      # A Human session is verified against Nexus on every request; an unlock
-      # session against the gate as it stands now — the mode may have changed
-      # to `nexus`, the password may have changed — and against the pairing.
+      # A Human session is verified against Nexus on every request; concurrent
+      # browser requests carrying the same bearer share one in-flight check so
+      # a page opening several panels at once pays one WAN round trip while
+      # keeping zero stale revocation window.
       def verified_session(request)
-        session = session_for(bearer(request))
+        raw = bearer(request)
+        session = session_for(raw)
         return nil if session.nil?
         if session.unlock?
           admitted = @paired.call && @access.mode != "nexus" && session.access_mode == @access.mode &&
@@ -444,11 +448,50 @@ module Rho
           return admitted ? [session, nil] : nil
         end
 
-        profile = CybrosAgent::PlatformClient.new(base_url: @home.base_url,
-          credential_provider: session.oauth.method(:platform_credential).to_proc, transport: transport).profile.fetch
-        return nil unless profile.member.public_id == session.user.public_id && profile.member.kind == "human"
+        coalesce_verification(digest(raw)) do
+          profile = CybrosAgent::PlatformClient.new(base_url: @home.base_url,
+            credential_provider: session.oauth.method(:platform_credential).to_proc, transport: transport).profile.fetch
+          next nil unless profile.member.public_id == session.user.public_id && profile.member.kind == "human"
 
-        [session, profile]
+          [session, profile]
+        end
+      end
+
+      def coalesce_verification(key)
+        waiter = nil
+        entry = @verify_lock.synchronize do
+          current = @inflight_verifications[key]
+          if current
+            waiter = Queue.new
+            current[:waiters] << waiter
+            current
+          else
+            @inflight_verifications[key] = { waiters: [] }
+          end
+        end
+        if waiter
+          outcome = waiter.pop
+          raise outcome[:error] if outcome.key?(:error)
+
+          return outcome[:value]
+        end
+
+        begin
+          value = yield
+          broadcast_verification(key, entry, value: value)
+          value
+        rescue Exception => error # rubocop:disable Lint/RescueException
+          broadcast_verification(key, entry, error: error)
+          raise
+        end
+      end
+
+      def broadcast_verification(key, entry, **outcome)
+        waiters = @verify_lock.synchronize do
+          @inflight_verifications.delete(key) if @inflight_verifications[key].equal?(entry)
+          entry[:waiters].dup
+        end
+        waiters.each { |queue| queue << outcome }
       end
 
       def bearer(request) = Array(request.headers["authorization"]).first.to_s[/\ABearer (.+)\z/, 1].to_s

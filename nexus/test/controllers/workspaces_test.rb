@@ -21,8 +21,11 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     get workspaces_path
 
     assert_response :success
+    assert_select "th", text: "Action"
     assert_select "tr[data-workspace-id='#{@shared.public_id}']"
     assert_select "tr[data-workspace-id='#{@dedicated.public_id}']"
+    assert_select "a[href=?][aria-label^=?]", workspace_settings_path(@shared), "Settings for Shared"
+    assert_select "a[href=?][aria-label^=?]", workspace_settings_path(@dedicated), "Settings for #{@dedicated.name}"
     assert_select "tr[data-workspace-id='#{@personal.public_id}']", count: 0
     assert_select "tr[data-workspace-id='#{archived.public_id}']", count: 0
 
@@ -66,7 +69,9 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
 
     get workspace_path(@personal.public_id)
     assert_response :not_found
-    get edit_workspace_path(@personal.public_id)
+    get workspace_settings_path(@personal)
+    assert_response :not_found
+    patch workspace_settings_path(@personal), params: { workspace: { name: "Taken", lock_version: 0 } }
     assert_response :not_found
     post workspace_archival_path(@personal.public_id), params: { command: { lock_version: 0 } }
     assert_response :not_found
@@ -88,16 +93,18 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as @member
 
+    get workspaces_path
+    assert_response :success
+    assert_select "tr[data-workspace-id='#{@shared.public_id}']"
+    assert_select "a[href=?][aria-label^=?]", workspace_settings_path(@shared), "Settings for Shared"
+
     get workspace_settings_path(@shared.public_id)
     assert_response :success
+    assert_select "form[action=?]", workspace_settings_path(@shared), count: 0
     assert_select "form[action=?]", workspace_archival_path(@shared.public_id), count: 0
     assert_select "body", text: /Only the workspace owner/
 
-    get edit_workspace_path(@shared.public_id)
-    assert_redirected_to workspace_path(@shared.public_id)
-    assert_equal I18n.t("workspaces.not_owner"), flash[:alert]
-
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Hijacked",
@@ -121,8 +128,8 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("workspaces.not_owner"), flash[:alert]
   end
 
-  test "name and metadata round-trip through the edit form" do
-    patch workspace_path(@shared.public_id),
+  test "name and metadata round-trip through workspace settings" do
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Renamed",
@@ -131,25 +138,42 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
         },
       }
 
-    assert_redirected_to workspace_path(@shared.public_id)
+    assert_response :see_other
+    assert_redirected_to workspace_settings_path(@shared)
     assert_equal I18n.t("workspaces.update.updated"), flash[:notice]
     assert_equal "Renamed", @shared.reload.name
     assert_equal({ "topic" => "research", "reviewed" => true }, @shared.metadata)
   end
 
-  test "the edit form renders the current metadata object" do
+  test "the former workspace edit and update URLs return not found for the owner" do
+    path = workspace_path(@shared)
+    params = { workspace: { name: "Rename through old URL", lock_version: @shared.lock_version } }
+
+    get "#{path}/edit"
+    assert_response :not_found
+
+    assert_no_changes -> { @shared.reload.name } do
+      patch path, params: params
+      assert_response :not_found
+      put path, params: params
+      assert_response :not_found
+    end
+  end
+
+  test "the settings form renders the current metadata object" do
     @shared.update!(metadata: { "topic" => "research", "reviewed" => true })
 
-    get edit_workspace_path(@shared.public_id)
+    get workspace_settings_path(@shared)
 
     assert_response :success
     assert_select "textarea[name='workspace[metadata]']", text: /"topic": "research"/
     assert_select "textarea[name='workspace[metadata]']", text: /"reviewed": true/
     assert_select "details:not([open]) textarea[name='workspace[metadata]']"
+    assert_select "[role=alert]", text: "Check the fields below and try again.", count: 0
   end
 
   test "a stale edit re-renders with the current row, submitted input, and a refreshed lock" do
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Renamed",
@@ -164,7 +188,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
         "second_attempt": true
       }
     JSON
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Second attempt",
@@ -178,8 +202,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='workspace[metadata]']", text: submitted_metadata
     assert_select "input[type=hidden][name='workspace[lock_version]'][value=?]",
       @shared.reload.lock_version.to_s
-    assert_select "h1", text: "Edit workspace"
-    assert_select "body", text: /Renamed/
+    assert_select "h1", text: "Renamed"
     assert_select "[role=alert]", text: /changed elsewhere/
     assert_equal "Renamed", @shared.reload.name
     assert_equal({ "committed" => true }, @shared.metadata)
@@ -190,7 +213,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
       { "payload" => "x" * Nexus::SizeBounds.fetch(:workspace_metadata_bound) }
     )
 
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "",
@@ -200,6 +223,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
       }
 
     assert_response :unprocessable_entity
+    assert_select "[role=alert]", text: "Check the fields below and try again."
     assert_select "input[name='workspace[name]'][value='']"
     assert_select "textarea[name='workspace[metadata]']", text: oversized_metadata
     assert_select "p.field-error", text: /Name/
@@ -221,7 +245,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
       @shared.update!(name: "Concurrent edit")
       invalid_result
     }) do
-      patch workspace_path(@shared.public_id),
+      patch workspace_settings_path(@shared),
         params: {
           workspace: {
             name: "",
@@ -245,7 +269,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     @shared.update!(name: "Concurrent edit")
     submitted_metadata = %({"unfinished":)
 
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Still shared",
@@ -255,6 +279,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
       }
 
     assert_response :unprocessable_entity
+    assert_select "[role=alert]", text: "Check the fields below and try again."
     assert_select "body", text: /Concurrent edit/
     assert_select "input[name='workspace[name]'][value='Still shared']"
     assert_select "textarea[name='workspace[metadata]']", text: submitted_metadata
@@ -265,7 +290,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert_equal "Concurrent edit", @shared.reload.name
     assert_equal({}, @shared.metadata)
 
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Still shared",
@@ -282,7 +307,7 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
   end
 
   test "metadata JSON must decode to an object" do
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: {
         workspace: {
           name: "Still shared",
@@ -301,10 +326,10 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
   test "a rename outside the active state is refused with the not-active alert" do
     ::Workspaces::Archive.call(workspace: @shared, by: @owner, lock_version: @shared.lock_version)
 
-    patch workspace_path(@shared.public_id),
+    patch workspace_settings_path(@shared),
       params: { workspace: { name: "Too late", lock_version: @shared.reload.lock_version } }
 
-    assert_redirected_to workspace_path(@shared.public_id)
+    assert_redirected_to workspace_settings_path(@shared)
     assert_equal I18n.t("workspaces.not_active"), flash[:alert]
     assert_equal "Shared", @shared.reload.name
   end
@@ -340,8 +365,14 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     assert_match(/accepted/i, flash[:notice])
     assert_equal "archived", @shared.reload.state
 
+    get workspaces_path(tab: "archived")
+    assert_response :success
+    assert_select "tr[data-workspace-id='#{@shared.public_id}']"
+    assert_select "a[href=?][aria-label^=?]", workspace_settings_path(@shared), "Settings for Shared"
+
     get workspace_settings_path(@shared.public_id)
     assert_response :success
+    assert_select "form[action=?]", workspace_settings_path(@shared), count: 0
     assert_select "form[action=?]", workspace_restoration_path(@shared.public_id) do
       assert_select "input[type=hidden][name='command[lock_version]'][value=?]",
         @shared.lock_version.to_s
@@ -481,7 +512,10 @@ class WorkspacesTest < ActionDispatch::IntegrationTest
     get workspace_settings_path(@shared.public_id)
 
     assert_response :success
-    assert_select "a[href=?]", edit_workspace_path(@shared.public_id), text: "Edit details"
+    assert_select "form[action=?]", workspace_settings_path(@shared) do
+      assert_select "input[name='workspace[name]'][value=?]", @shared.name
+      assert_select "input[type=hidden][name='workspace[lock_version]'][value=?]", @shared.lock_version.to_s
+    end
     assert_select "a[href=?]", workspace_ownership_transfer_path(@shared.public_id),
       text: "Transfer ownership"
     assert_select "form[action=?]", workspace_access_mode_path(@shared.public_id) do

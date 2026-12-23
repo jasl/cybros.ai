@@ -86,23 +86,12 @@ module Runs
       def preload(rounds, calls:, tips_by_call_key: {})
         ActiveRecord::Associations::Preloader.new(
           records: rounds,
-          associations: {
-            tool_calls_body: { content_body_entries: :content_fragment },
-            reasoning_trace_body: { content_body_entries: :content_fragment },
-          }
+          associations: %i[tool_calls_body reasoning_trace_body]
         ).call
         nodes = rounds + result_nodes(calls, tips_by_call_key: tips_by_call_key)
         ActiveRecord::Associations::Preloader.new(
           records: nodes,
           associations: { output_body: { content_uploads: { file_attachment: :blob } } }
-        ).call
-        # Captured pictures need the ordered result blocks even when the
-        # output already has a text projection. Batch them across history.
-        ActiveRecord::Associations::Preloader.new(
-          records: nodes.filter_map(&:output_body).select do |body|
-            body.readable_text.nil? || Pairing.pictures(body).any?
-          end,
-          associations: { content_body_entries: :content_fragment }
         ).call
       end
 
@@ -186,25 +175,17 @@ module Runs
         end
       end
 
-      # The round's calls, in the order the model emitted them — the stored
-      # envelope's own order, which the fan and this splice share.
       def round_calls
         @round_calls ||= begin
-          envelope = @node.tool_calls_body
-            &.content_body_entries&.first&.content_fragment&.payload
+          envelope = @node.tool_calls_body&.entry_payloads&.first
           Array(envelope && envelope["items"])
         end
       end
 
-      # The native rung needs the ORIGIN's captured trace and the TARGET's
-      # capability; the ladder decides and never raises. A dropped decision
-      # simply contributes nothing — replay is optional material. The walk
-      # reads the same trace for the round's order, replaying or not.
       def trace_envelope
         return @trace_envelope if defined?(@trace_envelope)
 
-        @trace_envelope = @node.reasoning_trace_body
-          &.content_body_entries&.first&.content_fragment&.payload
+        @trace_envelope = @node.reasoning_trace_body&.entry_payloads&.first
       end
 
       def trace

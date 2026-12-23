@@ -1,7 +1,7 @@
 require "test_helper"
 
-# Destructive collection of a Workspace's model work. Body deletion cascades its entries and upload
-# joins. That releases uploads while leaving fragments to their own age-gated reaper.
+# Destructive collection of a Workspace's model work. Body deletion cascades upload joins,
+# releasing uploads without deleting them or purging their blobs.
 class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
   setup do
     @account = accounts(:cybros)
@@ -18,9 +18,10 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
       workload: "text_generation"
     )
     invocation = DevModelLane.create_invocation!(inference_request: inference_request)
-    InferenceRequestCreateReceipt.create!(
-      inference_request: inference_request, idempotency_key: SecureRandom.uuid,
-      request_digest: SecureRandom.hex(32)
+    IdempotencyReceipt.create!(
+      account: @account, workspace: workspace, acting_user: @owner,
+      host: inference_request, operation: "inference_request_create",
+      idempotency_key: SecureRandom.uuid, request_digest: SecureRandom.hex(32)
     )
     ContentBodies::Replace.call(
       owner: inference_request, role: "input", entries: [{ "text" => "collect me" }],
@@ -56,10 +57,9 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
     assert_nil Workspace.find_by(id: workspace.id)
     assert_nil InferenceRequest.find_by(id: inference_request.id)
     assert_not ContentBody.exists?(id: body.id)
-    assert_equal 0, ContentBodyEntry.where(content_body_id: body.id).count
     assert_equal 0, ContentBodyUpload.where(content_body_id: body.id).count
     assert_equal 0, ModelInvocation.where(workspace_id: workspace.id).count
-    assert_equal 0, InferenceRequestCreateReceipt.where(inference_request_id: inference_request.id).count
+    assert_equal 0, IdempotencyReceipt.where(host_type: "InferenceRequest", host_id: inference_request.id).count
   end
 
   # Collection releases the liveness join without deleting the upload or
@@ -120,18 +120,6 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
     assert_empty updates, "join cascades must not write the upload row"
   end
 
-  # Fragments are strand-then-reap, not cascade: the entry delete releases
-  # them, and the age-gated reaper collects them separately.
-  test "collection strands fragments rather than deleting them" do
-    _workspace, inference_request, = collectible_workspace
-    fragment_id = inference_request.content_bodies.sole.content_body_entries.sole.content_fragment_id
-
-    5.times { break unless collect.more? }
-
-    assert ContentFragment.exists?(id: fragment_id),
-      "an orphaned fragment is the reaper's to collect, on its own age gate"
-  end
-
   # The gate is absence of obligations, not terminal status. Live work keeps
   # the Workspace out of the collectible set entirely.
   test "a Workspace with live work is not collectible" do
@@ -151,7 +139,7 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
       "terminal status alone is not the gate; an unfinished obligation holds the Workspace"
   end
 
-  test "a pending-settlement attempt on terminal work holds the Workspace" do
+  test "a running attempt on terminal work holds the Workspace" do
     workspace = @account.workspaces.create!(
       creator: @owner, owner: @owner, name: "Pending #{SecureRandom.hex(3)}"
     )
@@ -163,19 +151,19 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
     ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 1,
       admission_shape: "priced", deadline_at: 10.minutes.from_now,
-      settlement_state: "pending"
+      provider_started_at: Time.current, status: "running"
     )
-    ModelInvocation.where(id: invocation.id).update_all(status: "completed")
+    ModelInvocation.where(id: invocation.id).update_all(status: "canceled")
     workspace.update_columns(state: "deleted", deleted_at: 31.days.ago)
 
     5.times { break unless collect.more? }
     assert Workspace.exists?(id: workspace.id),
-      "a pending attempt still owns a future receipt; the teardown waits"
+      "a running attempt still owns a future receipt; the teardown waits"
 
     ModelInvocationAttempt.where(model_invocation_id: invocation.id)
-      .update_all(settlement_state: "settled")
+      .update_all(status: "canceled", terminal_at: Time.current)
     5.times { break unless collect.more? }
-    assert_not Workspace.exists?(id: workspace.id), "settled, the fence lifts"
+    assert_not Workspace.exists?(id: workspace.id), "terminalized, the fence lifts"
   end
 
   test "a model-work obligation does not block independent collection leaves" do
@@ -185,12 +173,12 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
     entry = workspace.store_entries.create!(
       namespace: "collection", key: SecureRandom.hex(4), value: { "kept" => false }
     )
-    receipt = WorkspaceCommandReceipt.create!(
+    receipt = IdempotencyReceipt.create!(
       account: @account, workspace: workspace, acting_user: @owner,
       operation: :store_entry_create, idempotency_key: SecureRandom.uuid,
       request_digest: "a" * 64, response_status: 201, response_body: {}
     )
-    WorkspaceCommandReceipt.where(id: receipt.id).update_all(created_at: 25.hours.ago)
+    IdempotencyReceipt.where(id: receipt.id).update_all(created_at: 25.hours.ago)
     inference_request = InferenceRequest.create!(
       account: @account, workspace: workspace, creating_user: @owner,
       workload: "text_generation"
@@ -206,13 +194,13 @@ class Workspaces::CollectModelWorkTest < ActiveSupport::TestCase
 
     assert_equal 2, result[:processed]
     assert_not StoreEntry.exists?(id: entry.id)
-    assert_not WorkspaceCommandReceipt.exists?(id: receipt.id)
+    assert_not IdempotencyReceipt.exists?(id: receipt.id)
     assert Workspace.exists?(id: workspace.id),
       "the Workspace remains while model work still owns an obligation"
     assert InferenceRequest.exists?(id: inference_request.id)
     assert ModelInvocation.exists?(id: invocation.id)
     assert ContentBody.exists?(id: body.id)
-    assert ContentBodyEntry.exists?(content_body_id: body.id)
+    assert_equal [{ "text" => "still required" }], body.reload.entry_payloads
   end
 
   test "collection is bounded and restartable" do

@@ -193,7 +193,8 @@ query!(RunListQuery {
     answering_user_public_id: String,
     agent_public_id: String,
     executor_public_id: String,
-    kind: RunKind
+    kind: RunKind,
+    tool_name: String
 });
 query!(CrossWorkspaceRunQuery {
     workspace_public_id: String,
@@ -207,7 +208,8 @@ query!(CrossWorkspaceRunQuery {
     answering_user_public_id: String,
     agent_public_id: String,
     executor_public_id: String,
-    kind: RunKind
+    kind: RunKind,
+    tool_name: String
 });
 query!(AttentionQuery {
     workspace_public_id: String,
@@ -233,6 +235,7 @@ query!(HistoryQuery {
     before_position: i64,
     limit: u32,
     include_execution: bool,
+    include_tool_outputs: bool,
     execution_before: String,
     execution_prefix: String
 });

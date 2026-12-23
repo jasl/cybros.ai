@@ -1,0 +1,64 @@
+module Rho
+  class Channels
+    class Error < Rho::Error
+    end
+
+    NAMESPACE: String
+    KEY: String
+    ACCEPT_MODES: Array[String]
+    PURPOSES: Array[String]
+    SUBSCRIPTION_MODES: Array[String]
+    DOES_MODES: Array[String]
+    ACTOR_KINDS: Array[String]
+    SOURCE_KEY_PATTERN: Regexp
+    HH_MM_PATTERN: Regexp
+    MAX_OBSERVATIONS: Integer
+    PERSONAL_DESK_SURFACE: String
+
+    def self.register_adapter: (String prefix) { (untyped) -> untyped } -> untyped
+    def self.unregister_adapter: (String prefix) -> untyped
+    def self.adapter_for: (String channel_key) -> (^(untyped) -> untyped)?
+    def self.registered_prefixes: () -> Array[String]
+
+    def initialize: (store: ^() -> untyped, ?clock: ^() -> Time) -> void
+    def overview: () -> Hash[String, untyped]
+    def sources: () -> Array[Hash[String, untyped]]
+    def upsert_source: (
+      source_key: String, name: String, ?kind: String, ?enabled: bool, ?target: String,
+      ?accept_mode: String, ?allowed_senders: Array[String]?, ?allowed_bots: Array[String]?
+    ) -> Hash[String, untyped]
+    def remove_source: (String source_key) -> Hash[String, untyped]
+    def attention_policy: () -> Hash[String, untyped]
+    def update_attention_policy: (?quiet_hours: Hash[String, untyped]?, ?daily_proactive_limit: Integer?) -> Hash[String, untyped]
+    def event_rules: () -> Array[Hash[String, untyped]]
+    def create_event_routine: (
+      name: String, source_key: String, instructions: String, ?pattern: String?, ?does: String, ?enabled: bool
+    ) -> Hash[String, untyped]
+    def update_event_routine: (
+      String public_id, ?name: String?, ?source_key: String?, ?instructions: String?,
+      ?pattern: untyped, ?does: String?, ?enabled: bool?
+    ) -> Hash[String, untyped]
+    def remove_event_routine: (String public_id) -> Hash[String, untyped]
+    def ensure_personal_desk: (
+      client: untyped, workspace_public_id: String, ?default_runner_executor_public_id: String?,
+      ?owner_speaker_public_id: String?, ?current_id: String?
+    ) -> untyped
+    def select_personal_desk: (untyped conversation) -> untyped
+    def ingest: (
+      client: untyped, workspace_public_id: String, source_key: String, external_id: String,
+      thread_key: String, text: String, ?actor_id: String?, ?actor_kind: String, ?addressed: bool,
+      ?delivery_mode: String?, ?payload: Hash[String, untyped], ?model: String?
+    ) { (String target) -> untyped } -> Hash[String, untyped]
+    def resolve_trigger_public_id: (
+      workspace_public_id: String, ?trigger_public_id: String?, ?source_key: String?, ?thread_key: String?, ?external_id: String?
+    ) -> String?
+    def enqueue_reply: (
+      client: untyped, workspace_public_id: String, channel_key: String, thread_key: String,
+      body: String, ?purpose: String, ?conversation_public_id: String?, ?proactive: bool,
+      ?metadata: Hash[String, untyped], ?idempotency_key: String
+    ) -> Hash[String, untyped]
+    def drain_outbox: (
+      client: untyped, workspace_public_id: String, ?channel_key: String?, ?limit: Integer, ?lease_seconds: Integer
+    ) -> Array[Hash[String, untyped]]
+  end
+end

@@ -188,10 +188,6 @@ write_receipts() {
     cp -f "$(dirname "$0")/docker-entrypoint" "$PREFIX/libexec/docker-entrypoint"
     chmod 755 "$PREFIX/libexec/docker-entrypoint"
   fi
-  if [ -f "$(dirname "$0")/t3-setup" ] && ! [ "$(dirname "$0")/t3-setup" -ef "$PREFIX/libexec/t3-setup" ]; then
-    cp -f "$(dirname "$0")/t3-setup" "$PREFIX/libexec/t3-setup"
-    chmod 755 "$PREFIX/libexec/t3-setup"
-  fi
   printf "%s\n" "$RHO_MANIFEST_JSON" > "$PREFIX/manifest.json"
   cat > "$RECEIPT_JSON.new" <<RECEIPT
 {

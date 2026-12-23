@@ -26,11 +26,13 @@ Choosing a specific model pins that provider and model, even when it matches the
 - **Bots** is separate. A Bot's sidebar name opens its unique current conversation; its settings button opens identity, Home, channel target and history controls.
 
 
-The composer offers three ways to deliver a message to running work: **steer** (the default) hands it to the next model boundary of the running reply; **queue** holds it for a later turn; **Send now** inserts a model boundary immediately while long tools keep running and deliver their results later.
+The composer offers three ways to deliver a message to running work: **Steer current work** (the default) hands it to the next model boundary of the running reply; **Queue after current reply** holds it for a later turn; **Send now** inserts a model boundary immediately while long tools keep running and deliver their results later.
 
 **Ctrl+Enter** or **Cmd+Enter** sends normally in a new or idle conversation and uses **Send now** during running work. With an empty composer, it promotes the latest waiting steer instead of sending its words again.
 
 Scroll upward to read earlier messages without following new output. **Jump to latest** returns to the bottom and resumes following.
+
+From a Main Agent conversation you can also open a **Side** branch to ask a side question against a frozen snapshot of the parent conversation without writing to the parent's transcript. Side defaults to writable tools and can be narrowed to read-only tools (`read`, `grep`, `ls`, `find`, `read_process`, `memory_read`); idle sides expire after 24 hours. The conversation side panel also exposes **Background tasks** (delegated work and active communication links) and **Usage** (token and cost summaries), while **Nexus** in the bottom-left sidebar administers providers and models directly when signed in with Nexus.
 
 ## Conversation titles
 
@@ -120,6 +122,8 @@ stopping accepted shells. Re-enable it and select a running shell to reconnect.
 
 On narrow screens, a compact bottom row provides Esc, Tab, Ctrl and arrow keys.
 Tap Ctrl, then type a letter to send a combination such as Ctrl+C or Ctrl+D.
+
+Programs can report [OSC 7501 status](https://www.superlogical.com/rex/docs/build/program-status) to the Web terminal. Its tab shows when a program needs an answer, approval or sign-in. The panel shows the program’s message and progress when available. Respond inside that terminal. Completed and failed reports survive the next shell prompt.
 
 ## Attach to an interactive terminal
 

@@ -27,13 +27,13 @@ class RunnersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: /My runners/
     assert_select "a[href=?]", runner_connection_path, text: "Connect runner"
-    assert_select "tr[data-runner-id='#{private_runner.public_id}']", text: /Human-private.*Ready/m do
-      assert_select "a[href=?]", runner_path(private_runner), text: "Manage"
+    assert_select "li[data-runner-id='#{private_runner.public_id}']", text: /Human-private.*Ready/m do
+      assert_select "a[href=?]", runner_path(private_runner), text: private_runner.display_name, count: 1
       assert_select "button[data-turbo-confirm]", count: 0
     end
-    assert_select "tr[data-runner-id='#{account_wide_runner.public_id}']", text: /Account-wide/
-    assert_select "tr[data-runner-id='#{application.public_id}']", count: 0
-    assert_select "tr[data-runner-id='#{their_runner.public_id}']", count: 0
+    assert_select "li[data-runner-id='#{account_wide_runner.public_id}']", text: /Account-wide/
+    assert_select "li[data-runner-id='#{application.public_id}']", count: 0
+    assert_select "li[data-runner-id='#{their_runner.public_id}']", count: 0
     assert_select "body", text: /mine-private|mine-wide/, count: 0
     assert_select "body", text: /Installation ID/, count: 0
   end
@@ -55,12 +55,12 @@ class RunnersTest < ActionDispatch::IntegrationTest
     get runners_path
 
     assert_response :success
-    assert_select "th", text: "Presence"
-    assert_select "th", text: "Last seen", count: 0
-    assert_select "tr[data-runner-id='#{online.public_id}'] td[title='#{online.reload.last_seen_at.iso8601}']",
+    assert_select "dt", text: "Presence"
+    assert_select "dt", text: "Last seen", count: 0
+    assert_select "li[data-runner-id='#{online.public_id}'] dd span[title='#{online.reload.last_seen_at.iso8601}']",
       text: /Online/
-    assert_select "tr[data-runner-id='#{offline.public_id}'] td", text: /Offline · last seen 3 minutes ago/
-    assert_select "tr[data-runner-id='#{unseen.public_id}'] td", text: /Not yet seen/
+    assert_select "li[data-runner-id='#{offline.public_id}'] dd", text: /Offline · last seen 3 minutes ago/
+    assert_select "li[data-runner-id='#{unseen.public_id}'] dd", text: /Not yet seen/
   end
 
   # Both machine kinds answer to their manager and share the one revoke surface; the page says which
@@ -75,12 +75,12 @@ class RunnersTest < ActionDispatch::IntegrationTest
     get runners_path
 
     assert_response :success
-    assert_select "tr[data-runner-id='#{runner.public_id}']" do
+    assert_select "li[data-runner-id='#{runner.public_id}']" do
       assert_select "[data-executor-kind]", text: "Runner"
     end
-    assert_select "tr[data-runner-id='#{provider.public_id}']", text: /My memory service/ do
+    assert_select "li[data-runner-id='#{provider.public_id}']", text: /My memory service/ do
       assert_select "[data-executor-kind]", text: "Tools provider"
-      assert_select "a[href=?]", runner_path(provider), text: "Manage"
+      assert_select "a[href=?]", runner_path(provider), text: provider.display_name, count: 1
     end
   end
 
@@ -98,7 +98,7 @@ class RunnersTest < ActionDispatch::IntegrationTest
     six_runner_queries = page_render_query_count { get runners_path }
 
     assert_response :success
-    assert_select "tr[data-runner-id]", 6
+    assert_select "li[data-runner-id]", 6
     assert_operator one_runner_queries, :>, 0
     assert_equal one_runner_queries, six_runner_queries,
       "rendering more runner rows must not add SQL queries"
@@ -121,10 +121,10 @@ class RunnersTest < ActionDispatch::IntegrationTest
     get runners_path
 
     assert_response :success
-    assert_select "th", text: "Registered"
-    assert_select "th", text: "Connected", count: 0
-    assert_select "tr[data-runner-id='#{runner.public_id}']" do
-      assert_select "td[title=?]", registered_at.iso8601
+    assert_select "dt", text: "Registered"
+    assert_select "dt", text: "Connected", count: 0
+    assert_select "li[data-runner-id='#{runner.public_id}']" do
+      assert_select "time[datetime=?][title=?]", registered_at.iso8601, registered_at.iso8601
     end
   end
 
@@ -136,7 +136,7 @@ class RunnersTest < ActionDispatch::IntegrationTest
     get runners_path
 
     assert_response :success
-    assert_select "tr[data-runner-id='#{runner.public_id}']", text: /Account-wide/
+    assert_select "li[data-runner-id='#{runner.public_id}']", text: /Account-wide/
     delete runner_credentials_path(runner.public_id)
     assert_redirected_to runner_path(runner)
     assert_predicate runner.reload, :active?
@@ -155,8 +155,8 @@ class RunnersTest < ActionDispatch::IntegrationTest
 
     get runners_path
     assert_response :success
-    assert_select "tr[data-runner-id='#{runner.public_id}']" do
-      assert_select "span", text: "No credential"
+    assert_select "li[data-runner-id='#{runner.public_id}']" do
+      assert_select "dd", text: "No credential"
     end
   end
 

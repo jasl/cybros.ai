@@ -29,7 +29,6 @@ class ModelInvocations::CancelUnstartedTest < ActiveSupport::TestCase
 
       assert_predicate result, :terminalized?
       assert_equal status, attempt.reload.status
-      assert_equal "not_applicable", attempt.settlement_state
       assert_not_nil attempt.terminal_at
     end
   end

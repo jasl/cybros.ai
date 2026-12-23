@@ -105,8 +105,8 @@ class AgentAPI::V1::InferenceRequestEventsChannelTest < ActionCable::Channel::Te
       lifecycle_messages = capture_broadcasts(
         "agent_api:v1:inference_request:#{@inference_request.public_id}:lifecycle"
       ) do
-        InferenceRequestEvents::Append.call(
-          inference_request: @inference_request,
+        Event::Append.call(
+          host: @inference_request,
           items: [{ type: "run_status", payload: { "status" => "failed" } }]
         )
       end
@@ -151,8 +151,8 @@ class AgentAPI::V1::InferenceRequestEventsChannelTest < ActionCable::Channel::Te
 
     assert_no_streams
     delivered = transmissions.length
-    InferenceRequestEvents::Append.call(
-      inference_request: @inference_request,
+    Event::Append.call(
+      host: @inference_request,
       items: [{ type: "text_delta", payload: { "delta" => "too late" } }]
     )
     assert_equal delivered, transmissions.length
@@ -161,8 +161,8 @@ class AgentAPI::V1::InferenceRequestEventsChannelTest < ActionCable::Channel::Te
   test "a rolled-back append broadcasts nothing" do
     messages = capture_broadcasts("agent_api:v1:inference_request:#{@inference_request.public_id}:events") do
       ApplicationRecord.transaction do
-        InferenceRequestEvents::Append.call(
-          inference_request: @inference_request,
+        Event::Append.call(
+          host: @inference_request,
           items: [{ type: "run_status", payload: { "status" => "failed" } }]
         )
         raise ActiveRecord::Rollback

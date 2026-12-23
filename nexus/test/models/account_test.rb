@@ -178,32 +178,30 @@ class AccountTest < ActiveSupport::TestCase
       file: blob
     )
     payload = { "text" => "input" }
-    address = Nexus::ContentAddress.for(account_id: account.id, payload: payload)
-    fragment = account.content_fragments.create!(
-      payload: payload, digest: address.digest
-    )
     selection = DevModelLane.selection(workload: "text_generation")
     inference_request = InferenceRequest.create!(
       workspace: workspace,
       creating_user: creator,
       workload: selection.workload
     )
-    body = inference_request.content_bodies.create!(role: "input")
-    entry = body.content_body_entries.create!(
-      account: account, content_fragment: fragment, position: 0
-    )
+    body = inference_request.content_bodies.create!(role: "input", entries: [payload])
     body.content_body_uploads.create!(content_upload: upload)
     invocation = DevModelLane.create_invocation!(
       inference_request: inference_request, selection: selection,
       internal_creation_key: SecureRandom.uuid
     )
-    receipt = InferenceRequestCreateReceipt.create!(
-      inference_request: inference_request,
+    receipt = IdempotencyReceipt.create!(
+      account: account,
+      workspace: workspace,
+      acting_user: creator,
+      host: inference_request,
+      operation: "inference_request_create",
       idempotency_key: "account-teardown",
-      request_digest: InferenceRequestCreateReceipt.digest_for(
+      request_digest: IdempotencyReceipt.digest_for(
         workload: inference_request.workload, envelope: { "input" => "hello" }
       ),
-      result: { "inference_request_public_id" => inference_request.public_id }
+      response_status: 202,
+      response_body: { "inference_request_public_id" => inference_request.public_id }
     )
     storage_attachment_id = upload.file.attachment.id
     # Provider-lane leaves: each holds a bare accounts FK, so either one left
@@ -229,22 +227,11 @@ class AccountTest < ActiveSupport::TestCase
       account: account, exchange_kind: "user_code_request",
       claimed_at: Time.current, deadline_at: 5.minutes.from_now
     )
-    # Usage/billing leaves (C2-3): budgets and grouping identities hold a
-    # USER FK, the receipt family holds a bare accounts FK, and an Attempt
-    # holds its Invocation under RESTRICT — any one of them left out of the
-    # cascade fails the whole destroy (audit 2026-08-15).
+    # Usage/billing leaves: the receipt family holds a bare accounts FK, and an
+    # Attempt holds its Invocation under RESTRICT — any one of them left out of
+    # the cascade fails the whole destroy.
     Accounts::ConfigureCostUnit.call(account: account, cost_unit: "USD")
-    budget = UsageBudget.create!(
-      account: account, user: creator, user_public_id: creator.public_id,
-      user_kind: creator.kind, starts_at: Time.current, credited_amount: BigDecimal("10"),
-      last_entry_sequence: 1
-    )
-    budget.entries.create!(
-      account_public_id: account.public_id, user_public_id: creator.public_id,
-      entry_sequence: 1, kind: "initial_grant", amount: BigDecimal("10"),
-      cost_unit: "USD", actor_public_id: creator.public_id, operation_key: "account-teardown"
-    )
-    subject = BillingSubject.create!(account: account, owning_user: creator, key: "teardown")
+    creator.update!(cost_limit: BigDecimal("10"))
     attempt = ModelInvocationAttempt.create!(
       account: account, model_invocation: invocation, ordinal: 1, admission_shape: "priced",
       deadline_at: 10.minutes.from_now
@@ -252,14 +239,13 @@ class AccountTest < ActiveSupport::TestCase
     usage_record = UsageRecord.create!(
       account: account, idempotency_key: "account-teardown",
       model_invocation_public_id: invocation.public_id, attempt_ordinal: 1,
-      consumer_user_public_id: creator.public_id, provider_id: "dev",
-      catalog_model_ref: "dev/mock-text", wire_model_id: "mock-text",
+      consumer_user_public_id: creator.public_id, payer_user_public_id: creator.public_id,
+      provider_id: "dev", catalog_model_ref: "dev/mock-text", wire_model_id: "mock-text",
       workload: "text_generation", purpose: "inference_request",
       service_class: "interactive", admission_shape: "priced",
       status: "succeeded", recorded_at: Time.current,
-      cost_unit: "USD", cost_amount: BigDecimal("0.001")
+      cost_unit: "USD", cost_amount: BigDecimal("0.001"), billing_subject_key: "teardown"
     )
-    grant_entry = budget.entries.sole
 
     # The rollup planes (item 7): any account that ever recorded a receipt
     # holds a summary row, and buckets accrue with the drain — both must
@@ -297,9 +283,6 @@ class AccountTest < ActiveSupport::TestCase
     assert_not MemoryDocumentVersion.exists?(user_note.memory_document_version_id)
     assert_not MemoryDocumentVersion.exists?(workspace_note.memory_document_version_id)
 
-    assert_not UsageBudgetEntry.exists?(grant_entry.id)
-    assert_not UsageBudget.exists?(budget.id)
-    assert_not BillingSubject.exists?(subject.id)
     assert_not UsageRecord.exists?(usage_record.id)
     assert_not ModelUsageSummary.exists?(summary.id)
     assert_not ModelUsageTimeBucket.exists?(bucket.id)
@@ -308,13 +291,11 @@ class AccountTest < ActiveSupport::TestCase
     assert_not ModelProviderCredential.exists?(credential.id)
     assert_not ModelProviderOAuthTask.exists?(oauth_task.id)
     assert_not ModelProviderOAuthSession.exists?(oauth_session.id)
-    assert_not InferenceRequestCreateReceipt.exists?(receipt.id)
+    assert_not IdempotencyReceipt.exists?(receipt.id)
     assert_not ModelInvocation.exists?(invocation.id)
-    assert_not ContentBodyEntry.exists?(entry.id)
     assert_not ContentBodyUpload.exists?(content_body: body, content_upload: upload)
     assert_not ContentBody.exists?(body.id)
     assert_not InferenceRequest.exists?(inference_request.id)
-    assert_not ContentFragment.exists?(fragment.id)
     assert_not ContentUpload.exists?(upload.id)
     assert_not Workspace.exists?(workspace.id)
     assert_not User.exists?(creator.id)

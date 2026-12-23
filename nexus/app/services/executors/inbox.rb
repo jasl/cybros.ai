@@ -180,7 +180,7 @@ module Executors
           # reads, the creator is the stamp's, and the turn's answerer is `listable?`'s
           # (the loop derives it from its turn) — small preloads, so a
           # provider's poll stays short.
-          .includes(:addressed_executor, :target_executor, :mcp_connection, :content_bodies,
+          .includes(:addressed_executor, :target_executor, :content_bodies,
             run: [:workspace, :conversation, :creating_user,
                          { variant: { turn: :answering_user } }])
           .order(:id)

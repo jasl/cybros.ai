@@ -14,29 +14,19 @@ class Account < ApplicationRecord
   has_many :member_recovery_authorizations, dependent: :delete_all
   has_many :sso_providers, dependent: :destroy
   has_many :invitations, dependent: :destroy
-  # Model-work leaves fall before the owners their FKs reference; content
-  # bodies before the uploads and fragments their children reference.
-  has_many :inference_request_create_receipts, dependent: :destroy
+  has_many :idempotency_receipts, dependent: :delete_all
+  has_many :outbox_messages, dependent: :delete_all
+  has_many :thread_subscriptions, dependent: :delete_all
+  has_many :external_triggers, dependent: :delete_all
   has_many :content_bodies, dependent: :destroy
-  # Attempts precede the aggregate that owns their Invocation: that FK is
-  # `on_delete::restrict` on purpose, so a surviving attempt would block
-  # the whole teardown at the invocation DELETE.
   has_many :model_invocation_attempts, dependent: :delete_all
   has_many :inference_requests, dependent: :destroy
   has_many :model_invocations, dependent: :destroy
-  # Conversations go descendants-first because the ancestry pin is a RESTRICT
-  # FK; a fork child always out-ids its ancestor, so descending id is the
-  # topological order for free.
-  has_many :conversation_command_receipts, dependent: :delete_all
-  # Account incineration is the whole-database teardown. Release memory
-  # pointers and collections before any of their Conversation/Workspace/User
-  # owners or Speaker subjects; ordinary owner collection is budgeted separately.
   has_many :memory_documents, dependent: :delete_all
   has_many :memory_collections, dependent: :delete_all
   has_many :memory_document_versions, dependent: :delete_all
   has_many :conversations, -> { order(id: :desc) }, dependent: :destroy
   has_many :speakers, dependent: :destroy
-  has_many :content_fragments, dependent: :destroy
   has_many :content_uploads, dependent: :destroy
   has_many :workspaces, dependent: :destroy
   has_many :device_authorizations, dependent: :destroy
@@ -66,11 +56,6 @@ class Account < ApplicationRecord
   # table landing without its teardown vertical.
   has_many :model_usage_summaries, dependent: :delete_all
   has_many :model_usage_time_buckets, dependent: :delete_all
-  has_many :billing_subjects, dependent: :delete_all
-  has_many :usage_budgets, dependent: :destroy
-  # Store entries reference users (the profile host) — the conversation
-  # and workspace hosts already took theirs above through their own
-  # cascades; this line is the user host's.
   has_many :store_entries, dependent: :delete_all
   has_many :users, dependent: :destroy
   has_many :identities, dependent: :destroy

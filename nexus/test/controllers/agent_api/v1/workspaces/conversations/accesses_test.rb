@@ -91,7 +91,7 @@ class AgentAPI::V1::Workspaces::Conversations::AccessesTest < ActionDispatch::In
     end
     assert_equal 0, Conversation.count
     assert_equal 0, ConversationAccessEntry.count
-    assert_equal 0, ConversationCommandReceipt.count, "no receipt was written for a refused create"
+    assert_equal 0, IdempotencyReceipt.count, "no receipt was written for a refused create"
 
     post conversations_path, headers: auth(key: "c-bad-5"), as: :json, params: {
       conversation: { access: { entries: [entry(@curator, "read")] } },

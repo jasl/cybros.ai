@@ -1,0 +1,22 @@
+<%# locals: (workspace:, choices:) %>
+<details class="relative min-w-0 max-w-60 flex-auto" data-controller="dropdown" data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+  <summary class="sidebar-item list-none">
+    <span class="iconify heroicons--folder-20-solid size-5 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true"></span>
+    <span class="truncate"><%= workspace.name %></span>
+    <span class="sr-only"> · <%= t("management_console.switch_workspace") %></span>
+    <span class="iconify heroicons--chevron-down-16-solid ms-auto size-4 shrink-0 text-zinc-500" aria-hidden="true"></span>
+  </summary>
+  <div class="dropdown-panel start-0 max-h-[min(20rem,65dvh)] w-64 max-w-[calc(100vw-6rem)] overflow-y-auto">
+    <p class="px-2 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"><%= t("management_console.switch_workspace") %></p>
+    <% choices.each do |choice| %>
+      <% active = choice.public_id == workspace.public_id %>
+      <%= link_to workspace_path(choice), class: "dropdown-item justify-between", aria: { current: ("true" if active) } do %>
+        <span class="min-w-0 wrap-anywhere"><%= choice.name %></span>
+        <% if active %><span class="iconify heroicons--check-16-solid" data-slot="trailing" aria-hidden="true"></span><% end %>
+      <% end %>
+    <% end %>
+    <div class="mt-1 border-t border-zinc-950/10 pt-1 dark:border-white/10">
+      <%= link_to t("layouts.application.all_workspaces"), workspaces_path, class: "dropdown-item" %>
+    </div>
+  </div>
+</details>

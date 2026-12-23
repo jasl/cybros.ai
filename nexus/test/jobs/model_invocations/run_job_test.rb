@@ -47,7 +47,6 @@ class ModelInvocations::RunJobTest < ActiveJob::TestCase
     # Terminal apply consumes the send in the same job pass now: the client
     # answered, so the rows say so, and the receipt landed with them.
     assert_equal "completed", attempt.status
-    assert_equal "settled", attempt.settlement_state
     receipt = UsageRecord.find_by!(
       model_invocation_public_id: attempt.model_invocation.public_id
     )
@@ -141,7 +140,6 @@ class ModelInvocations::RunJobTest < ActiveJob::TestCase
     attempt.reload
     assert_not_predicate attempt, :started?, "nothing may be claimed for a request we cannot build"
     assert_equal "failed", attempt.status
-    assert_equal "not_applicable", attempt.settlement_state
     assert_not_nil attempt.terminal_at
     # And the budget is intact: an ordinal that never started spends none of it.
     assert_not ModelInvocations::AttemptOrdinal.budget_spent?(
@@ -160,7 +158,6 @@ class ModelInvocations::RunJobTest < ActiveJob::TestCase
 
     assert_equal "failed", attempt.reload.status
     assert_equal "priced", attempt.admission_shape
-    assert_equal "not_applicable", attempt.settlement_state
   end
 
   # THE PERSON SEES THE TOKENS WHICHEVER HOST EXECUTES. This host built no sink at all, so a reply

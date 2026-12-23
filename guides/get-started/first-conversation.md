@@ -88,7 +88,6 @@ After setup, the status can include:
 
 ```text
 nexus:     http://localhost:3000
-mode:      full
 instance:  b3597805
 daemon:    not running
 state:     connected (no daemon running)
@@ -119,9 +118,9 @@ example:
 ```text
 rho 0.1.0 listening on http://127.0.0.1:56588 (active)
 console: open it with `rho console`
-announcement: /Users/guochunzhong/.rho/tmp/announcement.json
-log:  /Users/guochunzhong/.rho/log/rho.log
-work: /Users/guochunzhong/.rho/work
+announcement: /home/user/.rho/tmp/announcement.json
+log:  /home/user/.rho/log/rho.log
+work: /home/user/.rho/work
 ```
 
 In a second terminal, enter the same `agents/rho/rho` directory and check status
@@ -140,8 +139,9 @@ state:     signed in
 runner:    01a15402-bea1-7ff5-9bad-08c233df9bae serving 22 tools (socket connected, swept 7)
   member: live
   executor_transport: live
-workspace: dedicated rho on s-MBP-M4-Pro.local (01a15405-04ed-7c0e-aa4d-4d453e082dd6)
+workspace: dedicated rho on workstation.local (01a15405-04ed-7c0e-aa4d-4d453e082dd6)
 model:     kimi_code/k3.1-pro
+fallback:  none
 ```
 
 The port, IDs, hostname, paths and tool count vary by installation.

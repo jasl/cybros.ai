@@ -32,7 +32,7 @@ class InferenceRequests::RequestEnvelopeTest < ActiveSupport::TestCase
     encoded = Nexus::CanonicalJson.encode(build.envelope)
 
     assert_includes encoded, %("billing_subject":null)
-    assert_not_equal InferenceRequestCreateReceipt.digest_for(
+    assert_not_equal IdempotencyReceipt.digest_for(
       workload: "text_generation", envelope: build.envelope.except("billing_subject")
     ), digest(build)
   end
@@ -58,7 +58,7 @@ class InferenceRequests::RequestEnvelopeTest < ActiveSupport::TestCase
   end
 
   test "a billing subject key too long to store is refused, not raised" do
-    result = build(billing_subject: "x" * (BillingSubject::KEY_MAX_LENGTH + 1))
+    result = build(billing_subject: "x" * (Nexus::BillingTag::MAX_LENGTH + 1))
 
     assert_not_predicate result, :accepted?
     assert_equal InferenceRequests::RequestEnvelope::BILLING_SUBJECT_TOO_LONG, result.refusal

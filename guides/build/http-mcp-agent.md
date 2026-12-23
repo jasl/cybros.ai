@@ -7,11 +7,16 @@ bundle and refresh it through the application's existing credential storage.
 
 ## 1. Prepare the service account
 
-In Nexus Settings → MCP connections, the Human creates a connection and chooses
-its authentication method. For OAuth, choose **Authorize service**, finish the
-service's browser consent and return to Nexus. For Bearer authentication, supply
-a token for the same external account. Then choose **Discover tools**. Save the
-connection UUID. The owner's Main Agent and named Agents can use it through
+In Nexus **Settings → MCP connections**, create a connection and choose its
+authentication method. For Bearer authentication, supply a token for the
+external account.
+
+If the connection is disabled, check **Enabled** under **Connection settings**
+and choose **Save connection**. For OAuth, choose **Authorize service**,
+complete the service's consent flow in your browser and return to Nexus.
+
+Choose **Discover tools** and save the connection UUID.
+The owner's Main Agent and named Agents can use it through
 their current steward relationship, without separate grants. See [Manage MCP connections](../reference/platform-api/mcp-connections.md).
 
 ## 2. Declare exact tools
@@ -62,7 +67,7 @@ operation_key = SecureRandom.uuid
 accepted = chat.inputs.create(
   kind: "direct_reply", delivery_mode: "queue",
   text: "Find the documents about the next release.",
-  model: { model: model_ref },
+  model: model_ref,
   idempotency_key: operation_key
 )
 input_id = accepted.public_id
@@ -75,9 +80,7 @@ window has elapsed, recover known resources before repeating an uncertain write.
 
 ## 4. Follow the exact execution
 
-This bounded HTTP observer follows the input's original candidate and its
-automatic fallback lineage. Manual regeneration or another active candidate is
-a different execution. It returns pending decisions for the application's UI.
+This bounded HTTP observer shows the raw HTTP correlation behind `chat.input_execution(input_id)`: it follows the input's original candidate and its automatic fallback lineage. Manual regeneration or another active candidate is a different execution. It returns pending decisions for the application's UI.
 
 ```ruby
 def observe_reply(chat, workspace, input_id, seconds: 120)

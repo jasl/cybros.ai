@@ -4,9 +4,8 @@ Status: implemented and locally verified, 2026-10-06. This is the naming contrac
 breaking change, alongside [multi-environment execution](nexus-multi-environment.md).
 It is implemented in this checkout; deployment is a separate task.
 
-The 2026-10-15 terminology reset updates the canonical names below; its
-implementation and verification record is in
-[the reset plan](../plans/2026-10-15-nexus-terminology-reset.md).
+The 2026-10-15 terminology reset established the canonical names below across
+models, routes, payloads and SDKs.
 
 Use familiar AI and agent terminology where the responsibility matches. Preserve
 distinctions that carry identity, authority or lifecycle. A naming change alone
@@ -65,12 +64,12 @@ in-process orchestration class called Runner in some SDKs.
 | Session | Human login credential in the Platform API | Not a Conversation or an execution resource |
 | ModelInvocation | One sealed logical model invocation | Owns semantic input and cancellation/status independently of provider retries |
 | ModelInvocationAttempt | One provider execution attempt for an invocation | Distinct from task retry generations and content Variants |
-| InferenceRequest | Public aggregate for direct model inference outside an agent Run | Covers text, image, speech, transcription and embedding; fallback may create more than one invocation |
+| InferenceRequest | Public aggregate for direct model inference outside an agent Run | Covers text, image, speech, transcription, embedding and decision; fallback may create more than one invocation |
 | Operation | An idempotently accepted command owned by a claimed ToolTask, with an observation | Not a synonym for every task or provider attempt |
 | Schedule | Durable instruction and clock which dispatches child conversations | Separate from a Rails background Job and from one dispatch |
 | RunnerEffects | Read projection of retained claimed-write evidence per Runner | Evidence of possible effects, not a snapshot or proof a write completed |
 | Runner checkpoint | Opaque restoration data supplied by a Runner | May be missing; does not necessarily cover processes, browser state or external services |
-| Memory | Agent-consumable persisted memory documents and versions | Not conversation transcript, model context or arbitrary Store entries |
+| Memory | `MemoryCollection`-backed persisted memory documents and versions across user, workspace, conversation, agent and speaker scopes | Not conversation transcript, model context or arbitrary Store entries |
 | Store | Existing scoped application key/value persistence | Keep its existing scopes; do not rename it Memory |
 | Artifact | User-facing generated or referenced output | Use existing content/upload/resource-link ownership; this word adds no Artifact table |
 | ContentBody / ContentFragment / ContentUpload | Existing structured content and upload storage responsibilities | Keep concrete storage nouns and protocol content types |

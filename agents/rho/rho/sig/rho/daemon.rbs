@@ -29,6 +29,7 @@ module Rho
       EXECUTOR_INBOX_CHANNEL: String
       WORK_AVAILABLE: String
       WORK_CANCELED: String
+      OPERATION_READY: String
       TOOL_CALL_KIND: String
       ASK_KIND: String
       APPROVAL_KIND: String
@@ -47,8 +48,10 @@ module Rho
     class Wire
       attr_accessor api_transport: untyped
       def initialize: (base_url: String, ?api_transport: untyped) -> void
+      def transport: () -> untyped
       def client: (?untyped credential, ?credential_provider: untyped) -> CybrosAgent::Client
       def executor_client: (?untyped credential, ?credential_provider: untyped) -> CybrosAgent::ExecutorClient
+      def close: () -> nil
     end
 
     # Every fact that moves together when a credential lineage begins, rotates
@@ -492,6 +495,8 @@ module Rho
       def member_plane: (?untyped request, ?body: bool, ?host_public_id: String?, ?require_workspace: bool, ?workspace_public_id: String?) { (untyped, String?, untyped, untyped) -> untyped } -> untyped
       def executor_plane: () { (untyped) -> untyped } -> untyped
       def runs_for: (untyped client, String workspace_public_id) -> untyped
+      def channel_bot_conversation: (untyped client, String target, String workspace) -> untyped
+      def personal_desk: (client: untyped, workspace_public_id: String, ?owner_speaker_public_id: String?, ?default_runner_executor_public_id: String?) -> untyped
       def backing_run: (String public_id) -> String
       def execution_contexts: (untyped client, **untyped options) -> Hash[String, untyped]
       def conversation_tool_names: (String public_id, untyped workspace, client: untyped, ?to: String?, ?tool_names: untyped, ?include_contexts: bool, ?document: CybrosAgent::Api::Conversation?) -> (Array[String]? | Hash[Symbol, untyped] | Refusal)

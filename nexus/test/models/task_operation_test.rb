@@ -6,7 +6,7 @@ class TaskOperationTest < ActiveJob::TestCase
     @workspace = workspaces(:shared)
   end
 
-  test "a captured observation survives child retry through shared fragments" do
+  test "a captured observation survives child retry through its sealed entries" do
     run = seed(tool("parent", "read_file"), tool("child", "read_file", "on_failure" => "halt"))
     start_loop(run)
     parent = run.tasks.find_by!(node_key: "parent")
@@ -21,19 +21,20 @@ class TaskOperationTest < ActiveJob::TestCase
       node: child, claim_token: child_claim.claim_token, outcome: "failed", content: "first failure"
     ), :applied?
     operation = operation_for(parent)
-    before = ContentFragment.count
+    expected_entries = child.output_body.entry_payloads
     captured = ContentBodies::Replace.call(owner: operation, role: "observation",
-      entries: child.output_body.entry_payloads, seal: true)
+      entries: expected_entries, seal: true)
     assert_predicate captured, :accepted?
     operation.update!(observed_position: 2, observation: { "status" => "failed", "task_key" => child.node_key })
 
-    assert_equal before, ContentFragment.count, "the observation adopts immutable payloads"
+    assert_equal expected_entries, operation.observation_body.entry_payloads
     retry_result = Runs::Tasks::Retry.call(Runs::Tasks::Retry::Command.new(
       run: run, task_key: child.node_key, acting_user: @human
     ))
     assert_predicate retry_result, :accepted?, retry_result.outcome.inspect
     assert_nil child.reload.output_body
     assert_equal "first failure", operation.reload.observation_body.effective_text
+    assert_equal expected_entries, operation.observation_body.entry_payloads
     assert_equal "failed", operation.observation.fetch("status")
     assert_predicate operation.observation_body, :sealed?
   end
@@ -51,18 +52,16 @@ class TaskOperationTest < ActiveJob::TestCase
     assert_includes operation.errors.details.fetch(:observed_position).pluck(:error), :readonly
   end
 
-  test "task deletion collects its operation bodies without deleting shared fragments" do
+  test "task deletion collects its operation bodies" do
     node = seed(tool("parent", "read_file")).tasks.sole
     operation = operation_for(node)
     body = ContentBodies::Replace.call(owner: operation, role: "observation",
       entries: [{ "text" => "captured" }], seal: true).body
-    fragment = body.content_body_entries.sole.content_fragment
 
     Runs::Reap.destroy_aggregate(Run.find(node.run_id))
 
     assert_not TaskOperation.exists?(operation.id)
     assert_not ContentBody.exists?(body.id)
-    assert ContentFragment.exists?(fragment.id)
   end
 
   private

@@ -123,6 +123,8 @@ impl ThreadAccumulator {
                 is_error: None,
                 title: None,
                 metadata: None,
+                tool_input: None,
+                output: None,
                 output_preview: None,
                 output_bytes: None,
                 started_at: None,

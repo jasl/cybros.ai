@@ -1,0 +1,45 @@
+<%# locals: (workspace:, name:, metadata:, name_errors:, metadata_errors:, lock_version:) %>
+<%= form_with url: workspace_settings_path(workspace), method: :patch, scope: :workspace do |form| %>
+  <% if name_errors.any? || metadata_errors.any? %>
+    <div class="mb-3">
+      <%= render "shared/validation_alert", title: t(".update_failed") %>
+    </div>
+  <% end %>
+  <div class="settings-fields">
+    <%= render layout: "shared/form_row", locals: { form:, attribute: :name, label: t(".name") } do %>
+      <%= validated_field form, :text_field, :name, name_errors, value: name, required: true, maxlength: Workspace::NAME_MAX_LENGTH %>
+    <% end %>
+    <%= tag.details open: metadata_errors.any?, class: "detail-disclosure" do %>
+      <summary><%= t(".advanced_metadata") %></summary>
+      <div class="mt-3 grid min-w-0 gap-x-8 gap-y-3 pb-6 @xl/form:grid-cols-2">
+        <div>
+          <%= form.label :metadata, t(".metadata_json"), class: "form-label" %>
+          <p id="<%= form.field_id(:metadata, :description) %>" class="description-text">
+            <%= t(".metadata_hint", maximum: (number_to_human_size(Nexus::SizeBounds.fetch(:workspace_metadata_bound)))) %>
+          </p>
+        </div>
+        <div class="min-w-0">
+          <% metadata_error_id = form.field_id(:metadata, :errors) %>
+          <% metadata_describedby = [
+            form.field_id(:metadata, :description),
+            (metadata_error_id if metadata_errors.any?),
+          ].compact.join(" ") %>
+          <%= form.text_area :metadata,
+            value: metadata,
+            rows: 10,
+            spellcheck: false,
+            class: class_names("form-textarea min-h-40 w-full font-mono", "form-input-invalid": metadata_errors.any?),
+            aria: {
+              invalid: metadata_errors.any?.to_s,
+              describedby: metadata_describedby,
+            } %>
+          <%= validator_hints(metadata_errors, id: metadata_error_id) %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  <%= form.hidden_field :lock_version, value: lock_version %>
+  <div class="mt-6 flex justify-end">
+    <%= form.submit t(".save_changes"), class: "action-primary" %>
+  </div>
+<% end %>

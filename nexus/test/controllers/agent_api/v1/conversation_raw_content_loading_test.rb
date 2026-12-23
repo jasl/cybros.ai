@@ -5,7 +5,7 @@ class AgentAPI::V1::ConversationRawContentLoadingTest < ActionDispatch::Integrat
   include ConversationAPITestHelper
   include InvocationHarness
 
-  test "materializing a raw reply batches its fragments and preserves the submitted request" do
+  test "materializing a raw reply batches its bodies and preserves the submitted request" do
     _, one = materialize_raw_reply(1)
     _, many = materialize_raw_reply(21)
 
@@ -34,7 +34,7 @@ class AgentAPI::V1::ConversationRawContentLoadingTest < ActionDispatch::Integrat
       assert_response :accepted
 
       Current.reset
-      queries = fragment_reads { perform_enqueued_jobs(only: Conversations::Inputs::DrainJob) }
+      queries = body_reads { perform_enqueued_jobs(only: Conversations::Inputs::DrainJob) }
       turn = conversation.turns.sole
       variant = turn.active_variant
       assert_nil variant.run
@@ -53,7 +53,7 @@ class AgentAPI::V1::ConversationRawContentLoadingTest < ActionDispatch::Integrat
       apply_via(attempt, json_response(400, { "error" => { "message" => "request refused" } }))
       assert_equal "provider_http_error", invocation.reload.failure_reason_key
 
-      queries = fragment_reads do
+      queries = body_reads do
         Conversations::Turns::ConvergeJob.perform_now(conversation.id, { "invocation_id" => invocation.id })
       end
       assert_equal "failed", conversation.turns.sole.status
@@ -65,16 +65,16 @@ class AgentAPI::V1::ConversationRawContentLoadingTest < ActionDispatch::Integrat
     def assert_batched_reads(one, many, operation)
       assert_operator one.length, :>, 0
       assert_operator many.length, :<=, one.length, -> {
-        "#{operation} must not add a fragment read per message.\n" \
+        "#{operation} must not add a content_bodies read per message.\n" \
           "One message:\n#{one.join("\n")}\nMany messages:\n#{many.join("\n")}"
       }
     end
 
-    def fragment_reads
+    def body_reads
       queries = []
       observer = lambda do |*, payload|
         sql = payload.fetch(:sql)
-        if !payload[:cached] && sql.match?(/\ASELECT\b.*\bFROM "content_fragments"/m)
+        if !payload[:cached] && sql.match?(/\ASELECT\b.*\bFROM "content_bodies"/m)
           queries << sql
         end
       end

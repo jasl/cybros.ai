@@ -269,22 +269,24 @@ class CheckpointsStoreTest < Minitest::Test
       @log.named("checkpoint_skipped")
   end
 
-  # THE TIMEOUT ARM (M-mf6): a stubbed git that answers init and config
-  # and then hangs — with a child of its own — under a clock near zero.
-  # The capture is skipped `timeout` (not final), and the GROUP is dead:
-  # both pids the stub recorded are gone.
   def test_a_git_past_the_wall_clock_is_killed_as_a_tree_and_the_capture_is_skipped_timeout
     write("a.txt", "a")
     write(".gitignore", "ignored\n")
     pids = File.join(@tmp, "pids")
     source = <<~SH
+      pids=#{Shellwords.escape(pids)}
       sleep 30 &
       child=$!
-      printf '%s\n%s\n' "$$" "$child" > #{Shellwords.escape(pids)}
+      printf '%s\n%s\n' "$$" "$child" > "$pids.tmp"
+      mv "$pids.tmp" "$pids"
       wait "$child"
     SH
     with_stub_git(source) do |git|
-      store = open_store(git: git, capture_timeout_seconds: 0.4)
+      # Give the real git init time to finish. Advance past the deadline once
+      # the hanging command publishes both PIDs; real time still bounds setup.
+      budget = 5
+      clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) + (File.exist?(pids) ? budget : 0) }
+      store = open_store(git: git, clock: clock, capture_timeout_seconds: budget)
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       skip = store.capture(run_public_id: "al-1")
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
@@ -292,8 +294,8 @@ class CheckpointsStoreTest < Minitest::Test
       assert_kind_of Skip, skip
       assert_equal "timeout", skip.reason
       refute_predicate skip, :final?
-      assert_operator elapsed, :<, 5, "the wall clock bounds the capture"
-      recorded = File.read(pids).split.map(&:to_i)
+      assert_operator elapsed, :<, budget, "the wall clock bounds the capture"
+      recorded = File.readlines(pids).map { |line| Integer(line) }
       assert_equal 2, recorded.length, "the stub and its child were both recorded"
       recorded.each { |pid| assert_process_gone(pid) }
       assert_equal ["timeout"], @log.named("checkpoint_skipped").map { |f| f[:reason] }

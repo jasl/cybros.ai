@@ -263,7 +263,8 @@ module Rho
                 tool_input: row.tool_input, effect_profile: row.effect_profile }
               else {}
               end
-            { kind: row.kind, workspace_public_id: row.workspace_public_id, run_public_id: row.run_public_id, task_key: row.task_key,
+            { kind: row.kind, workspace_public_id: row.workspace_public_id, conversation_public_id: row.conversation_public_id,
+              run_public_id: row.run_public_id, task_key: row.task_key,
               **detail, deadline_at: row.deadline_at }.compact
           end
 

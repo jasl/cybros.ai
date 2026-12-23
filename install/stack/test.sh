@@ -71,10 +71,6 @@ case "$*" in
     ;;
   *' up -d '*) [ "${TEST_UP_FAIL:-0}" = 0 ] ;;
   *' exec -T -e CMCTL_HOME=/var/lib/rho/cmctl rho cmctl '*) cat > "$TEST_CMCTL_STDIN" ;;
-  *' exec -T rho /opt/rho/libexec/t3-setup '*|*' exec -T rho /opt/rho/libexec/docker-entrypoint t3 project '*|*' exec -T rho /opt/rho/libexec/docker-entrypoint t3 create '*)
-    [ "${TEST_T3_SAVE_FAIL:-0}" = 0 ] || exit 1
-    printf '%s\n' '{"saved":true,"applied":false,"published":false,"restart_required":true}'
-    ;;
   *) exit 0 ;;
 esac
 DOCKER
@@ -198,22 +194,6 @@ grep -q 'exec -T rho rho connect$' "$TEST_DOCKER_LOG" || fail 'device login bypa
 grep -q ' logs --tail 100 nexus$' "$TEST_DOCKER_LOG" || fail 'logs missing'
 if grep -q 'down\|volume rm' "$TEST_DOCKER_LOG"; then fail 'destructive cleanup invoked'; fi
 check 'management uses existing CLIs, preserves piped secrets and retains data'
-
-: > "$TEST_DOCKER_LOG"
-{
-  "$install_dir/cybros" t3 local
-  "$install_dir/cybros" t3 host http://host.docker.internal:3773
-  "$install_dir/cybros" t3 project fixture-project
-  "$install_dir/cybros" t3 create /home/runner
-} > "$test_root/t3.log"
-[ "$(grep -c ' restart rho$' "$TEST_DOCKER_LOG")" = 4 ] || fail 'saved T3 configuration did not restart rho'
-grep -q '"saved":true,"applied":false' "$test_root/t3.log" || fail 'saved pending settings were reported as applied'
-: > "$TEST_DOCKER_LOG"
-if TEST_T3_SAVE_FAIL=1 "$install_dir/cybros" t3 project invalid > "$test_root/failure.log" 2>&1; then fail 'refused T3 project save was swallowed'; fi
-if grep -q ' restart rho$' "$TEST_DOCKER_LOG"; then fail 'rho restarted after refused T3 configuration'; fi
-"$install_dir/cybros" t3 status > /dev/null
-if grep -q ' restart rho$' "$TEST_DOCKER_LOG"; then fail 'offline T3 status restarted rho'; fi
-check 'T3 setup and project saves restart rho; refused saves and status preserve the running process'
 
 : > "$TEST_DOCKER_LOG"
 if TEST_UPDATE_FAIL=1 "$install_dir/cybros" update 2610080750 > "$test_root/failure.log" 2>&1; then fail 'upgrade failure swallowed'; fi

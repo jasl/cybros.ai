@@ -33,7 +33,7 @@ class Runs::ReapTest < ActiveSupport::TestCase
     assert_equal 0, Task.where(id: node_ids).count
     assert_equal 0, RunEdge.where(run_id: run.id).count
     assert_equal 0, EventItem.where(host: run).count
-    assert_equal 0, RunCreateReceipt.where(run_id: run.id).count
+    assert_equal 0, IdempotencyReceipt.where(host_type: "Run", host_id: run.id).count
     assert_equal 0, ContentBody.where(task_id: node_ids).count,
       "each task took its bodies with it"
   end
@@ -84,16 +84,13 @@ class Runs::ReapTest < ActiveSupport::TestCase
 
   test "expired receipts reap without touching the loops they described" do
     run = create_loop!
-    RunCreateReceipt.where(run_id: run.id)
-      .update_all(created_at: 2.days.ago)
-    RunAppendReceipt.where(run_id: run.id)
-      .update_all(created_at: 2.days.ago)
+    run.run_create_receipts.update_all(created_at: 2.days.ago)
+    run.run_append_receipts.update_all(created_at: 2.days.ago)
 
-    RunCreateReceipts::ReapJob.perform_now
-    RunAppendReceipts::ReapJob.perform_now
+    Sweeps::Maintenance.reap_receipts
 
-    assert_equal 0, RunCreateReceipt.where(run_id: run.id).count
-    assert_equal 0, RunAppendReceipt.where(run_id: run.id).count
+    assert_equal 0, run.run_create_receipts.count
+    assert_equal 0, run.run_append_receipts.count
     assert_not_nil Run.find_by(id: run.id)
     assert_equal 2, run.tasks.count
   end

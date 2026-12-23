@@ -26,7 +26,7 @@ en:
     no_amount_samples: Not available
     amount_samples: "%{count} receipts with a recorded amount."
     amount_note: Amount samples count non-null money, including true zero. Cost completeness follows receipt evidence rules; a failed receipt without money can be complete while having no amount sample. Unknown cost never becomes a zero charge.
-    model_latency_note: Nearest-rank p50 and p95 of available integer millisecond samples. Missing values are excluded independently; zero is valid. Duration covers Dispatch IO. TTFT is captured only after a text or reasoning delta.
+    model_latency_note: Nearest-rank p50 and p95 of available integer millisecond samples. Missing values are excluded independently; zero is valid. Duration includes dispatch I/O. TTFT is captured only after a text or reasoning delta.
     metric: Metric
     samples: Samples
     missing: Missing
@@ -54,7 +54,7 @@ en:
       details_pruned_run_count: Runs with pruned details
     run_latency_note: Delivery and completion have separate clocks; background work may continue after delivery. Elapsed times are floored to whole milliseconds before nearest-rank percentiles. Unfinished clocks are missing samples.
     tools_heading: Retained tools in this run cohort
-    tool_coverage: Counts cover the current generation of retained ToolTask rows, grouped by saved tool name. Retry clears the old generation; pruned tasks are unavailable, not zero calls. Error results from completed tools are distinct from execution failures.
+    tool_coverage: Counts cover the current generation of retained tool tasks, grouped by saved tool name. Retries replace the previous generation; pruned tasks are unavailable rather than zero calls. Error results from completed tools are counted separately from execution failures.
     tool_latency_note: Tool elapsed time includes dispatch wait, pauses, and result return. It is floored to whole milliseconds before nearest-rank percentiles, not pure execution time. Parallel tool times are not added into a run duration.
     tool_totals: "%{count} retained tool tasks; %{errors} completed error results."
     tool_groups: "Top %{shown} of %{total} tool names by task count; %{other} tasks belong to remaining names."

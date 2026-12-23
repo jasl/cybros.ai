@@ -1,18 +1,15 @@
-<%# The DOM replacement for native window.confirm: Turbo opens this dialog
-    for every data-turbo-confirm submission (confirm_dialog.js). The
-    method="dialog" buttons close it natively — Escape and the backdrop
-    cancel — and the confirm branch repeats the verb of the button that
-    opened it. Cancel sits first in tree order, so showModal() focuses the
-    safe branch of a destructive question. %>
-<dialog id="turbo-confirm" class="modal" aria-labelledby="turbo-confirm-message" data-confirm-label="<%= t("layouts.shared.confirm_dialog.confirm") %>">
-  <form method="dialog" class="modal-box max-w-sm">
-    <p id="turbo-confirm-message" class="text-sm"></p>
-    <div class="modal-action">
-      <button value="cancel" class="btn btn-ghost btn-sm"><%= t("layouts.shared.confirm_dialog.cancel") %></button>
-      <button value="confirm" class="btn btn-error btn-soft btn-sm"><%= t("layouts.shared.confirm_dialog.confirm") %></button>
-    </div>
-  </form>
-  <form method="dialog" class="modal-backdrop">
-    <button value="cancel" tabindex="-1" aria-label="<%= t("layouts.shared.confirm_dialog.dismiss") %>"><%= t("layouts.shared.confirm_dialog.close") %></button>
-  </form>
+<dialog id="turbo-confirm" class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-transparent text-inherit backdrop:bg-zinc-950/15 dark:backdrop:bg-zinc-950/50" aria-labelledby="turbo-confirm-title" aria-describedby="turbo-confirm-message" data-confirm-label="<%= t("layouts.shared.confirm_dialog.confirm") %>">
+  <div class="relative grid min-h-full grid-rows-[1fr_auto_1fr] justify-items-center p-8 sm:grid-rows-[1fr_auto_3fr] sm:p-4">
+    <form method="dialog" class="relative z-10 row-start-2 w-full min-w-0 rounded-2xl bg-white p-8 shadow-lg ring-1 ring-zinc-950/10 sm:max-w-md sm:p-6 forced-colors:outline dark:bg-zinc-900 dark:ring-white/10">
+      <h2 id="turbo-confirm-title" class="body-copy text-center font-semibold sm:text-start text-zinc-950 wrap-anywhere dark:text-white"></h2>
+      <p id="turbo-confirm-message" class="description-text mt-2 text-center sm:text-start wrap-anywhere"></p>
+      <div class="mt-6 flex flex-col-reverse gap-3 sm:mt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+        <button value="cancel" class="action-secondary" autofocus><%= t("layouts.shared.confirm_dialog.cancel") %></button>
+        <button value="confirm" class="action-primary"><%= t("layouts.shared.confirm_dialog.confirm") %></button>
+      </div>
+    </form>
+    <form method="dialog" class="absolute inset-0" aria-hidden="true">
+      <button value="dismiss" tabindex="-1" class="absolute inset-0" aria-label="<%= t("layouts.shared.confirm_dialog.dismiss") %>"></button>
+    </form>
+  </div>
 </dialog>

@@ -1,20 +1,40 @@
-<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.store.title") } do %>
-  <p class="text-sm text-base-content/70"><%= t("data_console.store.description") %></p>
-  <%= form_with url: workspace_store_entries_path(@workspace), method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
-    <div><%= form.label :namespace, t("data_console.store.namespace"), class: "mb-1 block text-sm font-medium" %><%= form.text_field :namespace, value: @namespace, class: "input input-sm w-full" %></div>
-    <%= form.submit t("data_console.filter"), class: "btn btn-sm" %>
-    <%= link_to t("data_console.clear"), workspace_store_entries_path(@workspace), class: "btn btn-ghost btn-sm" %>
+<% inventory = { namespace: @namespace, page: (@entries_pagy.page if @entries_pagy.page > 1) }.compact %>
+<% new_entry = link_to t("data_console.store.new"), new_workspace_store_entry_path(@workspace, inventory: inventory.compact_blank.presence), class: "action-primary" if @data_writable %>
+<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.store.title"), description: t("data_console.store.description"), actions: new_entry } do %>
+  <%= form_with url: workspace_store_entries_path(@workspace), method: :get, class: "inventory-filters", role: "search" do |form| %>
+    <div class="inventory-search"><%= form.label :namespace, t("data_console.store.namespace"), class: "form-label" %><%= form.text_field :namespace, value: @namespace, class: "form-input w-full" %></div>
+    <%= form.submit t("data_console.filter"), class: "action-secondary" %>
+    <%= link_to t("data_console.clear"), workspace_store_entries_path(@workspace), class: "action-quiet" if @namespace.present? %>
   <% end %>
-  <% if @data_writable %><%= link_to t("data_console.store.new"), new_workspace_store_entry_path(@workspace), class: "btn btn-primary btn-sm" %><% end %>
-  <div class="divide-y divide-base-300 rounded-box border border-base-300">
-    <% @entries.each do |entry| %>
-      <article class="space-y-2 p-4">
-        <p class="text-xs font-mono wrap-anywhere"><%= entry.namespace %></p>
-        <%= link_to entry.key, workspace_store_entry_path(@workspace, entry.public_id), class: "link link-hover font-mono text-sm wrap-anywhere" %>
-        <p class="text-xs text-base-content/60"><%= t("data_console.store.metadata", version: entry.lock_version, time: l(entry.updated_at, format: :long)) %></p>
-      </article>
+  <% if @entries.any? %>
+    <%= render layout: "shared/table_panel", locals: { pagy: @entries_pagy, noun: "store_entries", aria_label: t("data_console.store.pages") } do %>
+      <table class="data-table @3xl:[&_td:nth-child(3)]:text-end" aria-label="<%= t("data_console.store.title") %>">
+        <thead>
+          <tr>
+            <th scope="col"><%= t("data_console.store.key") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("data_console.store.namespace") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell"><%= t("data_console.version") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("data_console.updated_at") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @entries.each do |entry| %>
+            <tr class="relative">
+              <% details = [
+                [t("data_console.store.namespace"), tag.code(entry.namespace, class: "wrap-anywhere")],
+                [t("data_console.version"), tag.span(number_with_delimiter(entry.lock_version), class: "tabular-nums")],
+                [t("data_console.updated_at"), local_time_tag(entry.updated_at)],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to entry.key, workspace_store_entry_path(@workspace, entry.public_id, inventory: inventory), class: "text-link row-link font-mono text-sm font-medium wrap-anywhere" %>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     <% end %>
-    <% if @entries.empty? %><p class="p-4 text-sm text-base-content/60"><%= t("data_console.store.empty") %></p><% end %>
-  </div>
-  <%= render "shared/pagination_footer", pagy: @entries_pagy, noun: "store_entries", aria_label: t("data_console.store.pages") %>
+  <% else %>
+    <%= render "shared/empty_state", standalone: true, title: t("data_console.store.empty"), icon: "heroicons--circle-stack" %>
+    <%= render "shared/pagination_footer", pagy: @entries_pagy, noun: "store_entries", aria_label: t("data_console.store.pages") %>
+  <% end %>
 <% end %>

@@ -2,33 +2,33 @@
 <% turbo_page_requires_reload if turbo_frame_request? %>
 
 <div class="space-y-8">
-  <header class="space-y-1.5 text-center">
-    <h1 class="text-2xl font-semibold tracking-tight"><%= t("sessions.new.welcome_to_brand", brand: t("brand.name")) %></h1>
-    <p class="text-base-content/60"><%= t("sessions.new.sign_in_to_your_console") %></p>
-  </header>
+  <%= render "layouts/shared/public_heading", title: t("sessions.new.sign_in_to_your_console") %>
 
   <%= render "layouts/shared/flash" %>
 
-  <%= render "sso/login_options", providers: @login_providers, flow_params: { purpose: "login", return_to: params[:return_to] } %>
-
-  <% if @sso_only %>
-    <p class="text-sm text-base-content/70"><%= t("sso.contact_admin") %></p>
-  <% else %>
-    <%= form_with url: session_path do |form| %>
+  <% unless @sso_only %>
+    <%= form_with url: session_path, class: "grid grid-cols-1 gap-8" do |form| %>
       <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
-      <fieldset class="fieldset">
-        <%= form.label :email, t("sessions.new.email"), class: "label" %>
-        <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", placeholder: t("sessions.new.enter_your_email_address"), value: params[:email], class: "input w-full" %>
+      <div class="min-w-0">
+        <%= form.label :email, t("sessions.new.email"), class: "form-label" %>
+        <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", value: params[:email], class: "form-input w-full" %>
+      </div>
 
-        <%= form.label :password, t("sessions.new.password"), class: "label mt-2" %>
-        <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: t("sessions.new.enter_your_password"), maxlength: 72, class: "input w-full" %>
+      <div class="min-w-0">
+        <%= form.label :password, t("sessions.new.password"), class: "form-label" %>
+        <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "form-input w-full" %>
+        <div class="mt-3 flex justify-end">
+          <%= link_to t("sessions.new.forgot_password"), new_password_path, class: "text-link body-copy font-medium" %>
+        </div>
+      </div>
 
-        <%= form.submit t("sessions.new.sign_in"), class: "btn btn-primary btn-block mt-4" %>
-      </fieldset>
+      <%= form.submit t("sessions.new.sign_in"), class: "action-primary w-full" %>
     <% end %>
+  <% end %>
 
-    <p class="text-center text-sm text-base-content/60">
-      <%= link_to t("sessions.new.forgot_password"), new_password_path, class: "link link-hover" %>
-    </p>
+  <%= render "sso/login_options", providers: @login_providers, alternative: !@sso_only,
+    flow_params: { purpose: "login", return_to: params[:return_to] } %>
+  <% if @sso_only %>
+    <p class="text-center description-text"><%= t("sso.contact_admin") %></p>
   <% end %>
 </div>

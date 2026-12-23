@@ -437,10 +437,7 @@ compensation is promised.
 
 ## Deferred shared-resource control
 
-The [Windows runner and computer-use research](../plans/2026-10-12-windows-runner-computer-use-research.md)
-records the 2026-10-12 follow-up on desktop ownership, Human takeover and Nexus
-relay boundaries. It separates accepted direction from open choices and leaves
-implementation pending the Windows test environment; this requirement remains open.
+Desktop computer-use ownership, Human takeover and Nexus relay boundaries remain deferred pending a dedicated desktop test environment.
 
 Per-task claims do not protect a shared desktop across several calls. A second
 run can change focus between another run's screenshot and click even when

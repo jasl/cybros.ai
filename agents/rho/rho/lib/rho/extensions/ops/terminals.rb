@@ -31,13 +31,12 @@ module Rho
           query = ControlServer.query(request)
           ctx.member_plane(request) do |client, workspace_public_id|
             runs = ctx.runs_for(client, workspace_public_id)
-            page = runs.list(kind: "standalone", order: "desc", limit: 20, after: query["after"])
-            rows = page.items.filter_map do |run|
-              begin
-                tasks = runs.run(run.public_id).fetch.tasks
-              rescue CybrosAgent::Api::NotFound
-                next
-              end
+            page = runs.list(kind: "standalone", tool_name: "terminal", order: "desc", limit: 20, after: query["after"])
+            fetched = fetch_runs(runs, page.items)
+            rows = page.items.zip(fetched).filter_map do |run, detail|
+              next if detail.nil?
+
+              tasks = detail.tasks
               next unless tasks.length == 1 && tasks.first.key == TASK_KEY && tasks.first.tool_name == "terminal"
 
               { public_id: run.public_id, task_key: TASK_KEY, workspace_public_id: workspace_public_id,
@@ -46,6 +45,29 @@ module Rho
             [200, { terminals: rows, after: page.next_after, has_more: !page.next_after.nil? }]
           end
         end
+
+        def self.fetch_runs(runs, items)
+          return [] if items.empty?
+
+          scope = Async::Task.current?
+          if scope && items.length > 1
+            tasks = items.map do |run|
+              scope.async do
+                runs.run(run.public_id).fetch
+              rescue CybrosAgent::Api::NotFound
+                nil
+              end
+            end
+            tasks.map(&:wait)
+          else
+            items.map do |run|
+              runs.run(run.public_id).fetch
+            rescue CybrosAgent::Api::NotFound
+              nil
+            end
+          end
+        end
+        private_class_method :fetch_runs
       end
     end
   end

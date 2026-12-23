@@ -1,0 +1,49 @@
+<%# locals: (agent:, connection:, address:, current_address:, readiness:) %>
+<% facts = {} %>
+<% if agent.named_agent? %>
+  <% facts[t("agents.show.defined_by")] = t("agents.show.definition_origin",
+    name: agent.derived_from&.display_name || t("agents.show.removed_program"),
+    named_agent_scope: t("agents.named_agent_scopes.#{agent.named_agent_scope}")) %>
+  <% facts[t("agents.index.registration")] = t(connection ? "agent_resources.shared_title" : "agent_resources.shared_unavailable") %>
+  <% if connection %>
+    <% facts[t("agent_resources.shared_owner")] = agent.derived_from.display_name %>
+    <% readiness = connection.fetch(:credential_readiness) %>
+  <% end %>
+  <% presence = connection ? agent_connection_presence(connection) : render("agents/last_seen", address: nil) %>
+<% else %>
+  <% facts[t("agents.index.registration")] = t(current_address ? "agents.index.registered" : "agents.index.not_registered") %>
+  <% if current_address %>
+    <% facts[t("agents.show.connection_name")] = current_address.display_name.presence || agent.display_name %>
+  <% end %>
+  <% presence = render("agents/last_seen", address:) %>
+<% end %>
+<% facts[t("agents.index.credential_readiness")] = tag.span(t("executors.credential_readiness.#{readiness}"),
+  class: badge_classes(readiness == :ready, tone: :success)) %>
+<% facts[t("agent_resources.presence")] = presence %>
+<% facts[t("agents.show.description")] = agent.description if agent.description.present? %>
+
+<section class="space-y-3" aria-labelledby="agent-summary-heading">
+  <h2 id="agent-summary-heading" class="section-heading"><%= t(agent.named_agent? ? "agent_resources.shared_title" : "agents.show.registration") %></h2>
+  <%= render "shared/facts_panel", facts: %>
+  <% if agent.named_agent? %>
+    <p class="description-text max-w-prose"><%= t("agent_resources.no_own_registration") %></p>
+  <% elsif current_address %>
+    <details class="detail-disclosure">
+      <summary><%= t("agent_resources.reconnect") %></summary>
+      <div class="space-y-3 pb-3">
+        <p class="description-text max-w-prose"><%= t("agents.show.this_agent_can_have_at_most_one_durable_registered") %></p>
+        <p class="description-text max-w-prose"><%= t("management_console.executor_optional") %></p>
+        <%= link_to t("agent_resources.connection_instructions"), agent_connection_path, class: "action-secondary" if agent.active? %>
+      </div>
+    </details>
+  <% else %>
+    <div class="ruled-section">
+      <%= render layout: "shared/action_row", locals: {
+        title: t("management_console.no_executor"), description: t("agents.show.start_the_program_on_the_machine_you_want_it"), heading: :h3,
+      } do %>
+        <%= link_to t("agents.index.connect_agent"), agent_connection_path, class: "action-secondary" if agent.active? %>
+      <% end %>
+    </div>
+    <p class="description-text max-w-prose"><%= t("management_console.executor_optional") %></p>
+  <% end %>
+</section>

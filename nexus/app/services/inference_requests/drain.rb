@@ -30,36 +30,25 @@ module InferenceRequests
           # for the age-gated orphan reaper.
           invocation_ids = ModelInvocation.where(inference_request_id: inference_request.id)
             .order(:id).lock.pluck(:id)
-          body_ids = ContentBody
-            .where(inference_request_id: inference_request.id)
-            .or(ContentBody.where(model_invocation_id: invocation_ids))
-            .pluck(:id)
-          ContentBody.where(id: body_ids).delete_all
+          ContentBody.delete_bodies(
+            ContentBody.where(inference_request_id: inference_request.id)
+              .or(ContentBody.where(model_invocation_id: invocation_ids))
+          )
 
-          # The replay stream dies with the aggregate, child-first so the FKs
-          # never argue: items, envelopes, cursor. Receipts are the plane
-          # that outlives; events are not it.
-          InferenceRequestEventItem.where(inference_request_id: inference_request.id).delete_all
-          InferenceRequestEvent.where(inference_request_id: inference_request.id).delete_all
-          InferenceRequestEventCursor.where(inference_request_id: inference_request.id).delete_all
+          EventItem.where(host_type: "InferenceRequest", host_id: inference_request.id).delete_all
+          Event.where(host_type: "InferenceRequest", host_id: inference_request.id).delete_all
+          EventCursor.where(host_type: "InferenceRequest", host_id: inference_request.id).delete_all
 
-          # The subject-keyed rollup goes with its subject; durable accounting
-          # truth lives in usage_records and is untouched.
           ModelUsageSummary.where(
             subject_kind: ModelUsageSummary::SUBJECT_KINDS.fetch(:inference_request),
             subject_id: inference_request.id
           ).delete_all
 
-          # Attempts go first, explicitly: their FK is RESTRICT so no
-          # incidental parent delete can erase the only record a provider was
-          # asked. The money is in usage_records.
           ModelInvocation.purge_output_files_later(invocation_ids)
 
-          # Already locked in id order by the discovery read, an explicit
-          # locking SELECT the ladder guard can see.
           ModelInvocationAttempt.where(model_invocation_id: invocation_ids).delete_all
           ModelInvocation.where(id: invocation_ids).delete_all
-          InferenceRequestCreateReceipt.where(inference_request_id: inference_request.id).delete_all
+          IdempotencyReceipt.where(host_type: "InferenceRequest", host_id: inference_request.id).delete_all
           InferenceRequest.where(id: inference_request.id).delete_all
         end
       end

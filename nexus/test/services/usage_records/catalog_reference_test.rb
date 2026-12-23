@@ -57,7 +57,7 @@ class UsageRecords::CatalogReferenceTest < ActiveJob::TestCase
         end
 
         assert_equal "completed", invocation.reload.status
-        assert_equal "settled", admitted.attempt.reload.settlement_state
+        assert_equal "completed", admitted.attempt.reload.status
         receipt = UsageRecord.find_by!(model_invocation_public_id: invocation.public_id)
         assert_equal catalog_ref, receipt.catalog_model_ref
         assert_equal wire_model, receipt.wire_model_id

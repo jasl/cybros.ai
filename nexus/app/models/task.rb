@@ -66,7 +66,7 @@ class Task < ApplicationRecord
   include RunnerWrite
 
   attr_readonly :account_id, :run_id, :node_key, :type, :on_failure,
-    :target_executor_id, :target_executor_public_id, :mcp_connection_public_id,
+    :target_executor_id, :target_executor_public_id, :mcp_connection_public_id, :mcp_display_name, :mcp_account_label,
     :lifecycle_event,
     :transcript_visibility,
     :request_options, :input_from_node_keys, :result_from_node_keys, :expansion_parent_id, :barrier_node_id, :tool_name,

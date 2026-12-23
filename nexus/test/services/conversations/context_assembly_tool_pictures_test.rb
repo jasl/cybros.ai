@@ -297,7 +297,7 @@ class Conversations::ContextAssemblyToolPicturesTest < ActiveJob::TestCase
     end
 
     def payloads(body)
-      body.content_body_entries.map { |entry| entry.content_fragment.payload }
+      body.entry_payloads
     end
 
     def picture_entry(*uploads)

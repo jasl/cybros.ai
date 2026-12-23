@@ -1,0 +1,11 @@
+<%# locals: (execution:, return_to:) %>
+<div class="flex flex-wrap items-center gap-3 not-has-[a]:hidden">
+  <% if %w[queued blocked].include?(execution.fetch(:status)) && execution[:input_public_id] %>
+    <%= link_to t("schedules_console.view_input"), conversation_input_path(execution.fetch(:child_conversation_public_id), execution.fetch(:input_public_id), return_to: return_to), class: "action-secondary action-small" %>
+  <% elsif execution[:variant_public_id] %>
+    <%= link_to t("schedules_console.view_result"), conversation_turn_variant_path(execution.fetch(:child_conversation_public_id), execution.fetch(:turn_public_id), execution.fetch(:variant_public_id), return_to: return_to), class: "action-secondary action-small" %>
+  <% end %>
+  <% if execution[:run_public_id] %>
+    <%= link_to t("schedules_console.view_run"), run_path(execution.fetch(:run_public_id), return_to: return_to), class: "text-link text-sm/6" %>
+  <% end %>
+</div>

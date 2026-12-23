@@ -70,10 +70,10 @@ class AgentAPI::V1::Workspaces::Conversations::SchedulesController <
     return if performed?
 
     envelope = submitted_fields
-    result = ConversationCommandReceipt::Idempotent.call(
+    result = IdempotencyReceipt::Idempotent.call(
       account: current_account, workspace: @workspace, acting_user: acting_user,
       operation: :schedule_create, idempotency_key: key, host: conversation,
-      request_digest: ConversationCommandReceipt.digest_for(operation: :schedule_create, envelope: envelope)
+      request_digest: IdempotencyReceipt.digest_for(operation: :schedule_create, envelope: envelope)
     ) do
       attributes = intent_attributes(conversation, envelope)
       next attributes unless attributes.accepted?
@@ -82,7 +82,7 @@ class AgentAPI::V1::Workspaces::Conversations::SchedulesController <
         attributes: attributes.value)
       next created unless created.accepted?
 
-      ConversationCommandReceipt::Idempotent::Success.new(status: 201,
+      IdempotencyReceipt::Idempotent::Success.new(status: 201,
         body: { schedule: ::Schedules::Projection.full(created.value, by: acting_user) }, host: conversation)
     end
     render_idempotent_outcome(result)

@@ -4,7 +4,8 @@ en:
     model_providers:
       api_key:
         api_key: API key
-        enter_api_key: Enter API key
+        add_key: Add API key
+        edit_key: Edit API key
         paste_the_key_from_your_provider_account: Paste the key from your provider account.
         enter_a_new_key_to_update_this_connection: Enter a new key to update this connection.
         save: Save
@@ -17,6 +18,7 @@ en:
           Remove the API key for %{provider}? New requests will need another key. Models and visibility
           settings are kept.
       authorization:
+        about_subscription: About subscription access
         manage_models: Manage models
         subscription_credentials_are_stored_in_brand_agents_use_the: >-
           Subscription credentials are stored in %{brand}. Agents use the connection without receiving
@@ -39,9 +41,7 @@ en:
           will update when the connection is ready.
         checking_progress_automatically: Checking progress automatically.
       availability:
-        disable_provider: Disable provider
         disabled: Disabled
-        enable_provider: Enable provider
         enabled: Enabled
         provider_availability: Provider availability
         allow_new_requests_from_agents_disabling_keeps_credentials_and: Allow new requests from agents.
@@ -88,11 +88,10 @@ en:
         tools: Tools
         streaming: Streaming
         invalid_hidden_from_agents: Invalid · hidden from agents
+        actions_for_model: "Actions for %{model}"
         test_model: Test %{model}
         edit_model: Edit %{model}
         clear_invalid_mark_for_model: Clear invalid mark for %{model}
-        hide_model_from_agents: Hide %{model} from agents
-        make_model_visible: Make %{model} visible
         model_visibility: "%{model} visibility"
       api_keys:
         show:
@@ -139,7 +138,6 @@ en:
         set_an_account_cost_unit_to_estimate_spending_models: >-
           Set an account cost unit to estimate spending. Models work without prices, and actual usage
           is recorded independently.
-        credentials_are_stored_in_brand: Credentials are stored in %{brand}
         no_model_providers_configured: No model providers configured
         add_a_hosted_or_local_provider_to_get_started: Add a hosted or local provider to get started.
         enabling_a_provider_allows_new_requests_from_agents_each: Enabling a provider allows new requests
@@ -265,7 +263,7 @@ en:
           pricing_helps_estimate_spending_it_is_optional_and_does: >-
             Pricing helps estimate spending. It is optional and does not affect recorded usage. Blank
             rates are unknown; enter 0 only for an explicitly free rate.
-          model_settings: Model settings
+          model_settings: Model identity
         new:
           add_model: Add model
           add_a_model_using_its_exact_provider_id_pricing: Add a model using its exact provider ID. Pricing
@@ -305,8 +303,8 @@ en:
             Some providers do not offer a directory. A failed or incomplete fetch leaves your models unchanged.
             You can add model IDs manually or clear an invalid mark from the provider page. The directory
             does not verify inference, capabilities or pricing.
-          model_directory_synced_review_availability_on_the_provider_page: Model directory synced. Review
-            availability on the provider page.
+          model_directory_synced: Model directory synced.
+          review_model_availability: Review model availability
           this_endpoint_returned_an_empty_directory_all_configured_models: >-
             This endpoint returned an empty directory. All configured models are now marked invalid. You
             can still enter a model ID manually.
@@ -338,14 +336,15 @@ en:
           this_model_is_now_marked_invalid_and_hidden_from: This model is now marked invalid and hidden
             from agents. Its definition and pricing are kept.
           model_connection_test: Model connection test
+          model: Model
+          duration: Duration
           duration_ms: "%{duration} ms"
-          http_status: "· HTTP %{status}"
+          http_status: HTTP status
       model_visibilities:
         show:
-          choose_which_models_are_visible_to_every_agent_in: Choose which models are visible to every
-            agent in this installation.
           model_visibility: Model visibility
-          hidden_models_cannot_be_selected_for_new_requests_existing: >-
+          description: >-
+            Choose which models are visible to every agent in this installation.
             Hidden models cannot be selected for new requests. Existing work can finish, and definitions
             and pricing are kept. Each agent selects its own default model.
           provider_models: "%{provider} models"
@@ -355,7 +354,6 @@ en:
         connect_a_hosted_or_local_model_endpoint_after_saving: Connect a hosted or local model endpoint.
           After saving, add its models and enable the provider.
       show:
-        manage_access_and_models_for_this_provider: Manage access and models for this provider.
         edit_connection: Edit connection
         discover_model_ids: Discover model IDs
         add_model: Add model

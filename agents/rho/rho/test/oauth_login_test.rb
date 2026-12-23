@@ -534,4 +534,36 @@ class OAuthLoginTest < Minitest::Test
     @nexus.token_barrier = nil
     caller&.join(2)
   end
+
+  def test_concurrent_browser_requests_coalesce_profile_verification_without_caching_revocation
+    daemon = login_daemon
+    token = sign_in(daemon)
+    before = @nexus.requests.count { |row| row.fetch(:path) == "/api/v1/profile" }
+    entered, release = Queue.new, Queue.new
+    @nexus.profile_barrier = lambda do
+      entered << true
+      sleep 0.04
+      release.pop
+    end
+
+    callers = 4.times.map do
+      Thread.new { route(daemon, "GET", "/status").call(json_request({}, token: token)) }
+    end
+    entered.pop
+    sleep 0.03
+    release << true
+    statuses = callers.map { |t| t.value.first }
+
+    assert_equal [200, 200, 200, 200], statuses
+    profile_calls = @nexus.requests.count { |row| row.fetch(:path) == "/api/v1/profile" } - before
+    assert_equal 1, profile_calls, "concurrent browser requests share one in-flight /api/v1/profile check"
+
+    @nexus.profile_barrier = nil
+    @nexus.human_valid = false
+    assert_equal "401", request(daemon, :get, "/status", token: token).code, "subsequent request observes revocation immediately"
+  ensure
+    4.times { release << true } if release
+    @nexus.profile_barrier = nil
+    callers&.each { |t| t.join(2) }
+  end
 end

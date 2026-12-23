@@ -124,7 +124,7 @@ class Runs::SpawnRelayTest < ActiveJob::TestCase
       "#{Runs::TaskResultEnvelope::DECLINED}"
   end
 
-  def receipt_keys = ConversationCommandReceipt.where(operation: "input_create").pluck(:idempotency_key)
+  def receipt_keys = IdempotencyReceipt.where(operation: "input_create").pluck(:idempotency_key)
 
   def task_status_items(key)
     @conversation.event_items.where(item_type: "task_status").order(:sequence)
@@ -585,7 +585,7 @@ class Runs::SpawnRelayTest < ActiveJob::TestCase
     [child, @conversation].compact.each do |conversation|
       # Production reclamation retains receipts; this committed test must
       # also remove its own audit rows before losing their invocation ids.
-      ConversationCommandReceipt.where(host: conversation).delete_all
+      IdempotencyReceipt.where(host: conversation).delete_all
       conversation.hosted_runs.each do |run|
         UsageRecord.where(model_invocation_public_id: run.model_invocations.select(:public_id)).delete_all
         Runs::Reap.destroy_aggregate(run)
@@ -643,6 +643,6 @@ class Runs::SpawnRelayTest < ActiveJob::TestCase
       assert_no_enqueued_jobs(only: Runs::Spawn::RelayJob) { relay!(nil, second_cursor) }
     end
     assert_no_enqueued_jobs(only: Runs::Spawn::RelayJob) { relay! }
-    assert_equal "Runs::Spawn::RelayJob", recurring_schedule.dig("relay_spawned_replies", "class")
+    assert_equal "Sweeps::RecoveryJob", recurring_schedule.dig("kernel_recovery_sweep", "class")
   end
 end

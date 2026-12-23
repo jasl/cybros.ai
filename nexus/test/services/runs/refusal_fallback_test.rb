@@ -213,7 +213,7 @@ class Runs::RefusalFallbackTest < ActiveJob::TestCase
     end
     converge(run)
 
-    assert_equal %w[canceled not_applicable], attempt.reload.values_at(:status, :settlement_state)
+    assert_equal "canceled", attempt.reload.status
     assert_nil attempt.provider_started_at
     assert_nil receipt_for(attempt)
     assert_equal %w[running mock-unmetered], node(run, "m").values_at(:status, :model_ref)

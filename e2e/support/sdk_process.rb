@@ -12,7 +12,8 @@ module E2E
     POLL = 0.02
 
     def self.prepare!
-      return if @prepared
+      # CI can supply both drivers from the current checkout before booting Nexus.
+      return if @prepared || ENV["E2E_SDK_DRIVERS_PREPARED"] == "1"
 
       build("pnpm", "run", "build", chdir: File.join(ROOT, "sdks/typescript"))
       build("cargo", "build", "--locked", "--features", "realtime", "--example", "e2e_driver", chdir: File.join(ROOT, "sdks/rust"))

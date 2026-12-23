@@ -26,6 +26,7 @@ impl PlatformClient {
         PlatformModelProviders
     );
     child!(mcp_connections, "mcp_connections", PlatformMcpConnections);
+    child!(users, "admin/users", PlatformUsers);
     child!(agents, "agents", Agents);
     child!(runners, "runners", Runners);
     child!(deployment, "admin/deployment", Deployment);
@@ -36,14 +37,6 @@ impl PlatformClient {
         UsageReport,
         Some("report")
     );
-    pub fn budgets(&self, user_public_id: &str) -> Result<Budgets> {
-        Ok(Budgets(
-            self.0
-                .child("admin/users")
-                .id(user_public_id)?
-                .child("budgets"),
-        ))
-    }
     /// Human session login is the unauthenticated bootstrap door.
     pub async fn login(base_url: &str, request: &Login) -> Result<Response<SessionGrant>> {
         let transport = Arc::new(Transport::new(
@@ -75,7 +68,6 @@ impl PlatformSession {
 }
 handle!(PlatformProfile);
 impl PlatformProfile {
-    child!(budgets, "budgets", BudgetReads);
     get!(fetch, "", Profile, None);
 }
 handle!(Persona);
@@ -351,15 +343,43 @@ impl Agents {
         Ok(AgentContext(self.0.id(id)?))
     }
 }
+handle!(PlatformUsers);
+impl PlatformUsers {
+    list!(list, "", PageQuery, UserQuota, "users");
+    pub fn user(&self, id: &str) -> Result<PlatformUserContext> {
+        Ok(PlatformUserContext(self.0.id(id)?))
+    }
+}
+handle!(PlatformUserContext);
+impl PlatformUserContext {
+    get!(fetch, "", UserQuota, Some("user"));
+    write!(
+        set_cost_limit,
+        PUT,
+        "cost_limit",
+        SetCostLimit,
+        Some("cost_limit"),
+        UserQuota,
+        Some("user")
+    );
+}
 handle!(AgentContext);
 impl AgentContext {
-    child!(budgets, "budgets", Budgets);
     get!(fetch, "", AgentDetail, Some("agent"));
     get!(
         configuration,
         "configuration",
         AgentConfigurationSnapshot,
         None
+    );
+    write!(
+        set_cost_limit,
+        PUT,
+        "cost_limit",
+        SetCostLimit,
+        Some("cost_limit"),
+        UserQuota,
+        Some("user")
     );
     command!(
         revoke_connection,
@@ -454,66 +474,6 @@ impl ApiKeys {
 handle!(ApiKeyContext);
 impl ApiKeyContext {
     command!(revoke, POST, "revocation", Empty, None);
-}
-handle!(Budgets);
-impl Budgets {
-    query_get!(list, "", PageQuery, BudgetList, None);
-    create!(
-        open,
-        "",
-        CreateBudget,
-        Some("budget"),
-        Budget,
-        Some("budget")
-    );
-    pub fn budget(&self, id: &str) -> Result<BudgetContext> {
-        Ok(BudgetContext(self.0.id(id)?))
-    }
-}
-handle!(BudgetContext);
-impl BudgetContext {
-    get!(fetch, "", BudgetRead, None);
-    list!(entries, "entries", PageQuery, BudgetLedgerEntry, "entries");
-    pub async fn adjust(
-        &self,
-        request: &UpdateBudget,
-        idempotency_key: &str,
-    ) -> Result<Response<BudgetAdjustment>> {
-        self.0
-            .call(
-                Method::PATCH,
-                "",
-                None::<&()>,
-                Some(request),
-                Some("budget"),
-                Headers {
-                    idempotency_key: Some(idempotency_key),
-                    ..Default::default()
-                },
-                None,
-            )
-            .await
-    }
-    create!(
-        revoke,
-        "revocation",
-        RevokeBudget,
-        Some("revocation"),
-        Budget,
-        Some("budget")
-    );
-}
-handle!(BudgetReads);
-impl BudgetReads {
-    query_get!(list, "", PageQuery, BudgetList, None);
-    pub fn budget(&self, id: &str) -> Result<BudgetReadContext> {
-        Ok(BudgetReadContext(self.0.id(id)?))
-    }
-}
-handle!(BudgetReadContext);
-impl BudgetReadContext {
-    get!(fetch, "", BudgetRead, None);
-    list!(entries, "entries", PageQuery, BudgetLedgerEntry, "entries");
 }
 handle!(Deployment);
 impl Deployment {

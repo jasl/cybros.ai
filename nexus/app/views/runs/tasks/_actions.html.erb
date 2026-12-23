@@ -1,18 +1,47 @@
+<%# locals: (run:, task:, detail:, actions:) %>
+<% return_target = work_return_path(run_tasks_path(run)) %>
 <section class="space-y-3" aria-label="<%= t('runs_console.actions') %>">
   <div class="flex flex-wrap gap-2">
-    <% if actions.approve?(task) %><%= button_to t("runs_console.approve"), run_task_approve_path(run, task.node_key, return_to: work_return_path(run_tasks_path(run))), class: "btn btn-primary btn-sm" %><% end %>
-    <% if actions.deny?(task) %><%= button_to t("runs_console.deny"), run_task_deny_path(run, task.node_key, return_to: work_return_path(run_tasks_path(run))), class: "btn btn-sm", form: { data: { turbo_confirm: t("runs_console.confirm_deny") } } %><% end %>
-    <% if actions.retry?(task) %><%= button_to t("runs_console.retry"), run_task_retry_path(run, task.node_key, return_to: work_return_path(run_tasks_path(run))), class: "btn btn-primary btn-sm", form: { data: { turbo_confirm: t(task.status == "uncertain" ? "runs_console.confirm_uncertain_retry" : "runs_console.confirm_retry") } } %><% end %>
-    <% if actions.abandon?(task) %><%= button_to t("runs_console.abandon"), run_task_abandon_path(run, task.node_key, return_to: work_return_path(run_tasks_path(run))), class: "btn btn-sm", form: { data: { turbo_confirm: t("runs_console.confirm_abandon") } } %><% end %>
+    <% if actions.approve?(task) %>
+      <%= button_to t("runs_console.approve"), run_task_approve_path(run, task.node_key, return_to: return_target),
+            class: "action-primary action-small", form: { data: { turbo_frame: "_top" } } %>
+    <% end %>
+    <% if actions.deny?(task) %>
+      <%= button_to t("runs_console.deny"), run_task_deny_path(run, task.node_key, return_to: return_target),
+            class: "action-danger action-small",
+            form: { data: { turbo_confirm: t("runs_console.confirm_deny"), turbo_confirm_tone: "error", turbo_frame: "_top" } } %>
+    <% end %>
+    <% if actions.retry?(task) %>
+      <% uncertain = task.status == "uncertain" %>
+      <%= button_to t("runs_console.retry"), run_task_retry_path(run, task.node_key, return_to: return_target),
+            class: "action-primary action-small",
+            form: { data: {
+              turbo_confirm: t(uncertain ? "runs_console.confirm_uncertain_retry" : "runs_console.confirm_retry"),
+              turbo_confirm_tone: (uncertain ? "warning" : "primary"),
+              turbo_frame: "_top",
+            } } %>
+    <% end %>
+    <% if actions.abandon?(task) %>
+      <%= button_to t("runs_console.abandon"), run_task_abandon_path(run, task.node_key, return_to: return_target),
+            class: "action-secondary action-small",
+            form: { data: { turbo_confirm: t("runs_console.confirm_abandon"), turbo_confirm_tone: "warning", turbo_frame: "_top" } } %>
+    <% end %>
   </div>
+
   <% if actions.answer?(task) && detail[:fields].present? %>
-    <p class="text-sm"><%= t("runs_console.structured_answer_required") %></p>
+    <p class="body-copy"><%= t("runs_console.structured_answer_required") %></p>
   <% elsif actions.answer?(task) %>
-    <%= form_with url: run_task_resolution_path(run, task.node_key, return_to: work_return_path(run_tasks_path(run))), class: "space-y-3", data: { action: "input->work-refresh#changed" } do |form| %>
-      <%= form.label :answer, t("runs_console.answer"), class: "label" %>
-      <% if detail[:options].present? %><p class="text-sm text-base-content/60"><%= t("runs_console.suggested_answers", options: detail.fetch(:options).join(" · ")) %></p><% end %>
-      <%= form.text_area :answer, required: true, rows: 3, class: "textarea w-full", autocomplete: "off" %>
-      <%= form.submit t("runs_console.send_answer"), class: "btn btn-primary btn-sm" %>
+    <%= form_with url: run_task_resolution_path(run, task.node_key, return_to: return_target),
+          class: "space-y-3",
+          data: { action: "input->work-refresh#changed", turbo_frame: "_top" } do |form| %>
+      <%= form.label :answer, t("runs_console.answer"), class: "form-label" %>
+      <% suggestions = detail[:options].present? %>
+      <% if suggestions %>
+        <p id="<%= form.field_id(:answer, :suggestions) %>" class="description-text wrap-anywhere"><%= t("runs_console.suggested_answers", options: detail.fetch(:options).join(" · ")) %></p>
+      <% end %>
+      <%= form.text_area :answer, required: true, rows: 3, class: "form-textarea w-full", autocomplete: "off",
+        aria: { describedby: (form.field_id(:answer, :suggestions) if suggestions) } %>
+      <%= form.submit t("runs_console.send_answer"), class: "action-primary action-small" %>
     <% end %>
   <% end %>
 </section>

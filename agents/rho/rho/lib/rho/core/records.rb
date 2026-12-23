@@ -15,9 +15,11 @@ module Rho
         document
       end
 
-      def history(public_id, before_position: nil, after_position: nil, limit: nil, workspace_public_id: nil)
+      def history(public_id, before_position: nil, after_position: nil, limit: nil, include_execution: nil,
+                  include_tool_outputs: nil, workspace_public_id: nil)
         params = { "public_id" => public_id, "before_position" => before_position, "after_position" => after_position,
-          "limit" => limit, "workspace_public_id" => workspace_public_id }.compact
+          "limit" => limit, "include_execution" => include_execution, "include_tool_outputs" => include_tool_outputs,
+          "workspace_public_id" => workspace_public_id }.compact
         response = get(require_daemon, "/conversations/history?#{URI.encode_www_form(params)}", budget: Budget::KERNEL_ROUND_TRIP)
         document = parse(response)
         refuse(response, document, "the daemon refused to read history") unless response.code.to_i == 200

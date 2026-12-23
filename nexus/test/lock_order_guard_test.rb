@@ -44,14 +44,10 @@ class LockOrderGuardTest < ActiveSupport::TestCase
     assert_operator LOCK_LADDER.fetch("model_provider_oauth_tasks"), :<,
       LOCK_LADDER.fetch("model_provider_credentials"),
       "an OAuth request task is held before token installation mutates the credential"
-    assert_operator LOCK_LADDER.fetch("usage_records"), :<, LOCK_LADDER.fetch("users"),
-      "the settle scan discovers its payers FROM the locked receipts"
     assert_operator LOCK_LADDER.fetch("runs"), :<, LOCK_LADDER.fetch("content_uploads"),
       "a door pins the uploads it binds under its host's lane lock"
     assert_operator LOCK_LADDER.fetch("content_uploads"), :<, LOCK_LADDER.fetch("inputs"),
       "a door pins the uploads it binds BEFORE the row it binds them to is locked (the driven flow)"
-    assert_operator LOCK_LADDER.fetch("content_uploads"), :<, LOCK_LADDER.fetch("content_fragments"),
-      "the upload pin precedes the fragment writer it hands the rows to"
     # Every rank must name a table that exists. The
     # ladder is a list of strings, so a table deleted underneath it leaves a
     # rank that reads as reviewed and can never be violated — which is exactly

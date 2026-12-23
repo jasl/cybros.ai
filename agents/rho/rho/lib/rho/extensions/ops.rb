@@ -14,6 +14,7 @@ require_relative "ops/workspaces"
 require_relative "ops/memory"
 require_relative "ops/persona"
 require_relative "ops/schedules"
+require_relative "ops/superagent_routes"
 
 module Rho
   module Extensions
@@ -58,6 +59,7 @@ module Rho
         Memory.register(api)
         Persona.register(api)
         JobRoutes.register(api)
+        SuperagentRoutes.register(api)
       end
 
       # THE RELAY REQUEST: a tool call addressed to ONE runner
@@ -100,7 +102,7 @@ module Rho
         ctx.member_plane(host_public_id: conversation_id, **{ workspace_public_id: workspace_public_id }.compact) do |client, workspace_public_id|
           chat = client.workspace(workspace_public_id).conversation(conversation_id)
           conversation = chat.fetch
-          if conversation.metadata[BotSettings::CONVERSATION_METADATA_KEY]
+          if BotSettings.channel_bot_id(conversation.metadata)
             next Rho::Daemon::Refusal.new(status: 409, code: "bot_conversation_required",
               message: "Fork this conversation through the Bot's history to select it as current")
           end

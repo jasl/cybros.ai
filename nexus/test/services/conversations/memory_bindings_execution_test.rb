@@ -45,7 +45,7 @@ class Conversations::MemoryBindingsExecutionTest < ActiveJob::TestCase
 
   def seed_text(loop)
     loop.tasks.find_by!(node_key: "r1").content_bodies.find_by!(role: "input")
-      .content_body_entries.map { |entry| entry.content_fragment.payload.to_json }.join
+      .entry_payloads.map(&:to_json).join
   end
 
   def settle(turn, loop)

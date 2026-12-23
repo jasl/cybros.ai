@@ -13,6 +13,7 @@ class Nexus::SizeBoundsTest < ActiveSupport::TestCase
         model_output_schema_bound: { unit: :bytes, value: 16_384 },
         workspace_command_response_bound: { unit: :bytes, value: 1_081_344 },
         snapshot_bound: { unit: :bytes, value: 1_048_576 },
+        composed_body_bound: { unit: :bytes, value: 8_388_608 },
         upload_bound: { unit: :bytes, value: 104_857_600 },
         inline_binary_bound: { unit: :bytes, value: 8_388_608 },
         body_upload_bytes_bound: { unit: :bytes, value: 536_870_912 },
@@ -23,10 +24,10 @@ class Nexus::SizeBoundsTest < ActiveSupport::TestCase
         executor_environment_bound: { unit: :bytes, value: 65_536 },
         # The skills block's body bound: the memory budget's order, one names-only tail past it.
         skill_catalog_bound: { unit: :bytes, value: 16_384 },
-        body_entry_count_bound: { unit: :items, value: 32_768 },
+        body_entry_count_bound: { unit: :items, value: 262_144 },
         # The same sanity bound for a body's upload placements: an upload part is ~60 canonical
         # bytes, so the byte wall fills long before this count — never a wall on a composed request.
-        body_upload_count_bound: { unit: :items, value: 32_768 },
+        body_upload_count_bound: { unit: :items, value: 262_144 },
       },
       Nexus::SizeBounds::BOUNDS
     )
@@ -48,7 +49,7 @@ class Nexus::SizeBoundsTest < ActiveSupport::TestCase
     assert_equal 2_048, Nexus::SizeBounds.fetch(:workspace_metadata_bound)
     assert_equal 104_857_600, Nexus::SizeBounds.fetch(:upload_bound)
     assert_equal 16_384, Nexus::SizeBounds.fetch(:model_output_schema_bound)
-    assert_equal 32_768, Nexus::SizeBounds.fetch(:body_entry_count_bound)
+    assert_equal 262_144, Nexus::SizeBounds.fetch(:body_entry_count_bound)
     assert_raises KeyError do
       Nexus::SizeBounds.fetch(:no_such_bound)
     end
@@ -82,10 +83,10 @@ class Nexus::SizeBoundsTest < ActiveSupport::TestCase
   end
 
   test "count_within? measures items against the named count bound exactly" do
-    assert Nexus::SizeBounds.count_within?(:body_entry_count_bound, 32_768)
-    assert_not Nexus::SizeBounds.count_within?(:body_entry_count_bound, 32_769)
-    assert Nexus::SizeBounds.count_within?(:body_upload_count_bound, 32_768)
-    assert_not Nexus::SizeBounds.count_within?(:body_upload_count_bound, 32_769)
+    assert Nexus::SizeBounds.count_within?(:body_entry_count_bound, 262_144)
+    assert_not Nexus::SizeBounds.count_within?(:body_entry_count_bound, 262_145)
+    assert Nexus::SizeBounds.count_within?(:body_upload_count_bound, 262_144)
+    assert_not Nexus::SizeBounds.count_within?(:body_upload_count_bound, 262_145)
   end
 
   # THE COUNT IS A STORAGE SANITY BOUND, NEVER A SECOND REQUEST LIMIT. A composed round is
@@ -100,10 +101,10 @@ class Nexus::SizeBoundsTest < ActiveSupport::TestCase
       role: "user", parts: [Nexus::TextInputPart.new(type: "text", text: "x")]
     )
     bytes = Nexus::CanonicalJson.bytesize(Nexus::InputEntries.for([smallest]).sole)
-    most_entries_under_the_wall = Nexus::SizeBounds.fetch(:snapshot_bound) / bytes
+    most_entries_under_the_wall = Nexus::SizeBounds.fetch(:composed_body_bound) / bytes
 
     assert_equal 52, bytes, "a one-character user message, canonical"
-    assert_equal 20_164, most_entries_under_the_wall, "the 20,165th entry crosses the wall"
+    assert_equal 161_319, most_entries_under_the_wall, "the 161,320th entry crosses the 8 MiB wall"
     assert_operator Nexus::SizeBounds.fetch(:body_entry_count_bound), :>, most_entries_under_the_wall,
       "a composed round under the byte wall is never refused for its count"
   end

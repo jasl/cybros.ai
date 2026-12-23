@@ -49,6 +49,7 @@ module Nexus
               "before_position" => { "type" => "integer", "minimum" => 0 },
               "limit" => { "type" => "integer", "minimum" => 1, "maximum" => 50 },
               "include_execution" => { "type" => "boolean", "description" => "Include persisted execution progress; defaults to false." },
+              "include_tool_outputs" => { "type" => "boolean", "description" => "Include tool arguments and output within the page text budget. Oversized arguments are omitted. Defaults to false." },
               "execution_before" => { "type" => "string", "description" => "Opaque execution.pagination.next_before cursor for older rounds." },
               "execution_prefix" => { "type" => "string", "description" => "Tool-call key whose model branch to read." },
             }, "required" => ["session_id"], "additionalProperties" => false,

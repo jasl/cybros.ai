@@ -15,6 +15,7 @@ test("reconnect preserves history; unrecoverable output clears the display witho
   const calls = [];
   globalThis.Terminal = class {
     constructor(options) { this.options = options; this.content = ""; this.resets = 0; terminal = this; }
+    parser = { registerOscHandler() {}, registerEscHandler() {} };
     open(screen) { screen.append(el("div", { class: "xterm-screen" })); }
     onData() {} focus() {} dispose() {}
     reset() { this.content = ""; this.resets++; }

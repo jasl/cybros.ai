@@ -8,12 +8,17 @@ en:
     graph: Graph
     tasks: Tasks
     task: Task
+    trace: Execution trace
+    inspector_hint: Select a step in the execution trace to inspect its inputs, decisions, and output.
+    decision_required: Decision required
+    recovery_available: Recovery available
     kind: Kind
     views: Run views
     conversation: Conversation
     status: Status
-    attention: Attention reason (protocol)
-    failure: Failure reason (protocol)
+    attention: Attention reason
+    failure: Failure reason
+    failure_detail: "Failure: %{key}"
     model: Model
     tool: Tool
     identifier: Run ID
@@ -48,6 +53,7 @@ en:
     command_refused: "The command could not be applied: %{reason}. Refresh to see the latest state."
     details_pruned: Execution details have expired. The Run summary and any retained conversation text remain available.
     protocol_summary: Execution summary
+    task_summary: Task summary
     task_detail: Full task details
     prompt: Input
     recorded_usage: Latest recorded model attempt
@@ -59,6 +65,7 @@ en:
       cache_read_tokens: Cache read tokens
       cache_creation_tokens: Cache creation tokens
     tool_input: "Arguments for %{name}"
+    tool_operation: Tool operation
     effect_profile: Tool effects
     output: Output
     sealed_request: Sealed model request
@@ -67,8 +74,10 @@ en:
     next_page: Next page
     older: Older rounds
     no_tasks: No tasks in this page.
+    no_output: No recorded output yet.
     no_rounds: No model rounds in this transcript window. Open Tasks to inspect other work.
     dependencies: Depends on
+    dependency_list: Task dependencies
     graph_navigation: Scroll the dependency graph and open a task to inspect it
     task_kinds:
       model_task: Model call

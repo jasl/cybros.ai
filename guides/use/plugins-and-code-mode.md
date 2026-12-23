@@ -24,21 +24,28 @@ Edit the JSON file directly only while rho is stopped.
 
 | Plugin | Provides | Default |
 | --- | --- | --- |
-| `rho.coding` | File, shell and process tools on the runner | On |
-| `rho.webui` | The browser page | On by default |
-| `rho.codemode` | The `code` tool: JavaScript orchestration of tools and model calls | On |
-| `rho.web_tools` | `web_fetch`: read a public URL as markdown, text or a saved file | On by default |
-| `rho.mcp` | Tools from configured MCP servers (stdio and streamable HTTP), with OAuth login from the CLI | Configure servers to use |
-| `rho.browser` | Playwright browser tools, when the driver and Chromium are installed | Add `rho/browser` to the extensions list |
-| `rho.ingress_telegram` | [Telegram](telegram.md) | Off |
-| `rho.acp-client` | `delegate_agent`: delegate to another configured ACP agent | Off |
-| `rho.t3` | Delegate coding assignments to Codex, Claude Code or other configured coding agents through the T3 service | Off |
-| `rho.lifecycle_hooks` | Executor tools at turn start, compaction and stop | `{}` |
-| `rho.compaction` | Model and prompt settings for Nexus context compaction | On |
+| `rho.coding` | File and shell tools (`read`, `write`, `edit`, `bash`, `grep`, `find`, `ls`, `file_import`, `file_publish`) and skill loading on the runner | On |
+| `rho.processes` | Background process tools (`start_process`, `list_processes`, `read_process`, `stop_process`) | On |
+| `rho.checkpoints` | Pre-write workspace snapshots and **Edited files** diff capture | On |
+| `rho.webui` | The browser page | On |
+| `rho.codemode` | The `code` tool: embedded V8 JavaScript orchestration of tools and model calls | On |
+| `rho.web_tools` | `web_fetch`: read a public URL as markdown, text or a saved file | On |
+| `rho.conventions` | Loads project `AGENTS.md` and `CLAUDE.md` conventions | On |
+| `rho.guard` | Destructive-command and protected-root safeguards | On |
+| `rho.packages` | Managed local extension packages (`list_extensions`, `manage_extension`) | On |
+| `rho.until` | Acceptance-command loop (`rho run --until`) | On |
+| `rho.memory_review` | Optional post-reply background memory review | On |
+| `rho.compaction` | Optional model selection for Nexus context compaction | On |
 | `rho.schedules` | Enables the Nexus schedule tools | On |
-| `rho.images` | Enables the Nexus image tool with a chosen image model | Configure a model to use |
+| `rho.images` | Enables the Nexus image tool (set `model` to an image-generation model) | On |
+| `rho.lifecycle_hooks` | Executor tools at turn start, compaction and stop | On (`{}`) |
+| `rho.terminal` | Interactive PTY terminals over WebRTC | Off |
+| `rho.mcp` | Tools from configured MCP servers (stdio and streamable HTTP), with CLI OAuth login | Off |
+| `rho.browser` | Playwright browser tools (`rho extensions enable rho.browser` when Playwright and Chromium are installed) | Off |
+| `rho.ingress_telegram` | [Telegram](telegram.md) connections and target-bound Bots | Off |
+| `rho.acp-client` | `delegate_agent`: delegate to another configured ACP agent (including PDF forwarding) | Off |
 
-Web fetching reaches only public addresses unless the operator sets `allow_private_network: true`. MCP tools keep source-qualified callable names; `rho mcp`, `rho mcp probe`, `login` and `logout` manage servers.
+Web fetching reaches only public addresses unless the operator sets `allow_private_network: true`. MCP tools keep source-qualified callable names; `rho mcp`, `rho mcp enable`, `disable`, `probe`, `login` and `logout` manage servers.
 
 Those commands manage the `rho.mcp` plugin's local connections. Their tools are
 on by default for Main Agent and Bots; **Settings › Agent Presets › MCP connections
@@ -79,10 +86,13 @@ Code mode off removes the code tool and its usage hint from new rho-authored tur
 ordinary tools remain. Subagent off removes role spawning and bounded task delegation
 from new inputs. It does not cancel workers already accepted: they can still finish,
 report results, and be managed through their existing conversation. Explicit native
-coding harness tools retain their own configuration. The Subagent default is in rho's
-settings and starts on. Human-authored schedules capture the conversation's choices;
+coding harness tools retain their own configuration. The Subagent default lives under **Settings › Defaults › Agent behavior › Subagent for new Main Agent conversations** and starts on. Human-authored schedules capture the conversation's choices;
 later mode edits do not rewrite them. Regeneration replays the original request with
 its original tools.
+
+## Managed local packages
+
+While rho's protected installation roots cannot be edited directly by ordinary file or shell tools, `rho.packages` lets you develop and install personal extensions from a writable working directory. Manage them in **Plugins › Managed packages**, through `rho extensions packages`, or with the `list_extensions` and `manage_extension` (`install`, `check`, `activate`, `disable`, `rollback`) tools. Each candidate is copied into managed storage and checked before activation; extensions with exclusive process-wide state report when a daemon restart is required.
 
 ## Until mode
 

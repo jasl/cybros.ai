@@ -7,7 +7,8 @@ module CybrosAgent
       attr_reader offer_sdp: String?
       attr_reader answer_sdp: String?
       attr_reader max_age_ms: Integer
-      def initialize: (status: String, reason: String?, connection_id: String?, offer_sdp: String?, answer_sdp: String?, max_age_ms: Integer) -> void
+      attr_reader ice_servers: Array[Hash[String, untyped]]?
+      def initialize: (status: String, reason: String?, connection_id: String?, offer_sdp: String?, answer_sdp: String?, max_age_ms: Integer, ?ice_servers: Array[Hash[String, untyped]]?) -> void
       def active?: () -> bool
       def closed?: () -> bool
     end

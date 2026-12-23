@@ -5,15 +5,24 @@ A conversation holds inputs, turns, candidate answers, forks, memory and access 
 ## Routes
 
 ```http
+GET    /agent_api/v1/conversations
 GET    /agent_api/v1/workspaces/{workspace_id}/conversations
 GET    /agent_api/v1/workspaces/{workspace_id}/conversations/archived
+GET    /agent_api/v1/workspaces/{workspace_id}/conversation_search
 POST   /agent_api/v1/workspaces/{workspace_id}/conversations
 GET    …/conversations/{conversation_id}
+GET    …/conversations/{conversation_id}/export
+GET    …/conversations/{conversation_id}/history
 GET    …/conversations/{conversation_id}/children
 PATCH  …/conversations/{conversation_id}
 DELETE …/conversations/{conversation_id}
 POST   …/conversations/{conversation_id}/archive
 POST   …/conversations/{conversation_id}/unarchive
+POST   …/conversations/{conversation_id}/takeover
+GET    …/conversations/{conversation_id}/links
+POST   …/conversations/{conversation_id}/links
+GET    …/conversations/{conversation_id}/links/{link_id}
+POST   …/conversations/{conversation_id}/links/{link_id}/closure
 GET    …/conversations/{conversation_id}/inputs
 POST   …/conversations/{conversation_id}/inputs
 PATCH  …/conversations/{conversation_id}/inputs/{input_id}
@@ -61,10 +70,13 @@ see [Update a conversation](../reference/agent-api/conversations.md#update-a-con
 | `delivery_mode` | `queue` (default) waits for the turn boundary; `steer` enters the next model boundary of running work and falls back to the queue when that work ends; `steer_now` inserts a model boundary ahead of pending tools, which keep running |
 | `expected_steering_run_public_id` | Apply a steer only to that exact execution |
 | `model` | `{ "model": "provider/model", "reasoning_enabled": …, "reasoning_effort": … }` |
+| `model_selection`, `fallback_models` | Structured selection constraints and ordered fallback overrides |
+| `agent_configuration` | Optional complete identity-free declaration frozen for this execution |
 | `deliver_at`, `deliver_in` | Hold a queued input until a time; an absolute time permits exact replay |
 | `tool_names`, `approval_mode`, `configuration` | Narrow the declared tools or tighten approval for this request; never widen |
 | `steps` | Authored DAG steps appended after the first model task; see [Orchestration](orchestration.md) |
-| `to` | Address another answerer by handle in a group conversation |
+| `answering_user_public_id` | Address another answerer by public UUID or `@handle` in a group conversation (aliased as `to:` in the Ruby SDK) |
+| `speaker_public_id` | Attribute input to a registered ingress speaker |
 | `context_mode: "raw"` | Supply the complete request under the `raw` prompt mechanism |
 
 A `202` response means acceptance. Read `inputs/{id}/materialization` to recover the turn, variant and nullable run the input produced; it survives consumption and event retention. A `blocked` input carries `blocked_reason`: edit it with `PATCH` or delete it rather than submitting duplicates. Edits take `expected_lock_version`.
@@ -79,7 +91,7 @@ The turn list is a position window; a known turn reads directly. Settled text is
 
 ## Lifecycle
 
-Conversations have a working list, an archive (restorable) and deletion (a tombstone absent from every surface). Both lifecycle changes narrate `conversation_ended`. Archive closes new independent input while accepted execution and its delivery continue; a tombstone ends the feed. Access levels are described in [Workspaces and access](../operate/workspaces-and-access.md); `PUT …/access` replaces the carrier whole.
+Conversations have a working list, an archive (restorable) and deletion (a tombstone absent from every surface). Both lifecycle changes narrate `conversation_ended`. Archive closes new independent input while accepted execution and its delivery continue; a tombstone ends the feed. A Human member with full standing can also call `POST …/takeover` on a spawned child conversation to detach its subtree in place from parent lifecycle obligations while preserving running work (`conversation_taken_over`). Access levels are described in [Workspaces and access](../operate/workspaces-and-access.md); `PUT …/access` replaces the carrier whole.
 
 ## Forks and sides
 

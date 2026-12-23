@@ -13,7 +13,7 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     )
   end
 
-  test "family and descendant convergence advances one bounded batch per invocation" do
+  test "synchronous authority transitions stamp credential rows without lazy marker walks" do
     now = Time.current
     family = build_family
     accesses = 3.times.map { build_access(family:, plane: :executor_transport) }
@@ -22,32 +22,12 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     end
 
     assert accesses.all?(&:executor_usable?)
-    family.revoke(now:)
-    assert accesses.none?(&:executor_usable?), "the family authority fences access before markers run"
-    assert_predicate refreshes.last, :current?
-    assert_not_predicate family, :rotation_acceptable?,
-      "the family authority fences refresh before markers run"
-    assert accesses.all? { |access| access.revoked_at.nil? }
-    assert refreshes.all? { |refresh| refresh.revoked_at.nil? }
+    @executor.revoke_credentials
 
-    # The marker walk is now a cursor-carrying source window: each
-    # invocation scans at most batch_size rows, and the continuation chain —
-    # exactly what the converge jobs drive — is what finishes the corpus.
-    access_marked = drain_converge(batch_size: 2) do |cursor|
-      AccessToken.converge(now:, batch_size: 2, marker_after_id: cursor)
-    end
-    refresh_marked = drain_converge(
-      batch_size: 2,
-      cursor: [nil, 0]
-    ) do |lapsed_cursor, marker_cursor|
-      RefreshToken.converge(
-        now:, batch_size: 2,
-        lapsed_after: lapsed_cursor,
-        marker_after_id: marker_cursor
-      )
-    end
-    assert_equal 3, access_marked
-    assert_equal 3, refresh_marked
+    assert accesses.none? { |access| access.reload.executor_usable? }
+    assert_not_predicate refreshes.last.reload, :current?
+    assert_not_predicate family.reload, :rotation_acceptable?
+    assert_predicate family, :revoked?
     assert_equal 3, family.access_tokens.where.not(revoked_at: nil).count
     assert_equal 3, family.refresh_tokens.where.not(revoked_at: nil).count
 
@@ -55,53 +35,37 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     first_mark = first_access.revoked_at
 
     idle = AccessToken.converge(now:, batch_size: 10_000)
-    assert_equal 0, idle[:marked] + idle[:reaped]
+    assert_equal [0, 0], [idle[:marked], idle[:reaped]]
     assert_equal first_mark, first_access.reload.revoked_at,
-      "a second pass never re-marks an already fenced credential"
+      "later convergence passes never overwrite synchronous revocation stamps"
   end
 
-  test "access convergence shares one total batch fairly across reaping and marking" do
+  test "access convergence reaps aged tokens in bounded batches with zero marker work" do
     now = Time.current
     stale_family = build_family
-    stale = 2.times.map do
+    stale = 3.times.map do
       build_access(
         family: stale_family,
         expires_at: now - AccessToken::REAP_RETENTION - 1.minute
       )
     end
 
-    marker_member = create_agent_member(
-      display_name: "Access marker",
-      agent_identifier: "access-marker"
-    )
-    marker_family = build_family(
-      user: marker_member,
-      executor: address_for(marker_member)
-    )
-    to_mark = 2.times.map { build_access(family: marker_family) }
-    marker_family.revoke(now:)
-
-    # The reap quota is reserved up front, so a marker backlog can never
-    # starve reclamation: the very first bounded call must reap.
     first = AccessToken.converge(now:, batch_size: 2)
-    assert_equal 1, first[:reaped]
-    assert_operator first[:scanned], :<=, 2
+    assert_equal [0, 2, 2, true], [first[:marked], first[:reaped], first[:scanned], first.more?]
+    assert_nil first.cursor
 
-    marked = first[:marked] + drain_converge(batch_size: 2, cursor: first.cursor) do |cursor|
-      AccessToken.converge(now:, batch_size: 2, marker_after_id: cursor)
-    end
+    second = AccessToken.converge(now:, batch_size: 2)
+    assert_equal [0, 1, 1, false], [second[:marked], second[:reaped], second[:scanned], second.more?]
     assert stale.none? { |access| AccessToken.exists?(access.id) }
-    assert_equal 2, marked
-    assert to_mark.all? { |access| access.reload.revoked? }
     idle = AccessToken.converge(now:, batch_size: 10_000)
     assert_equal 0, idle[:marked] + idle[:reaped]
   end
 
-  test "refresh convergence shares one total batch fairly across reaping and marking" do
+  test "refresh convergence reaps aged evidence in bounded batches with zero marker work" do
     now = Time.current
     stale_family = build_family
     stale_access = build_access(family: stale_family)
-    stale = 2.times.map do
+    stale = 3.times.map do
       build_refresh(
         family: stale_family,
         access: stale_access,
@@ -109,48 +73,19 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
       )
     end
 
-    marker_member = create_agent_member(
-      display_name: "Refresh marker",
-      agent_identifier: "refresh-marker"
-    )
-    marker_family = build_family(
-      user: marker_member,
-      executor: address_for(marker_member)
-    )
-    marker_access = build_access(family: marker_family)
-    to_mark = 2.times.map do
-      build_refresh(
-        family: marker_family,
-        access: marker_access,
-        consumed_at: now
-      )
-    end
-    marker_family.revoke(now:)
-
     first = RefreshToken.converge(now:, batch_size: 2)
-    assert_equal 1, first[:reaped], "the reserved reap quota fires on the first bounded call"
-    assert_operator first[:scanned], :<=, 2
+    assert_equal [0, 2, 2, true], [first[:marked], first[:reaped], first[:scanned], first.more?]
 
-    marked = first[:marked] + drain_converge(
-      batch_size: 2,
-      cursor: first.cursor
-    ) do |lapsed_cursor, marker_cursor|
-      RefreshToken.converge(
-        now:, batch_size: 2,
-        lapsed_after: lapsed_cursor,
-        marker_after_id: marker_cursor
-      )
-    end
+    second = RefreshToken.converge(now:, batch_size: 2, lapsed_after: first.cursor.first)
+    assert_equal [0, 1], [second[:marked], second[:reaped]]
     assert stale.none? { |refresh| RefreshToken.exists?(refresh.id) }
-    assert_equal 2, marked
-    assert to_mark.all? { |refresh| refresh.reload.revoked_at.present? }
     idle = RefreshToken.converge(now:, batch_size: 10_000)
     assert_equal 0, idle[:marked] + idle[:reaped]
   end
 
-  test "family convergence shares one total batch fairly across reaping and marking" do
+  test "family convergence reaps lapsed tombstones in bounded batches with zero marker work" do
     now = Time.current
-    stale = 2.times.map do |index|
+    stale = 3.times.map do |index|
       member = create_agent_member(
         display_name: "Stale family #{index}",
         agent_identifier: "stale-family-#{index}"
@@ -161,39 +96,18 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
         last_used_at: reapable_lapse(now) - 1.minute
       )
     end
-    to_mark = 2.times.map do |index|
-      member = create_agent_member(
-        display_name: "Fenced family #{index}",
-        agent_identifier: "fenced-family-#{index}"
-      )
-      executor = address_for(member)
-      family = build_family(user: member, executor: executor)
-      executor.revoke
-      family
-    end
 
     first = RefreshTokenFamily.converge(now:, batch_size: 2)
-    assert_equal 1, first[:reaped], "the reserved reap quota fires on the first bounded call"
-    assert_operator first[:scanned], :<=, 2
+    assert_equal [0, 2, 2, true], [first[:marked], first[:reaped], first[:scanned], first.more?]
 
-    marked = first[:marked] + drain_converge(
-      batch_size: 2,
-      cursor: first.cursor
-    ) do |marker_cursor, reap_cursor|
-      RefreshTokenFamily.converge(
-        now:, batch_size: 2,
-        marker_after_id: marker_cursor,
-        reap_after: reap_cursor
-      )
-    end
+    second = RefreshTokenFamily.converge(now:, batch_size: 2, reap_after: first.cursor.last)
+    assert_equal [0, 1, 1, false], [second[:marked], second[:reaped], second[:scanned], second.more?]
     assert stale.none? { |family| RefreshTokenFamily.exists?(family.id) }
-    assert_equal 2, marked
-    assert to_mark.all? { |family| family.reload.revoked? }
     idle = RefreshTokenFamily.converge(now:, batch_size: 10_000)
     assert_equal 0, idle[:marked] + idle[:reaped]
   end
 
-  test "family authority markers are bounded and ignore reversible steward inactivity" do
+  test "synchronous revocation ignores reversible steward inactivity on agent lineages" do
     member = create_agent_member(
       steward: users(:member),
       display_name: "Stewarded",
@@ -210,8 +124,6 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     # re-checked where it belongs — in RefreshTokens::Rotate, not in this predicate.
     assert_predicate refresh.reload, :current?
     assert_predicate family, :rotation_acceptable?
-    assert_equal 0, RefreshTokenFamily.mark_permanently_fenced(batch_size: 10_000).last
-    assert_equal 0, AccessToken.mark_permanently_fenced(batch_size: 10_000).last
     assert_nil family.reload.revoked_at
     assert_nil access.reload.revoked_at
 
@@ -220,7 +132,7 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     assert_predicate refresh.reload, :current?
     assert_predicate family.reload, :rotation_acceptable?
 
-    # Profile removal preserves the address and fences its current epoch.
+    # Profile removal preserves the address, advances its epoch, and revokes its lineages synchronously.
     families = 3.times.map do |index|
       owner = create_agent_member(
         display_name: "Ended #{index}",
@@ -231,35 +143,23 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     families.each { |candidate| candidate.user.remove }
 
     assert families.none? { |candidate| candidate.reload.rotation_acceptable? }
-    marked = drain_converge(
-      batch_size: 2,
-      cursor: [0, RefreshTokenFamily::Convergence::REAP_CURSOR_START]
-    ) do |marker_cursor, reap_cursor|
-      RefreshTokenFamily.converge(
-        batch_size: 2,
-        marker_after_id: marker_cursor,
-        reap_after: reap_cursor
-      )
-    end
-    assert_equal 3, marked
     assert families.all? { |candidate| candidate.reload.revoked? }
     idle = RefreshTokenFamily.converge(batch_size: 10_000)
     assert_equal 0, idle[:marked] + idle[:reaped]
   end
 
-  test "an executor epoch fence converges a device access marker" do
+  test "executor credential revocation synchronously fences and stamps device credentials" do
     credential = create_bound_credential(executor: @executor)
     assert credential.token.executor_usable?
 
-    advance_credential_epoch(@executor)
+    @executor.revoke_credentials
 
     assert_not credential.token.reload.executor_usable?
-    assert_nil credential.token.revoked_at
-    assert_equal 1, AccessToken.mark_permanently_fenced(batch_size: 10_000).last
-    assert credential.token.reload.revoked?
+    assert credential.token.revoked?
+    assert credential.token.refresh_token_family.reload.revoked?
   end
 
-  test "Agent removal converges executor-bound transport credential markers" do
+  test "Agent removal synchronously revokes executor-bound transport credentials" do
     credential = create_bound_credential(executor: @executor)
     family = credential.token.refresh_token_family
 
@@ -268,9 +168,7 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     assert_nil AccessToken.authenticate_token(credential.secret)
     assert_nil AccessToken.authenticate_executor_token(credential.secret)
     assert_not family.reload.rotation_acceptable?
-    assert_equal 1, RefreshTokenFamily.mark_permanently_fenced(batch_size: 10_000).last
-    assert_equal 1, AccessToken.mark_permanently_fenced(batch_size: 10_000).last
-    assert_not_nil family.reload.revoked_at
+    assert_not_nil family.revoked_at
     assert_not_nil credential.token.reload.revoked_at
   end
 
@@ -584,41 +482,13 @@ class CredentialConvergenceTest < ActiveSupport::TestCase
     assert_predicate runner.reload, :active?
   end
 
-  test "the recurring schedule covers every convergence owner" do
+  test "the recurring schedule covers convergence owners through the hygiene job" do
     production = recurring_schedule
-    owners = production.values.map { |entry| entry["command"] || entry["class"] }
 
-    assert_includes owners, "DeviceAuthorizations::ReapJob"
-    assert_includes owners, "RefreshTokenFamilies::ConvergeJob"
-    assert_includes owners, "AccessTokens::ConvergeJob"
-    assert_includes owners, "RefreshTokens::ConvergeJob"
-    assert_includes owners, "Users::ConvergeJob"
-    assert_includes owners, "Executors::ConvergeJob"
-    assert_equal "0,30 * * * *", production.dig("converge_refresh_token_families", "schedule")
-    assert_equal "5,35 * * * *", production.dig("converge_access_tokens", "schedule")
-    assert_equal "10,40 * * * *", production.dig("converge_refresh_tokens", "schedule")
-    assert_equal "12,42 * * * *", production.dig("converge_users", "schedule")
-    assert_equal "15,45 * * * *", production.dig("converge_executors", "schedule")
-    assert_equal "20,50 * * * *", production.dig("reap_expired_device_authorizations", "schedule")
+    assert_equal "Sweeps::HygieneJob", production.dig("kernel_hygiene_reap", "class")
   end
 
   private
-
-    # The continuation loop each converge job drives: repeat the bounded call,
-    # threading the walk's cursor, until a pass reports no more work. Returns
-    # the total marked across the chain and flunks if it never terminates.
-    def drain_converge(batch_size:, cursor: 0, limit: 100)
-      marked = 0
-      limit.times do
-        result = yield cursor
-        assert_operator result[:scanned], :<=, batch_size,
-          "one invocation must never scan beyond its batch"
-        marked += result[:marked]
-        cursor = result.cursor
-        return marked unless result.more?
-      end
-      flunk "the converge continuation chain did not terminate"
-    end
 
     # A family is reapable once it lapsed for inactivity AND its replay evidence
     # is no longer needed — the retention ladder now hangs off the lapse,

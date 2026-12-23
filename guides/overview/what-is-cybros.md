@@ -44,7 +44,7 @@ Everything rho does, your application can do: connect, declare an agent, drive c
 
 ## How it compares
 
-If you know Claude Managed Agents or the OpenAI Agents API, Cybros has the same skeleton: a reusable agent configuration, an execution environment, a durable session with steering and interruption, an event stream, permission policies, scheduled runs and subagents. The differences are where things run and who owns policy. [Coming from managed agents](coming-from-managed-agents.md) maps the vocabulary.
+If you know Claude Managed Agents or the OpenAI Agents API, Cybros provides the same core harness capabilities on infrastructure you own, while separating kernel mechanisms from application policy. See [Coming from managed agents](coming-from-managed-agents.md) for the vocabulary map, or visit [Use Cases](../use-cases/index.md) and [Compare](../compare/index.md) for industry scenarios and architectural comparisons.
 
 ## Status
 

@@ -42,7 +42,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     end
 
     seen = sequences.flatten
-    %w[conversations runs content_fragments event_cursors].each_cons(2) do |above, below|
+    %w[conversations runs event_cursors].each_cons(2) do |above, below|
       assert_operator seen.index(above), :<, seen.index(below)
     end
   end
@@ -119,8 +119,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
 
     seen = sequences.flatten
     assert_operator seen.index("runs"), :<, seen.index("inputs")
-    assert_operator seen.index("inputs"), :<, seen.index("content_fragments")
-    assert_operator seen.index("content_fragments"), :<, seen.index("event_cursors")
+    assert_operator seen.index("inputs"), :<, seen.index("event_cursors")
     assert_equal 0, run.inputs.count, "the row landed"
   end
 
@@ -223,7 +222,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     end
     created_seen = created.flatten
     assert_includes created_seen, "content_uploads", "the door pins the picture it binds"
-    %w[conversations content_uploads inputs content_fragments].each_cons(2) do |above, below|
+    %w[conversations content_uploads inputs].each_cons(2) do |above, below|
       assert_operator created_seen.index(above), :<, created_seen.index(below),
         "the create descends #{above} before #{below}: #{created_seen.inspect}"
     end
@@ -238,7 +237,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
       assert_predicate result, :accepted?
     end
     edited_seen = edited.flatten
-    %w[conversations content_uploads inputs content_fragments].each_cons(2) do |above, below|
+    %w[conversations content_uploads inputs].each_cons(2) do |above, below|
       assert_operator edited_seen.index(above), :<, edited_seen.index(below),
         "the edit descends #{above} before #{below}: #{edited_seen.inspect}"
     end
@@ -270,7 +269,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     end
 
     seen = sequences.flatten
-    %w[conversations runs inputs content_fragments event_cursors].each_cons(2) do |above, below|
+    %w[conversations runs inputs event_cursors].each_cons(2) do |above, below|
       assert_operator seen.index(above), :<, seen.index(below), "mail must descend #{above} before #{below}"
     end
     assert_equal 1, seen.count("runs"), "mail locks its source once, before writing any body or event"
@@ -364,7 +363,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     end
 
     seen = sequences.flatten
-    %w[conversations runs tasks content_fragments event_cursors].each_cons(2) do |above, below|
+    %w[conversations runs tasks event_cursors].each_cons(2) do |above, below|
       assert_operator seen.index(above), :<, seen.index(below)
     end
     assert_equal 2, seen.count("runs"), "the source and original target execution both serialize completion"
@@ -385,7 +384,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     end
 
     seen = sequences.flatten
-    %w[conversations runs inputs content_fragments event_cursors].each_cons(2) do |above, below|
+    %w[conversations runs inputs event_cursors].each_cons(2) do |above, below|
       assert_operator seen.index(above), :<, seen.index(below), "reply mail must descend #{above} before #{below}"
     end
     assert_equal 1, seen.count("runs"), "the source check happens once before the mail is written"
@@ -416,10 +415,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
     assert_not_nil turn.reload.relayed_at
   end
 
-  # A declined direct reply its answerer's fallback re-asks: the converger's conversation lock, the
-  # declined invocation it stamps, the new sample's sealed request below both, and the cursor both
-  # narrations append on last — the reply frontier's own order, with no new edge.
-  test "the reply converger's fallback descends conversation, invocation, fragments, cursor" do
+  test "the reply converger's fallback descends conversation, invocation, cursor" do
     account = accounts(:cybros)
     DevModelLane.ensure_enabled!(account)
     human = users(:member)
@@ -447,16 +443,11 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
 
     seen = sequences.flatten
     assert_operator seen.index("conversations"), :<, seen.index("model_invocations")
-    assert_operator seen.index("model_invocations"), :<, seen.index("content_fragments")
-    assert_operator seen.index("content_fragments"), :<, seen.index("event_cursors")
+    assert_operator seen.index("model_invocations"), :<, seen.index("event_cursors")
     assert_equal "fallback", Variant.where(model_invocation: ModelInvocation.order(:id).last).sole.source
   end
 
-  # Materialization of a tool-bearing reply: the drain holds the conversation, the seed batch takes
-  # the NEWBORN loop's row through the append door, the sealed entries pin their fragments, and the
-  # narration cursor comes last. No other loop lock is ever taken here: a predecessor's loop is the
-  # converger's REPLACE arm to stop.
-  test "materialization descends conversation, the new loop, fragments, cursor" do
+  test "materialization descends conversation, the new loop, cursor" do
     account = accounts(:cybros)
     DevModelLane.ensure_enabled!(account)
     agent = users(:agent)
@@ -484,8 +475,7 @@ class ConversationsLockOrderTest < ActiveSupport::TestCase
 
     seen = sequences.flatten
     assert_operator seen.index("conversations"), :<, seen.index("runs")
-    assert_operator seen.index("runs"), :<, seen.index("content_fragments")
-    assert_operator seen.index("content_fragments"), :<, seen.index("event_cursors")
+    assert_operator seen.index("runs"), :<, seen.index("event_cursors")
     run = conversation.turns.sole.active_variant.run
     assert_equal "running", run.status
     assert_equal conversation, run.conversation

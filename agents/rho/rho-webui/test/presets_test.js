@@ -10,9 +10,9 @@ afterEach(() => restore());
 const MODELS = [{ ref: "dev/first", display_name: "First" }, { ref: "dev/second" }, { ref: "dev/third" }];
 const TOOLS = [{ name: "delegate_task", kind: "kernel" }, { name: "mcp__research__search", kind: "agent" }, { name: "read", kind: "runner" }, { name: "bash", kind: "runner" }];
 const PRESETS = [
-  { public_id: "preset-main", name: "Probius", description: "General work", configuration: { system_prompt: "Be useful.", model: null,
+  { public_id: "preset-main", name: "Personal", description: "General work", configuration: { system_prompt: "Be useful.", model: null,
     model_mode: "default", fallback_models: null, tools: null, runner_tool_names: null, approval_mode: "ask", prompt_template: { before: ["custom"] } }, role: null },
-  { public_id: "preset-bot", name: "Adjutant", description: "Bot behavior", configuration: {}, role: null },
+  { public_id: "preset-bot", name: "Peer", description: "Bot behavior", configuration: {}, role: null },
   { public_id: "preset-review", name: "Reviewer", description: "Review changes", configuration: { model_mode: "follow", fallback_models: [], tools: [], runner_tool_names: ["read"] },
     role: { name: "reviewer", description: "Review the change" } },
 ];
@@ -268,7 +268,7 @@ test("a selected Preset request opens after catalog loading and can change withi
   await flush();
   expect(named(h.view.element.querySelector(".preset-editor"), "preset_name").value).toBe("Reviewer");
   h.update({ request: { section: "presets", item: "preset-bot" } });
-  expect(named(h.view.element.querySelector(".preset-editor"), "preset_name").value).toBe("Adjutant");
+  expect(named(h.view.element.querySelector(".preset-editor"), "preset_name").value).toBe("Peer");
   h.update({ request: { section: "presets", item: null } });
   expect(h.view.element.querySelector(".preset-editor")).toBeNull();
   h.view.dispose();

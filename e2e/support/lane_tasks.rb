@@ -28,7 +28,7 @@ Minitest::TestTask.create(:smoke_harness_test) do |t|
   t.libs << File.expand_path("..", __dir__) << E2E::LANE_ROOT
   t.test_globs = E2E::JourneyGroups.paths((%w[
     contract_fixtures kernel_tool_names tool_lowering_contract kernel_rule_grammar
-    nexus_server_environment browser_actor_harness platform_http process_runner executor_process
+    nexus_server_environment browser_actor_harness platform_http process_runner executor_process sdk_process
     mock_llm_directives mock_llm_app mock_llm_wire_contract journey_groups group_run world_slots nexus_hosts_harness
     failure_dump_harness rho_daemon_harness install_lane_harness
   ] & E2E::JourneyGroups::HARNESS))

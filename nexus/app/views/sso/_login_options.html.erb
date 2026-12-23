@@ -1,4 +1,20 @@
-<% providers.each do |provider| %>
-  <%= button_to t("sso.continue_with", provider: provider.name), sso_start_path(provider),
-        params: flow_params, class: "btn btn-outline btn-block", form: { data: { turbo: flow_params[:purpose] == "invitation" } } %>
+<%# locals: (providers:, flow_params:, alternative:) %>
+<% if providers.present? %>
+  <div class="@container space-y-6">
+    <% if alternative %>
+      <div class="flex items-center gap-x-4">
+        <span aria-hidden="true" class="flex-1 border-t border-zinc-950/10 dark:border-white/10"></span>
+        <p class="min-w-0 text-center body-copy font-medium text-zinc-900 wrap-anywhere dark:text-white"><%= t("sessions.new.alternative_sign_in") %></p>
+        <span aria-hidden="true" class="flex-1 border-t border-zinc-950/10 dark:border-white/10"></span>
+      </div>
+    <% end %>
+    <ul role="list" class="grid grid-cols-1 gap-3 <%= "@sm:grid-cols-2" if providers.many? %>">
+      <% providers.each do |provider| %>
+        <li class="min-w-0">
+          <%= button_to t("sso.continue_with", provider: provider.name), sso_start_path(provider),
+                params: flow_params, class: "action-secondary w-full wrap-anywhere", form: { data: { turbo: flow_params[:purpose] == "invitation" } } %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
 <% end %>

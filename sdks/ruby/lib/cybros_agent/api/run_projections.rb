@@ -240,6 +240,8 @@ module CybrosAgent
           is_error: :optional_boolean,
           title: :optional_string,
           metadata: :optional_json_object,
+          tool_input: :optional_json_object,
+          output: :optional_string,
           output_preview: :optional_string,
           output_bytes: :optional_integer,
           started_at: :optional_string,
@@ -277,6 +279,7 @@ module CybrosAgent
           task: [:shape, InboxTask],
           claim_token: [:string, "claim", "claim_token"],
           deadline_at: [:optional_string, "claim", "deadline_at"],
+          remaining_ms: [:optional_integer, "claim", "remaining_ms"],
         },
         ClaimStatus => { active: [:boolean, "claim", "active"] },
       }.freeze

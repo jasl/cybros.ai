@@ -159,7 +159,7 @@ class Runs::ExecutionLifecycleTest < ActiveJob::TestCase
 
   test "a graceful stop waits for a parked await, which can still resolve" do
     run = seed(ask("gate", "timeout_ms" => 6.hours.in_milliseconds))
-    token = RunAppendReceipt.where(run_id: run.id).order(:id).first
+    token = run.run_append_receipts.order(:id).first
       .response_body.dig("resolution_tokens", "gate")
     start!(run)
     gate = node(run, "gate")

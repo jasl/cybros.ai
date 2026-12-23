@@ -234,7 +234,10 @@ class EnterpriseSignInTest < ActionDispatch::IntegrationTest
     recovery = MemberRecoveryAuthorizations::Issue.call(user: member, purpose: :sso_connection, lost_sso_provider: @provider)
     get sso_recovery_path(token: recovery.secret)
     assert_response :success
-    assert_select "form"
+    assert_select "a[href=?]", new_session_path, text: I18n.t("passwords.new.back_to_sign_in")
+    assert_select "form[action=?]", sso_start_path(@provider) do
+      assert_select "button", text: @provider.name
+    end
     start_flow
     callback
     assert_nil cookies[:session_id]
@@ -256,6 +259,22 @@ class EnterpriseSignInTest < ActionDispatch::IntegrationTest
     start_flow
     callback
     assert_equal member, Session.last.user
+  end
+
+  test "recovery explains what to do when the last provider is disabled after issuing a link" do
+    member = users(:member)
+    # The deployment-local reconnect command accepts a member without a prior provider binding.
+    recovery = MemberRecoveryAuthorizations::Issue.call(user: member, purpose: :sso_connection)
+    assert_equal :issued, recovery.outcome
+    assert @provider.set_enabled(false, expected_version: @provider.lock_version)
+
+    get sso_recovery_path(token: recovery.secret)
+
+    assert_response :success
+    assert_select "h2", text: "No sign-in provider is available"
+    assert_select "form[action=?]", sso_start_path(@provider), count: 0
+    assert_select "a[href=?]", new_session_path, text: I18n.t("passwords.new.back_to_sign_in")
+    assert_nil recovery.authorization.reload.consumed_at
   end
 
   test "reconnecting a dormant temporary-password member retires the admin-issued password before mixed login resumes" do

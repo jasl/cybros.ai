@@ -1,0 +1,518 @@
+zh-CN:
+  setups:
+    create:
+      rate_limited: "请稍后重试。"
+      invalid_setup_secret: "安装密钥不正确。"
+  sessions:
+    password_change_required: "请设置自己的密码后继续。"
+    create:
+      invalid_credentials: "请试试其他电子邮件地址或密码。"
+      rate_limited: "请稍后重试。"
+      local_recovery_required: "密码登录已锁定，需在本机恢复。请联系此安装实例的运维人员。"
+  passwords:
+    invalid_token: "密码重置链接无效或已过期。"
+    create:
+      rate_limited: "请稍后重试。"
+      sent: "如果此电子邮件地址对应的用户存在，系统已发送密码重置说明。"
+    update:
+      reset: "密码已重置。"
+  passwords_mailer:
+    reset:
+      subject: "重置你的密码"
+  invitation_mailer:
+    acceptance:
+      subject: "你已受邀加入 %{brand}"
+  agents:
+    credentials:
+      destroy:
+        revoked: "已撤销凭据。该程序将立即无法通过身份验证。"
+    handles:
+      update:
+        updated: "已更改用户名。"
+    removals:
+      create:
+        removed: "已移除 Agent。"
+        unavailable: "目前无法移除此 Agent。"
+    restorations:
+      create:
+        restored: "已恢复 Agent。"
+        unavailable: "目前无法恢复此 Agent。"
+  runners:
+    destroy:
+      revoked: "已撤销 Runner。"
+    credentials:
+      destroy:
+        revoked: "已撤销凭据。该机器的身份保持原样。"
+  executors:
+    credential_readiness:
+      ready: "就绪"
+      no_credential: "无凭据"
+  workspaces:
+    not_owner: "只有工作区所有者可以管理它。"
+    changed_elsewhere: "此工作区已在其他地方更改。请查看当前状态后重试。"
+    not_active: "此工作区当前未启用，因此未执行更改。"
+    transition_in_progress: "另一项生命周期操作仍在进行。请刷新查看当前状态。"
+    create:
+      created: "已创建工作区。"
+      invalid_access_mode: "请选择「私有」或「账户共享」。"
+    update:
+      updated: "已更新工作区。"
+      metadata_invalid_json: "元数据必须是有效的 JSON 对象。"
+    access_modes:
+      update:
+        updated: "已更新访问权限。"
+        invalid: "无法更新访问模式。请选择列表中的一个选项。"
+    archivals:
+      create:
+        accepted: "已接受归档请求。工作区将从使用中列表移除，仍可在归档中读取其数据。"
+        already_archived: "此工作区已归档。"
+    restorations:
+      create:
+        accepted: "已接受恢复请求。工作区将重新出现在使用中列表。"
+        already_active: "此工作区已处于使用中。"
+    deletions:
+      destroy:
+        accepted: "已接受删除请求。工作区及其数据已不可用。"
+    ownership_transfers:
+      create:
+        transferred: "已转让所有权。"
+        target_not_eligible: "接收方必须是此安装实例中的另一名活跃用户。"
+  settings:
+    current_password_rate_limited: "密码尝试次数过多。请稍后重试。"
+    profiles:
+      update:
+        updated: "已更新个人资料。"
+    emails:
+      update:
+        updated: "已更改电子邮件地址。"
+    passwords:
+      update:
+        updated: "已更改密码。其他设备均已退出登录。"
+    sessions:
+      destroy:
+        revoked: "已撤销登录会话。"
+    tokens:
+      create:
+        invalid: "无法创建令牌。请检查下方字段。"
+      revocations:
+        create:
+          revoked: "已撤销令牌。"
+  admin:
+    users:
+      created: "已创建用户。请私下告知对方临时密码。对方首次登录时需要设置新密码。"
+      role_changed: "已更新角色。"
+      suspended: "用户已暂停，其所有设备均已退出登录。"
+      reactivated: "用户已重新激活，可以再次登录。"
+      removed: "已移除成员。其访问权限已立即失效，其管理的 Agent 和 Runner 正在停止。电子邮件地址仍会保留。"
+      restored: "已恢复成员。该成员可以再次登录，之前撤销的凭据仍然无效，受管资源会继续完成已经启动的停止操作。"
+      transferred: "已转让所有权。"
+      not_administrable: "你无法更改此用户的角色或访问权限。"
+      owner_protected: "无法修改所有者。请先转让所有权。"
+      last_admin: "至少需要一名活跃的管理员。"
+      not_active: "此用户不处于活跃状态。"
+      not_suspended: "此用户未被暂停。"
+      not_removed: "此用户未被移除。"
+      owner_required: "只有所有者可以转让所有权。"
+      target_not_eligible: "只能将所有权转让给活跃的用户管理员。"
+      workspace_ownership_transfer_required: "此成员仍拥有工作区，暂时无法移除。成员必须先登录并自行转让或删除这些工作区，管理员无法代为转让。如果成员已被暂停，只有在安全且对方能配合时才重新激活。如果账号可能已失陷或成员无法配合，请保持暂停状态以阻止访问。管理员无法绕过此限制。"
+      invitation_already_exists: "此电子邮件地址已有一份未关闭的邀请。请先撤销邀请，再直接创建成员。"
+    agents:
+      removed: "已移除 Agent。访问权限和密钥已立即撤销，相关会话正在后台停止。注册信息仍会保留，以便重新连接。"
+      restored: "已恢复 Agent。旧密钥仍然无效，请重新连接应用以恢复访问。"
+      restore_shutdown_pending: "请恢复负责人的访问权限，并等待其 Agent 和 Runner 全部停止，再恢复此 Agent。"
+      not_active: "此 Agent 不处于活跃状态。"
+      not_removed: "此 Agent 尚未移除。"
+      not_agent: "请选择要变更负责人的 Agent。"
+      invalid_steward: "请选择一名活跃用户作为负责人。"
+      steward_shutdown_pending: "原负责人的 Agent 和 Runner 仍在停止。请等待它们停止后重试。"
+      steward_changed: "已更新负责人。"
+    invitations:
+      mail_delivery_unavailable: "此安装实例尚未配置出站邮件，无法发送邀请。"
+      member_already_exists: "该电子邮件地址已属于一名成员。"
+      create:
+        requested: "已请求发送邀请邮件。"
+        link_only: "已创建邀请。请分享链接以邀请对方。"
+      destroy:
+        revoked: "已撤销邀请。"
+      resend:
+        requested: "已请求发送邀请邮件。"
+        too_soon: "刚刚已请求发送此邀请的邮件。请在 %{seconds} 秒后重试。"
+  oauth:
+    device:
+      agent_already_bound: "此 Agent 实例已属于其他成员。请以该成员的身份登录后继续。"
+      not_connected: "此应用尚未连接。请发起新连接后继续。"
+      member_required: "连接设备需要先以用户成员身份登录。"
+      rate_limited: "尝试次数过多。请稍等片刻后重试。"
+      unknown_code: "此设备码无法使用。请核对 Agent 程序显示的代码，或在程序中发起新连接后输入新代码。"
+      unknown_grant: "此处已无法使用该连接。请返回 Agent 程序并输入当前设备码，必要时先在程序中发起新连接。"
+      connected: "连接已就绪，正在等待 %{subject} 完成连接。"
+      canceled: "此连接已取消，未向 %{subject} 提供凭据。"
+      connection_unavailable: "此连接已不可用。请检查当前状态，或在 %{subject} 中发起新连接。"
+      shutdown_pending: "此 %{subject} 仍在完成上一位成员移除后的停止流程，请等待其完全停止后再尝试连接。"
+      runner_registration_changed: "页面加载后，此 Runner 的注册已更改。请查看当前使用范围，再重新连接。"
+      runner_assignment_mismatch: "此 Runner 绑定的应用或共享范围不同。重新连接无法更改其分配。请先撤销 Runner，再用所需设置重新注册。"
+      administrator_required: "只有管理员才能将 Runner 共享给整个安装实例。可以不启用共享，仅供你管理的 Agent 使用。"
+  invitation_acceptances:
+    create:
+      rate_limited: "请稍后重试。"
+      member_already_exists: "该电子邮件地址已属于一名成员。请直接登录。"
+  layouts:
+    public:
+      console_link: "返回 %{brand} 控制台"
+      skip_to_main: "跳转到主要内容"
+    application:
+      skip_to_main: "跳转到主要内容"
+      open_sidebar: "打开侧栏"
+      close_sidebar: "关闭侧栏"
+      collapse_sidebar: "收起侧栏"
+      expand_sidebar: "展开侧栏"
+      primary_navigation: "主导航"
+      breadcrumb: "位置导航"
+      all_workspaces: "全部工作区"
+      account_menu: "账号菜单"
+      language_menu: "界面语言"
+      dashboard: "概览"
+      workspaces: "工作区"
+      settings: "设置"
+      administration: "系统管理"
+      admin_gateway: "模型网关与计费"
+      admin_access: "成员与认证"
+      admin_operations: "实例运维"
+      model_providers: "模型提供商"
+      cost_unit: "费用单位"
+      back_to_console: "返回控制台"
+      appearance: "外观"
+      theme_light: "浅色"
+      theme_dark: "深色"
+      theme_system: "跟随系统"
+      members: "成员"
+      invitations: "邀请"
+      agents: "Agent"
+      runners: "Runner"
+      sign_out: "退出登录"
+  activerecord:
+    attributes:
+      identity:
+        current_password: "当前密码"
+    errors:
+      models:
+        conversation:
+          attributes:
+            cost_limit:
+              cost_unit_unconfigured: "需要先设置账户的费用单位"
+        input:
+          attributes:
+            host:
+              not_found: "已不存在"
+              conversation_archived: "已归档，恢复后才能发送新消息"
+              conversation_hosted: "归属于会话运行，请通过所属会话提交输入"
+              run_settled: "已结束，没有下一执行边界的运行无法接收输入"
+            tool_names:
+              not_declared: "包含 %{name}，但该工具未在 Agent 配置中声明"
+            approval_mode:
+              not_tightening: "只能收紧 Agent 配置所声明的审批模式（bypass → ask → rules）"
+            context_options:
+              macro_unknown: "内联提示槽覆盖中引用了未注册的宏（{{%{name}}}）。可用宏包括 agent、user、workspace、date，以及回复者在 system_prompt 中声明的变量"
+              variable_undeclared: "引用了回复者模板中未声明的变量（%{name}）"
+              inline_position_unplaced: "将内联条目放在 %{position}，但回复者的模板没有使用此位置"
+              inline_role_unplaced: "为角色为 %{role} 的内联条目指定了位置。只有 user 或 developer 条目可以指定位置"
+        executor:
+          attributes:
+            agent:
+              not_agent_member: "必须是 Agent 成员"
+              not_eligible: "必须是由活跃负责人管理的活跃 Agent 成员"
+            manager:
+              not_eligible: "必须是此账户中的活跃用户成员"
+        access_token:
+          attributes:
+            source:
+              personal_requires_human: "个人令牌只能由用户成员使用"
+              api_key_requires_application: "签发 API 密钥需要独立 Agent 或执行器"
+            executor:
+              incomplete_binding: "绑定需要同时提供执行器及其代次快照"
+              foreign_executor: "必须代表凭据所属的成员"
+            credential_plane:
+              platform_requires_human: "只能由用户成员签发"
+            refresh_token_family:
+              unexpected: "只能由通过 OAuth 签发的令牌携带"
+              incoherent: "必须与此令牌有相同的账户、成员、名称、执行器绑定和权限代次"
+        invitation:
+          attributes:
+            email:
+              member_already_exists: "已属于某位成员"
+        identity:
+          attributes:
+            current_password:
+              invalid: "不正确"
+            email:
+              held_by_invitation: "已由一份邀请占用"
+            base:
+              not_changeable: "无法在此登录会话中更改密码"
+              session_no_longer_valid: "登录会话已失效"
+        user:
+          attributes:
+            role:
+              owner_must_be_human: "所有者必须是用户成员"
+              system_must_be_agent: "系统成员必须是 Agent"
+              agent_must_be_member: "Agent 用户的角色必须为成员"
+            steward:
+              not_eligible: "必须是此安装实例中的活跃用户成员"
+            handle:
+              reserved: "由其他成员在不到 %{days} 天前释放，冷却期结束前仍被保留"
+            tool_definitions:
+              invalid: "必须为非空的函数声明列表"
+              kernel_tool_redefined: "声明的内核工具与目录中的定义不完全一致"
+              duplicate_tool_name: "重复声明了同一工具名称"
+              alias_canonical_unknown: "为内核不提供的工具设置了别名"
+              alias_name_reserved: "使用了保留的内核工具名称作为别名，内核名称不能重新指向其他工具"
+              alias_param_unknown: "映射或省略了内核工具不存在的参数，或覆盖了保留的参数"
+              alias_invert_needs_boolean: "对非布尔参数进行了取反"
+              alias_param_description_required: "对参数执行了取反，但未提供该参数自己的说明"
+              content_too_large: "超出工具声明的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+            prompt_template:
+              blank: "使用组装机制时必填"
+              invalid: "必须是 JSON 对象"
+              invalid_template: "不符合模板语法（%{detail}），位置为 %{path}"
+              variable_in_use: "移除了 Agent 的 %{slot} 仍在使用的 {{%{name}}}"
+              content_too_large: "超出提示文档的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+            compaction_policy:
+              invalid: "模式必须为 kernel、delegate（需指定 tool_name）或 off"
+              content_too_large: "超出封装数据的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+            default_model:
+              not_authorized: "不属于此账户可运行的模型（%{refusal}）"
+        workspace:
+          attributes:
+            owner:
+              not_eligible: "必须是此账户中的用户成员"
+            creator:
+              not_eligible: "必须是此账户中的用户或 Agent 成员"
+            agent_identifier:
+              not_allowed: "只能由创建它的 Agent 为自己认领"
+            metadata:
+              invalid: "必须是 JSON 对象"
+              content_too_large: "超出工作区元数据的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+            tool_provider_overrides:
+              invalid: "必须是 JSON 对象"
+              content_too_large: "超出工具提供方覆盖配置的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+              namespace_not_overridable: "指定的命名空间不可由工具提供方提供（%{namespace}）"
+              provider_unknown: "指定的工具提供方在此账户中不可用（%{provider}）"
+        content_upload:
+          attributes:
+            base:
+              exactly_one_creator: "只能由一名成员或一个执行器暂存"
+        prompt_document:
+          attributes:
+            base:
+              exactly_one_anchor: "必须且只能属于一个工作区或用户"
+            slot:
+              anchor_mismatch: "%{slot} 必须属于 %{anchor}"
+            content:
+              content_too_large: "超出提示文档的大小上限"
+              macro_unknown: "引用了未注册的宏（{{%{name}}}）。可用宏为 agent、user、workspace 和 date"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+        store_entry:
+          attributes:
+            base:
+              exactly_one_anchor: "必须且只能属于一个工作区、会话或用户"
+            value:
+              content_too_large: "超出封装数据的大小上限"
+              unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+              unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+        task:
+          attributes:
+            target_executor_public_id:
+              target_mismatch: "必须指定工具任务已接受的 Runner 目标"
+            base:
+              model_change_requires_new_execution: "更换模型需要新建一代待执行任务"
+            status:
+              undeclared_transition: "%{kind} 不允许从 %{from} 转换为 %{to}"
+            claimed_at:
+              required_for_uncertain: "已被认领但超时的调用必须标记为 uncertain"
+              partial_claim: "在工具调用上，认领令牌、时间和认领者快照必须同时记录"
+            resolution_token:
+              contradicts_status: "等待项的挂起状态必须与其令牌一致"
+              not_an_await: "只有等待项可以携带解决令牌"
+            result_delivered_at:
+              unmailable: "只有已完成的分离答复可以作为结果邮件投递"
+            failure_resolution:
+              contradicts_status: "解决信息必须指明它所解决的状态"
+            started_at:
+              contradicts_status: "started_at 必须与状态一致"
+            completed_at:
+              contradicts_status: "completed_at 必须与状态一致"
+            addressed_role:
+              contradicts_status: "排队中的记录不能指定接收方"
+            await_started_at:
+              unclocked: "只有受计时器约束的类型才能设置挂起时钟"
+            selected_model_invocation:
+              not_a_round: "只有模型轮次可以包含模型调用"
+            error_key:
+              contradicts_status: "只有失败或取消状态可以携带错误键"
+            approval_origin:
+              partial_fact: "审批来源和审批时间必须同时记录"
+              contradicts_status: "已有决定的记录不能继续停留在审批阶段"
+            approved_by_user:
+              not_a_principals_grant: "只有用户或 Agent 授予的权限才可指定审批人"
+            delegated_input_public_id:
+              readonly: "在委派输入发布时设置一次"
+        task_operation:
+          attributes:
+            observed_position:
+              readonly: "在观察结果写入时设置一次"
+            observation:
+              readonly: "记录后无法更改"
+              partial_fact: "观察结果及其位置必须同时记录"
+        content_body:
+          readonly: "内容封存后无法更改"
+          attributes:
+            base:
+              not_exactly_one_owner: "内容必须有且仅有一个所有者"
+            sealed_at:
+              readonly: "只可设置一次，之后不可更改"
+        turn:
+          attributes:
+            active_variant:
+              readonly: "其他会话继承此轮次时无法更改"
+            base:
+              active_turn_holds_the_top: "新轮次必须等待当前轮次，收到的输入由队列保存"
+              frozen_by_successor: "存在后续轮次时，此轮次被冻结"
+        variant:
+          attributes:
+            base:
+              frozen_turn: "已冻结轮次的版本不能接受新工作"
+        model_invocation:
+          attributes:
+            base:
+              not_exactly_one_purpose_owner: "模型调用必须有且仅有一个用途所有者"
+        model_provider_credential:
+          attributes:
+            refresh_secret:
+              oauth_only: "仅适用于 OAuth"
+              pair_incomplete: "配对必须包含两个令牌"
+            authorization_lineage_id:
+              oauth_only: "仅适用于 OAuth"
+              unminted: "凭据谱系由设备登录发起时创建"
+            expires_at:
+              pair_requires_expiry: "配对必须携带标准到期时间"
+        model_provider_oauth_session:
+          attributes:
+            progress:
+              not_for_kind: "不是 %{kind} 的有效进度值"
+            semantic_exchange_kind:
+              unreachable_from_kind: "无法从 %{kind} 到达"
+            authorization_deadline_at:
+              torn_window: "必须与 poll_started_at 同时设置或同时留空"
+              off_formula: "必须等于 poll_started_at 加 %{seconds} 秒"
+            semantic_exchange_ordinal:
+              beyond_interval_ceiling: "超出按 %{interval} 秒间隔在该时段内最多可执行的 %{ceiling} 次轮询"
+            source_credential_public_id:
+              required_for_refresh: "token_refresh 必须设置此值"
+            base:
+              refresh_has_no_window: "token_refresh 不使用轮询窗口"
+              torn_grant: "验证码交换授权必须完整保存或完全留空"
+              grant_outside_code_exchange: "验证码交换授权仅可存在于处于 exchanging_code 阶段的待处理 device_start 中"
+              torn_source_triple: "来源凭据的三个字段必须同时冻结或全部留空"
+        model_provider_oauth_task:
+          attributes:
+            base:
+              torn_result: "只有状态结束时才会记录结果，并且必须记录完整"
+        model_provider_config:
+          attributes:
+            model_overrides:
+              not_a_mapping: "必须是映射"
+              schema_version: "schema_version 必须为 %{version}"
+              unknown_keys: "包含未知键 %{keys}"
+              entries_not_a_mapping: "entries 必须是映射"
+              too_many_refs: "包含超过 %{limit} 个模型引用"
+              invalid_hidden_models: "hidden_models 必须包含此提供商的模型引用，且不得重复"
+              invalid_unavailable_models: "unavailable_models 必须包含此提供商的模型引用，且不得重复"
+              invalid_retained_catalog: "保留的目录必须包含此提供商的定义及其模型定义，并在大小限制内"
+              not_canonical: "只能包含规范 JSON 值"
+              too_many_bytes: "规范化后超过 %{limit} 字节"
+              entry_outside_lane: "条目 %{ref} 不属于此提供商"
+              entry_not_a_mapping: "条目 %{ref} 必须为映射"
+              entry_unknown_keys: "条目 %{ref} 含有未知键"
+              entry_upsert_without_model: "条目 %{ref} 的 upsert 操作必须提供一份完整的模型映射"
+              entry_remove_with_payload: "条目 %{ref} 的 remove 操作不能附带数据"
+              entry_unknown_op: "条目 %{ref} 的 op 必须是以下之一：%{ops}"
+        usage_record:
+          attributes:
+            cost_amount:
+              unmetered_carries_money: "未计费收据记录 token 用量，金额留空"
+              free_not_zero: "已知免费的收据金额必须恰好为零"
+        device_authorization:
+          attributes:
+            selected_assignment_scope:
+              readonly: "连接授权时选定，仅在取消时清除"
+            expected_executor_public_id:
+              incomplete: "必须与其他配对前置条件一同提供"
+            expected_credential_epoch:
+              incomplete: "必须与其他配对前置条件一同提供"
+            expected_executor_status:
+              incomplete: "必须与其他配对前置条件一同提供"
+            connected_by:
+              incomplete: "连接时必须与权限代次一起设置，到期时一起清除"
+            connected_by_authority_generation:
+              incomplete: "连接时必须与连接者一起设置，到期时一起清除"
+        device_grant_verification:
+          attributes:
+            account:
+              authorization_mismatch: "必须是授权所属的账户"
+        memory_document:
+          attributes:
+            base:
+              exactly_one_anchor: "必须且只能属于一个会话或工作区"
+        inference_request:
+          attributes:
+            creating_user:
+              cross_account: "必须属于工作区所在的账户"
+        refresh_token:
+          attributes:
+            account:
+              family_mismatch: "必须是凭据族所属的账户"
+            user:
+              family_mismatch: "必须是凭据族所属的成员"
+            access_token:
+              family_mismatch: "必须属于同一个凭据族"
+        refresh_token_family:
+          attributes:
+            user:
+              foreign_account: "必须属于此账户"
+              not_agent_member: "必须是 Agent 成员"
+              not_human: "必须是用户成员"
+            bound_agent:
+              incomplete_binding: "必须且只能绑定一个 Agent 或 Runner"
+              foreign_account: "必须是此账户中由该凭据族所属用户负责的 Agent"
+            bound_runner:
+              foreign_account: "必须是此账户中由该凭据族所属用户管理的 Runner"
+            executor:
+              foreign_executor: "必须是此账户中该凭据族成员的执行器地址"
+  errors:
+    attributes:
+      approval_rules:
+        not_a_list: "必须是规则列表"
+        not_an_object: "包含不是对象的规则"
+        unknown_key: "包含带有未知键 %{key} 的规则（允许 tool、path、match、verdict、reason、origin）"
+        tool_required: "包含未指定工具匹配模式的规则"
+        verdict_invalid: "包含 verdict 不是 allow、ask 或 deny 的规则"
+        origin_invalid: "包含 origin 不是 model、author 或 kernel 的规则"
+        match_without_path: "包含仅指定 match 而未指定 path 的规则"
+        path_invalid: "包含 path 不是点分键路径的规则"
+        glob_invalid: "包含无法编译的通配模式"
+        reason_invalid: "包含 reason 不是文本的规则"
+    messages:
+      content_too_large: "超出大小上限"
+      not_admitted: "不允许在此宿主资源上使用"
+      unsupported_number: "包含不支持的数字。请将指数形式的值编码为字符串"
+      unsupported_text: "包含无法存储的文本。请移除 U+0000 并使用有效的 UTF-8"
+      unsupported_value: "无法存储为 JSON。请使用键为字符串的对象、列表、字符串、有限数字、布尔值或 null，且嵌套深度不得超出存储上限"

@@ -437,11 +437,15 @@ module Conversations
             assembled, refusal = @prepared_request ? [@prepared_request, nil] : assemble_request(selection, tools: nil)
             return refusal if refusal
 
+            prefix_source = ContentBodies::PrefixCandidate.for_conversation(
+              @conversation, before_position: @turn_position
+            )
             written = ContentBodies::Replace.call(
               owner: invocation, role: "request",
               entries: Nexus::InputEntries.for(assembled.value),
               uploads: assembled.uploads,
-              seal: true
+              seal: true,
+              prefix_source: prefix_source
             )
             written.accepted? ? nil : written.refusal
           end

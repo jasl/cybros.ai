@@ -215,11 +215,11 @@ class Runs::ResultDeliverySeedTest < ActiveJob::TestCase
 
   private
 
-    # `count` more completed person messages at the head, mass-inserted rows sharing the first
-    # turn's fragment — the candidate window counts turns, not their size.
+    # `count` more completed person messages at the head, mass-inserted rows copying the first
+    # turn's entries — the candidate window counts turns, not their size.
     def mass_history!(count)
       seed = @conversation.turns.find_by!(position: 0)
-      entry = seed.active_variant.content_bodies.sole.content_body_entries.sole
+      entries = seed.active_variant.content_bodies.sole.entry_payloads
       head = @conversation.reload.timeline_position_head
       now = Time.current
       turn_ids = Turn.insert_all!((head...head + count).map do |position|
@@ -233,13 +233,9 @@ class Runs::ResultDeliverySeedTest < ActiveJob::TestCase
           source: "manual", created_at: now, updated_at: now }
       end, returning: %w[id turn_id]).rows
       variants.each { |variant_id, turn_id| Turn.where(id: turn_id).update_all(active_variant_id: variant_id) }
-      body_ids = ContentBody.insert_all!(variants.map do |variant_id, _|
-        { account_id: @account.id, variant_id: variant_id, role: "content", sealed_at: now,
-          created_at: now, updated_at: now }
-      end, returning: %w[id]).rows.flatten
-      ContentBodyEntry.insert_all!(body_ids.map do |body_id|
-        { account_id: @account.id, content_body_id: body_id, content_fragment_id: entry.content_fragment_id,
-          position: entry.position, created_at: now, updated_at: now }
+      ContentBody.insert_all!(variants.map do |variant_id, _|
+        { account_id: @account.id, variant_id: variant_id, role: "content", entries: entries,
+          sealed_at: now, created_at: now, updated_at: now }
       end)
       @conversation.update!(timeline_position_head: head + count)
     end

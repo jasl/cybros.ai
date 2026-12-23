@@ -11,96 +11,19 @@ class ModelWorkReapersTest < ActiveJob::TestCase
   end
 
   test "idle reaper jobs enqueue no continuation" do
-    assert_no_enqueued_jobs(only: ContentFragments::ReapJob) do
-      ContentFragments::ReapJob.perform_now
-    end
-    assert_no_enqueued_jobs(only: InferenceRequestCreateReceipts::ReapJob) do
-      InferenceRequestCreateReceipts::ReapJob.perform_now
-    end
     assert_no_enqueued_jobs(only: InferenceRequests::ReapJob) do
       InferenceRequests::ReapJob.perform_now
     end
   end
 
-  test "a partial fragment window reaps its candidates without continuing" do
-    fragment = stale_fragment
-
-    stub_const(ContentFragments::ReapJob, :BATCH, 2) do
-      assert_no_enqueued_jobs(only: ContentFragments::ReapJob) do
-        ContentFragments::ReapJob.perform_now
-      end
-    end
-
-    assert_not ContentFragment.exists?(fragment.id)
-  end
-
-  test "a full fragment window enqueues exactly one continuation" do
-    fragment = stale_fragment
-    fragment.reload
-
-    stub_const(ContentFragments::ReapJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: ContentFragments::ReapJob do
-        assert_enqueued_with(
-          job: ContentFragments::ReapJob,
-          args: [fragment.created_at.iso8601(6), fragment.id]
-        ) do
-          ContentFragments::ReapJob.perform_now
-        end
-      end
-    end
-
-    assert_not ContentFragment.exists?(fragment.id)
-  end
-
-  test "a full scanned fragment window continues once after a lost delete" do
-    cursor_created_at = 2.days.ago.iso8601(6)
-    result = Sweeps::Pass.new(counts: { scanned: 2, reaped: 0 }, cursor: [cursor_created_at, 42], more: true)
-
-    reap = lambda do |batch:, after_created_at:, after_id:|
-      assert_equal 2, batch
-      assert_nil after_created_at
-      assert_equal 0, after_id
-      result
-    end
-
-    ContentFragment.stub(:reap, reap) do
-      stub_const(ContentFragments::ReapJob, :BATCH, 2) do
-        assert_enqueued_jobs 1, only: ContentFragments::ReapJob do
-          assert_enqueued_with(
-            job: ContentFragments::ReapJob, args: [cursor_created_at, 42]
-          ) do
-            ContentFragments::ReapJob.perform_now
-          end
-        end
-      end
-    end
-  end
-
-  test "a partial create-receipt batch reaps its rows without continuing" do
+  test "hygiene receipt reap removes expired create receipts without collecting accepted work" do
     inference_request, receipt = expired_receipt
 
-    stub_const(InferenceRequestCreateReceipts::ReapJob, :BATCH, 2) do
-      assert_no_enqueued_jobs(only: InferenceRequestCreateReceipts::ReapJob) do
-        InferenceRequestCreateReceipts::ReapJob.perform_now
-      end
+    assert_no_enqueued_jobs do
+      Sweeps::Maintenance.reap_receipts
     end
 
-    assert_not InferenceRequestCreateReceipt.exists?(receipt.id)
-    assert InferenceRequest.exists?(inference_request.id), "receipt cleanup must not collect accepted work"
-  end
-
-  test "a full create-receipt batch enqueues exactly one continuation" do
-    inference_request, receipt = expired_receipt
-
-    stub_const(InferenceRequestCreateReceipts::ReapJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: InferenceRequestCreateReceipts::ReapJob do
-        assert_enqueued_with(job: InferenceRequestCreateReceipts::ReapJob, args: []) do
-          InferenceRequestCreateReceipts::ReapJob.perform_now
-        end
-      end
-    end
-
-    assert_not InferenceRequestCreateReceipt.exists?(receipt.id)
+    assert_not IdempotencyReceipt.exists?(receipt.id)
     assert InferenceRequest.exists?(inference_request.id), "receipt cleanup must not collect accepted work"
   end
 
@@ -151,24 +74,18 @@ class ModelWorkReapersTest < ActiveJob::TestCase
 
   private
 
-    def stale_fragment
-      payload = { "text" => SecureRandom.hex(6) }
-      address = Nexus::ContentAddress.for(account_id: @account.id, payload: payload)
-      @account.content_fragments.create!(
-        payload: payload, digest: address.digest
-      ).tap do |record|
-        ContentFragment.where(id: record.id).update_all(created_at: 2.days.ago)
-      end
-    end
-
     def expired_receipt
       inference_request = create_inference_request
-      receipt = InferenceRequestCreateReceipt.create!(
-        inference_request: inference_request,
+      receipt = IdempotencyReceipt.create!(
+        account: inference_request.account,
+        workspace: inference_request.workspace,
+        acting_user: inference_request.creating_user,
+        host: inference_request,
+        operation: "inference_request_create",
         idempotency_key: SecureRandom.uuid,
         request_digest: SecureRandom.hex(32)
       )
-      InferenceRequestCreateReceipt.where(id: receipt.id).update_all(created_at: 25.hours.ago)
+      IdempotencyReceipt.where(id: receipt.id).update_all(created_at: 25.hours.ago)
       [inference_request, receipt]
     end
 

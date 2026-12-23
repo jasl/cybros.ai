@@ -1,88 +1,48 @@
 # AGENTS.md
 
-## Scope
+## Pre-Implementation Gate
 
-This file is the repository entry point for agent instructions. Detailed rules
-live in `.ai/` modules so they can be loaded by topic.
+Before modeling, editing code, or changing contracts, read live copies of:
 
-Always read:
+1. `.ai/repository.md` and `.ai/boundaries.md` (always required)
+2. The nearest nested `<project>/AGENTS.md` for every touched directory
+3. Every applicable topic module in `.ai/` below
 
-- `.ai/repository.md`
-- `.ai/boundaries.md`
+Conversation summaries, memory, or earlier reads do not satisfy this gate.
 
-Then read the task-specific modules below.
+## Subproject Entry Points
 
-These reads are a pre-implementation gate. Before implementation or
-schema/modeling work, read the live copies of the always-read modules and every
-task-specific module applicable to the touched surfaces. Prior conversation
-context, summaries, memory, or an earlier read do not satisfy this gate. When a
-task spans categories, read every applicable module and the nearest nested
-`AGENTS.md`.
+- `nexus/`: `nexus/AGENTS.md` + `.ai/nexus.md`
+- `agents/rho/**`: `agents/rho/AGENTS.md` + `.ai/rho.md` (Nexus-only modules `backend-rails.md`, `database.md`, `api.md`, `jobs.md`, `patterns.md`, and `frontend.md` *Nexus Stack* do not apply there)
+- `sdks/**`: `sdks/AGENTS.md`
+- `e2e/**`: `e2e/AGENTS.md`
+- `guides/**`: `guides/AGENTS.md` + `.ai/guides.md`
+- `cmctl/`: `cmctl/AGENTS.md`
+- `install/**`: `install/AGENTS.md`
 
-## Module Map
+## Topic Modules (`.ai/`)
 
-- Nexus Rails/backend work: `.ai/backend-rails.md`
-- Nexus implementation patterns: `.ai/patterns.md`
-- Database, migrations, query, or persistence work: `.ai/database.md`
-- Public API, controller, executor protocol, or E2E contract work: `.ai/api.md`
-- Active Job, Solid Queue, or scheduled workflow work: `.ai/jobs.md`
-- Authentication, authorization, token, credential, outbound HTTP, shell/path,
-  webhook, LLM/tool, or parser work: `.ai/security.md`
-- UI, Hotwire, Stimulus, Tailwind, copy, accessibility, or system-test work:
-  `.ai/frontend.md`
-- Tests, E2E harness, fixtures, or test database work: `.ai/testing.md`
-- Work under `agents/**`: `.ai/repository.md` for shared Ruby style and the rho
-  application contract under Active Projects,
-  and `.ai/boundaries.md`. The Nexus-scoped modules —
-  `backend-rails.md`, `database.md`, `api.md`, `jobs.md`, `patterns.md`, `frontend.md`'s *Nexus
-  Stack* section — do not apply there; see `.ai/README.md`. `frontend.md`'s *JavaScript Toolchain*
-  and *Surface Principles* DO apply.
-- Code review, merge readiness, cleanup audit, or verified-finding loops:
-  `.ai/review.md`
-- CI or local verification work: `.ai/ci.md`
-- Branch, commit, staging, or integration work: `.ai/git.md`
-- Nexus kernel work under `nexus/`: `nexus/AGENTS.md` and `.ai/nexus.md`
-- Public documentation under `guides/`, or public manual text it links to: `.ai/guides.md`
+- Nexus Rails structure, services, and logging: `.ai/backend-rails.md` + `.ai/patterns.md`
+- Schema, migrations, SQL plans, and locking: `.ai/database.md`
+- Public REST/OAuth/executor HTTP contracts and controllers: `.ai/api.md`
+- Active Job, Solid Queue, and recovery sweeps: `.ai/jobs.md`
+- Auth, credentials, OAuth, outbound HTTP, paths/shell, and LLM safety: `.ai/security.md`
+- UI, Hotwire/Stimulus, Tailwind Plus Catalyst UI Kit, i18n, and Bun toolchain: `.ai/frontend.md`
+- Unit, integration, system, and E2E testing: `.ai/testing.md`
+- Code review, merge readiness, and materiality gates: `.ai/review.md`
+- Local verification scope and CI pipelines: `.ai/ci.md`
+- Branching, commits, and dirty-worktree discipline: `.ai/git.md`
+
+Deep subsystem mechanics live under `docs/architecture/` (indexed in `docs/README.md`); normative wire shapes live under `guides/reference/`. Read them on demand when touching that surface.
 
 ## Non-Negotiables
 
-- Validate the actual change scope: focused behavior/contract checks and relevant integration
-  journeys, not full E2E after every small slice. Record unrelated failures without expanding
-  the repair scope. Full-suite triggers and verification reporting live in `.ai/ci.md`.
-- Ruby here is duck-typed and fail-fast: normalize once at the boundary
-  (`to_s`/`to_h`/`fetch`), then one loud guard, and trust internal types.
-  Type probes are banned in every spelling — `.is_a?` and its
-  `case x when String` costume alike; exhaustive `case ... when ... else`
-  is for real closed unions only. Do not restyle correct code into verbose
-  equivalents, and never delete a guard or its pinning test to make a change
-  coherent (`.ai/repository.md`, `.ai/review.md`).
-- Security findings and mechanisms pass `.ai/boundaries.md`'s Threat-Model
-  And Portability Gate: name the asset, attacker, capability, boundary, and
-  distinguishing test first. The user's own environment, their deliberately
-  installed packages, and the operator of their own deployment are not
-  attackers.
-- Before release, choose the correct design over compatibility with previous APIs,
-  schemas, names, fixtures or local data. Keep writers, readers, tests and public
-  contracts consistent; current design rules live in `.ai/`.
-- Single trust domain: one `Account` contains users, agents, runners, and tool
-  providers. There is no tenant-isolation layer; workspace access control is a
-  product feature among trusted members, and Executor binding is a
-  correctness boundary, not tenancy.
-- Nexus is a fat, complete, orthogonal kernel: every
-  general agent mechanism is kernel; product policy — prompt meaning, model
-  routing, tiers — is the agent's. Nexus must not branch on concrete
-  agent product names.
-- Keep development-only code in Nexus minimal, preferring the owning test/E2E
-  tree without imposing a blanket location ban.
-  Classify by runtime responsibility and consumers: environment-variable import
-  of provider API keys is a supported deployment convenience, including for
-  bare-metal installations. Production code exercised by tests remains production
-  code. Nexus boot/runtime must not depend on `e2e/**` or test support; the
-  execution dependency remains one-way from E2E/test into Nexus.
-- Do not expose internal bigint IDs at external, executor-facing, or durable
-  audit boundaries; public identifiers are UUIDv7.
-- Shared Ruby style follows `.ai/repository.md`. Nexus uses the Rails house style
-  and explicit application-service allowance in `.ai/backend-rails.md`, with
-  self-contained implementation patterns in `.ai/patterns.md`.
-- Run commands from the target project directory and keep changes scoped to
-  the requested subproject whenever possible.
+- **Nexus UI** follows the Tailwind Plus Catalyst UI Kit across all public and signed-in pages. Catalyst takes precedence over Application UI. Follow the [Nexus UI requirements](nexus/AGENTS.md#catalyst-ui-requirements) and [frontend rules](.ai/frontend.md).
+- **Scoped verification**: run targeted checks and relevant integration journeys for the actual change impact; record unrelated failures without expanding scope (`.ai/ci.md`).
+- **Duck-typed, fail-fast Ruby**: normalize once at the parse boundary (`to_s`/`to_h`/`fetch`), guard once loudly, and trust internal closed shapes. Type probes (`.is_a?`, `respond_to?`, `case x when String`) are banned; `case ... else` is for closed unions only. Never delete a guard or pinning test merely to make a change pass (`.ai/repository.md`).
+- **Threat-Model & Expansion Gates**: security findings and new tables/states/locks/protocols must name the concrete asset/requirement, boundary, and distinguishing test first; the user's host, installed packages, and deployment operator are trusted (`.ai/boundaries.md`).
+- **Pre-release posture**: choose the clean design over compatibility shims; update writers, readers, tests, `.ai/**`, and `guides/` together. Unwired public capabilities are owed callers, never deleted as dead code (`.ai/boundaries.md`).
+- **Single trust domain**: one `Account` holds all members, workspaces, executors, and usage; Workspace ACLs are collaboration features among trusted members, and `Executor` binding prevents work stealing rather than providing multi-tenancy.
+- **Product-blind fat kernel**: Nexus owns general agent mechanisms; agents (`rho` or custom) own prompt meaning, presets, model routing, and product UX. `nexus/app/**` never branches on concrete agent product names.
+- **One-way runtime dependency**: keep dev/test helpers minimal and prefer `test/**` or `e2e/**` (`ENV` provider-key import remains a supported deployment convenience); Nexus runtime never loads `test/**` or `e2e/**`.
+- **Public identifiers**: expose sortable UUIDv7 `public_id`s at all external, executor, and audit boundaries — never internal `bigint` IDs. Run commands from the target subproject directory.

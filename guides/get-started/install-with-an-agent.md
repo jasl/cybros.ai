@@ -13,8 +13,9 @@ Use the documented stack installer with local-only access and the default
 installation directory unless I specify otherwise. Preserve existing settings
 and data. In a noninteractive shell, pass --yes to the documented installer.
 Open the ordinary rho URL. Guide me through Connect to Nexus, direct first-owner
-creation, application authorization and the return to rho. Choose the default
-model under Settings > Defaults. The default installation requires no setup secret or
+creation, application authorization and the return to rho. Configure a model
+provider in rho's Nexus sidebar panel (or Nexus administration), then choose the
+default model under Settings > Defaults. The default installation requires no setup secret or
 extra terminal step. If the operator
 explicitly configured NEXUS_SETUP_SECRET, use the private instructions shown by
 ./cybros instructions for that optional check.

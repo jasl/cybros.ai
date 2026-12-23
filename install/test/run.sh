@@ -14,7 +14,7 @@ done
 
 printf "==> shellcheck\n"
 shellcheck -s bash "$install_dir"/*.sh "$here"/*.sh
-shellcheck -s sh "$install_dir/docker-entrypoint" "$install_dir/t3-setup"
+shellcheck -s sh "$install_dir/docker-entrypoint"
 printf "  ok  shellcheck clean\n"
 
 for test in "$here"/*_test.sh; do

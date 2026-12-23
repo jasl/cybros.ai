@@ -11,13 +11,13 @@ class OpsSchedulesTest < Minitest::Test
       super(workspaces: [{ public_id: "original", name: "Original workspace" }], **options)
       @job_writes = []
       @job = { "public_id" => "job-1", "workspace_public_id" => "original", "prompt" => "Report progress", "status" => "completed", "lock_version" => 3,
-        "rule" => { "kind" => "once", "run_at" => "2026-10-02T09:00:00Z" },
+        "rule" => { "kind" => "once", "run_at" => "2026-10-02T09:00:00Z" }, "wake" => "auto",
         "model" => { "model" => "dev/model" }, "last_execution" => execution }
     end
 
     def execution
       { "child_conversation_public_id" => "child-1", "scheduled_for" => "2026-10-02T09:00:00Z",
-        "status" => "running", "created_at" => "2026-10-02T09:00:00Z" }
+        "wake" => "auto", "status" => "running", "created_at" => "2026-10-02T09:00:00Z" }
     end
 
     def conversation_response(method, path, credential, body, params: nil)

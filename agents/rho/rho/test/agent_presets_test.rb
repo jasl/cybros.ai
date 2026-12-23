@@ -18,7 +18,7 @@ class AgentPresetsTest < Minitest::Test
   def test_initial_catalog_has_editable_presets_and_roles_without_user_creation
     entries = @catalog.list
 
-    assert_equal %w[Probius Adjutant worker planner explorer reviewer], entries.map(&:name)
+    assert_equal %w[Personal Peer worker planner explorer reviewer], entries.map(&:name)
     assert_equal 6, entries.map(&:public_id).uniq.length
     entries.each { |entry| assert_match(/\A[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/, entry.public_id) }
     assert_equal entries[0].public_id, @catalog.main_preset_public_id

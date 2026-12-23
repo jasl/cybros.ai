@@ -33,7 +33,7 @@ class Conversations::UsageReapConcurrencyTest < ActiveJob::TestCase
     Conversations::Turns::Converge.call
     turn = @run.turn.reload
     assert_equal "canceled", turn.status
-    assert_equal "pending", @attempt.reload.settlement_state
+    assert_equal "running", @attempt.reload.status
     deleted = Conversations::Turns::HardDelete.call(Conversations::Turns::HardDelete::Command.new(
       conversation: @conversation.reload, turn_public_id: turn.public_id, acting_user: @human
     ))
@@ -126,6 +126,5 @@ class Conversations::UsageReapConcurrencyTest < ActiveJob::TestCase
       receipt = UsageRecord.where(conversation_public_id: @conversation.public_id).sole
       assert_equal "discarded", receipt.status
       assert_equal 5, receipt.total_tokens
-      assert_equal "settled", @attempt.reload.settlement_state
     end
 end

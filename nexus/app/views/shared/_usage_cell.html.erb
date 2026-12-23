@@ -1,0 +1,15 @@
+<%# locals: (totals:, cost_unit:, show_requests: false) %>
+<div class="wrap-anywhere @3xl:text-end">
+  <p class="font-medium text-zinc-950 dark:text-white"><%= usage_cost_amount(totals.fetch("cost_amount"), cost_unit:) %></p>
+  <% unless totals.fetch("cost_complete") %>
+    <p class="text-amber-800 dark:text-amber-300"><%= t("dashboard_work.cost_partial") %></p>
+  <% end %>
+  <% tokens = number_with_delimiter(totals.fetch("total_tokens")) %>
+  <p class="text-zinc-500 dark:text-zinc-400">
+    <% if show_requests %>
+      <%= t("admin.users.cost_limits.requests_and_tokens", requests: number_with_delimiter(totals.fetch("request_count")), tokens:) %>
+    <% else %>
+      <%= t("dashboard_work.token_count", tokens:) %>
+    <% end %>
+  </p>
+</div>

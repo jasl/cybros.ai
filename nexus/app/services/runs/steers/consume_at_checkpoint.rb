@@ -24,8 +24,7 @@ module Runs
         return [] unless mainline_model_task? && unambiguous_boundary?
 
         @run.steering_inputs
-          .includes(:speaker, content_bodies: [{ content_body_entries: :content_fragment },
-                                     { content_uploads: { file_attachment: :blob } }])
+          .includes(:speaker, content_bodies: { content_uploads: { file_attachment: :blob } })
           .lock.reject do |input|
             body = input.content_body
             body.nil? || (body.effective_text.blank? && body.content_uploads.empty?)

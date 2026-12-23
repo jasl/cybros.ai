@@ -13,7 +13,11 @@ module FirstBootModelSetupJourney
         fill_in "Cost unit", with: "x" * (Constants::COST_UNIT_MAX_LENGTH + 1)
         click_button "Create installation"
         assert_selector "[role=alert]", text: "Some fields need attention"
-        assert_field "Cost unit", with: "x" * (Constants::COST_UNIT_MAX_LENGTH + 1)
+        field = find_field("Cost unit", with: "x" * (Constants::COST_UNIT_MAX_LENGTH + 1))
+        assert_equal "true", field["aria-invalid"]
+        descriptions = field["aria-describedby"].to_s.split.map { |id| find_by_id(id).text }
+        assert descriptions.any? { |text| text.include?("USD") }, "the input should still describe its default"
+        assert descriptions.any? { |text| text.include?("too long") }, "the input should describe its validation error"
         assert_equal 0, Account.count
         assert_first_boot_fits_viewport
         save_first_boot_screenshot("#{screenshot}-owner-advanced-error") if screenshot
@@ -45,6 +49,7 @@ module FirstBootModelSetupJourney
       click_link "Configure model providers"
       click_link "Test API"
       assert_current_path admin_model_provider_path("test_api")
+      find("summary", exact_text: "Add API key").click
       assert_field "API key", type: "password", with: ""
       assert_first_boot_fits_viewport
       save_first_boot_screenshot("#{screenshot}-provider-form")
@@ -52,7 +57,8 @@ module FirstBootModelSetupJourney
       fill_in "API key", with: "synthetic-first-boot-key"
       click_button "Save"
       assert_current_path admin_model_provider_path("test_api")
-      assert_field "API key", type: "password", with: ""
+      assert_no_field "API key"
+      assert_field "API key", type: "password", with: "", visible: :all
       assert_equal "USD", Account.sole.cost_unit
       assert_predicate first_boot_policy, :enabled?
       assert_equal "synthetic-first-boot-key", first_boot_credential.secret
@@ -70,13 +76,17 @@ module FirstBootModelSetupJourney
       # The application completes its existing connection ceremony.
       connect_agent_session(steward: Account.sole.owner, agent_identifier: "first-boot-browser-agent")
       visit root_url
-      assert_link "Agents · 1", href: agents_path
-      assert_text "No work yet. Submit work from an application or SDK to see its results here."
+      assert_link text: /Agents\s+1\z/, href: agents_path
+      within("section[aria-labelledby='recent-work-heading']") do
+        assert_selector "h2", exact_text: "No work yet."
+        assert_text "Submit work from an application or SDK to see its results here."
+      end
       assert_selector "h1", text: "Overview"
       assert_first_boot_fits_viewport
       save_first_boot_screenshot("#{screenshot}-dashboard-complete")
 
       visit admin_model_provider_url("test_api")
+      find("summary", exact_text: "Edit API key").click
       assert_field "API key", type: "password", with: ""
       assert_button "Remove"
       assert_equal "synthetic-first-boot-key", first_boot_credential.secret

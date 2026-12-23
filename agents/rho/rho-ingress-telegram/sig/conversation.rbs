@@ -7,7 +7,6 @@ module Rho
       def rename_conversation: (String id, title: String, workspace_public_id: String) -> document
       def archive_conversation: (String id, workspace_public_id: String) -> document
       def restore_conversation: (String id, workspace_public_id: String) -> document
-      def fork_conversation: (String id, String turn, idempotency_key: String, workspace_public_id: String) -> document
       def regenerate: (String id, String turn, idempotency_key: String, workspace_public_id: String) -> document
       def variants: (String id, String turn, workspace_public_id: String) -> Array[document]
       def activate_variant: (String id, String turn, String variant, workspace_public_id: String) -> document

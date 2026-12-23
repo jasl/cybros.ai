@@ -1,35 +1,97 @@
 <% content_for :title, t("agent_resources.configuration.title") %>
+<% configuration = @declaration.fetch(:configuration) %>
 
-<div class="space-y-8">
-  <header class="space-y-3">
-    <%= render "shared/back_navigation", path: agent_path(@agent), label: @agent.display_name %>
-    <h1 class="text-xl font-medium tracking-tight"><%= t("agent_resources.configuration.title") %></h1>
-    <p class="text-sm text-base-content/60"><%= t("agent_resources.configuration.ownership") %></p>
-  </header>
+<div class="mx-auto min-w-0 max-w-4xl space-y-8 sm:space-y-10">
+  <%= render "shared/page_header", title: t("agent_resources.configuration.title"), description: t("agent_resources.configuration.ownership"),
+    back: { path: agent_path(@agent), label: @agent.display_name } %>
 
-  <%= render "agents/declaration_summary", declaration: @declaration.fetch(:configuration) %>
-
-  <%= render "shared/facts_panel", facts: {
-    t("agent_resources.configuration.agent_updated") => l(@declaration.fetch(:agent_updated_at), format: :long),
-    t("agent_resources.configuration.measured") => l(@declaration.fetch(:measured_at), format: :long),
-  } %>
-
-  <details class="rounded-box border border-base-300 bg-base-200 p-4">
-    <summary class="cursor-pointer text-sm font-medium"><%= t("agent_resources.configuration.full") %></summary>
-    <pre class="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap text-xs wrap-anywhere"><%= JSON.pretty_generate(@declaration.fetch(:configuration)) %></pre>
-  </details>
-
-  <section class="space-y-3">
-    <h2 class="text-sm font-medium"><%= t("agent_resources.configuration.prompt_documents") %></h2>
-    <% if @declaration.fetch(:prompt_documents).empty? %>
-      <p class="text-sm text-base-content/60"><%= t("agent_resources.configuration.no_documents") %></p>
+  <% if @agent.active? %>
+    <%= form_with model: @agent, scope: :configuration, url: agent_configuration_path(@agent), method: :patch,
+      class: "@container/form" do |form| %>
+      <%= render layout: "shared/form_row", locals: { form:, attribute: :approval_mode, label: t("agent_resources.configuration.approval"),
+        description: t("agent_resources.configuration.approval_description"), heading: true } do %>
+        <% options = User::Configurable::APPROVAL_MODES.map { |mode| [agent_configuration_choice(:approval_modes, mode), mode] } %>
+        <% required = @agent.tool_approval_required? %>
+        <% blank_option = { (required ? :prompt : :include_blank) => t("agent_resources.not_declared") } %>
+        <%= validated_field form, :select, :approval_mode, @approval_errors || [], options, blank_option,
+          required:, described_by: form.field_id(:approval_mode, :description) %>
+        <div class="mt-4 flex justify-end">
+          <%= form.submit t("agent_resources.configuration.save_approval"), class: "action-primary" %>
+        </div>
+      <% end %>
     <% end %>
-    <% @declaration.fetch(:prompt_documents).each do |document| %>
-      <details class="rounded-box border border-base-300 bg-base-200 p-4" data-prompt-slot="<%= document.fetch(:slot) %>">
-        <summary class="cursor-pointer text-sm font-medium"><%= document.fetch(:slot) %></summary>
-        <p class="mt-3 text-xs text-base-content/60"><%= t("agent_resources.configuration.document_facts", role: document.fetch(:role), version: document.fetch(:version), bytes: document.fetch(:bytesize), written: l(document.fetch(:written_at), format: :long)) %></p>
-        <pre class="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap text-sm wrap-anywhere"><%= document.fetch(:content) %></pre>
-      </details>
+  <% else %>
+    <section aria-labelledby="agent-approval-heading">
+      <h2 id="agent-approval-heading" class="section-heading"><%= t("agent_resources.configuration.approval") %></h2>
+      <div class="mt-4">
+        <%= render "shared/facts_panel", facts: {
+          t("agent_resources.configuration.saved_approval_mode") => agent_configuration_choice(:approval_modes, configuration.fetch(:approval_mode)),
+        } %>
+      </div>
+    </section>
+  <% end %>
+
+  <section aria-labelledby="agent-models-heading">
+    <h2 id="agent-models-heading" class="section-heading"><%= t("agent_resources.configuration.models") %></h2>
+    <div class="mt-4">
+      <%= render "shared/facts_panel", facts: {
+        t("agent_resources.configuration.default_model") => configuration.fetch(:default_model).presence || t("agent_resources.not_declared"),
+        t("agent_resources.configuration.image_model") => configuration.fetch(:image_model).presence || t("agent_resources.not_declared"),
+        t("agent_resources.configuration.fallback_models") => configuration.fetch(:fallback_models).presence&.join(", ") || t("agent_resources.none"),
+      } %>
+    </div>
+  </section>
+
+  <section aria-labelledby="agent-tools-heading">
+    <h2 id="agent-tools-heading" class="section-heading"><%= t("agent_resources.configuration.tools") %></h2>
+    <p class="description-text mt-1 max-w-prose"><%= t("agent_resources.configuration.tool_availability") %></p>
+    <div class="mt-4">
+      <%= render "shared/facts_panel", facts: {
+        t("agent_resources.configuration.tool_sources") => t("agent_resources.configuration.tool_counts", explicit: configuration.fetch(:tool_definitions).size, kernel: configuration.fetch(:kernel_tools).size, runners: configuration.fetch(:runner_executor_public_ids).size, mcp: configuration.fetch(:mcp_tools).size),
+        t("agent_resources.configuration.runner_imports") => configuration.fetch(:runner_tool_names).nil? ? t("agent_resources.configuration.all_runner_tools") : configuration.fetch(:runner_tool_names).presence&.join(", ") || t("agent_resources.none"),
+      } %>
+    </div>
+  </section>
+
+  <section aria-labelledby="agent-access-heading">
+    <h2 id="agent-access-heading" class="section-heading"><%= t("agent_resources.configuration.memory_and_access") %></h2>
+    <p class="description-text mt-1 max-w-prose"><%= t("agent_resources.configuration.memory_description") %></p>
+    <div class="mt-4">
+      <%= render "shared/facts_panel", facts: {
+        t("agent_resources.configuration.memory_limit") => agent_memory_limit(configuration.fetch(:memory_context_limit)),
+        t("agent_resources.configuration.conversation_reach") => agent_configuration_choice(:conversation_scopes, configuration.fetch(:conversation_reach)),
+      } %>
+    </div>
+  </section>
+
+  <section aria-labelledby="agent-instructions-heading">
+    <h2 id="agent-instructions-heading" class="section-heading"><%= t("agent_resources.configuration.prompt_documents") %></h2>
+    <div class="mt-4">
+      <%= render "shared/facts_panel", facts: {
+        t("agent_resources.configuration.prompt_mechanism") => agent_configuration_choice(:prompt_modes, configuration.fetch(:prompt_mechanism)),
+      } %>
+    </div>
+    <% if @declaration.fetch(:prompt_documents).empty? %>
+      <p class="description-text border-t border-zinc-950/5 py-3 dark:border-white/5"><%= t("agent_resources.configuration.no_documents") %></p>
+    <% else %>
+      <div class="ruled-list">
+        <% @declaration.fetch(:prompt_documents).each do |document| %>
+          <details class="detail-disclosure" data-prompt-slot="<%= document.fetch(:slot) %>">
+            <summary><%= document.fetch(:slot) %></summary>
+            <p class="description-text"><%= t("agent_resources.configuration.document_facts", role: document.fetch(:role), version: document.fetch(:version), bytes: document.fetch(:bytesize), written: l(document.fetch(:written_at), format: :long)) %></p>
+            <pre class="mt-3 max-w-full whitespace-pre-wrap pb-3 text-sm wrap-anywhere"><%= document.fetch(:content) %></pre>
+          </details>
+        <% end %>
+      </div>
     <% end %>
   </section>
+
+  <details class="detail-disclosure">
+    <summary><%= t("agent_resources.configuration.full") %></summary>
+    <%= render "shared/facts_panel", facts: {
+      t("agent_resources.configuration.agent_updated") => local_time_tag(@declaration.fetch(:agent_updated_at), format: :long),
+      t("agent_resources.configuration.measured") => local_time_tag(@declaration.fetch(:measured_at), format: :long),
+    } %>
+    <pre class="mt-3 max-w-full whitespace-pre-wrap text-xs wrap-anywhere"><%= JSON.pretty_generate(configuration) %></pre>
+  </details>
 </div>

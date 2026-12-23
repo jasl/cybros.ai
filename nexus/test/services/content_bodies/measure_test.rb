@@ -14,7 +14,7 @@ class ContentBodies::MeasureTest < ActiveSupport::TestCase
     measured = ContentBodies::Measure.call(ENTRIES)
 
     assert_equal ENTRIES.sum { |entry| Nexus::CanonicalJson.bytesize(entry) }, measured.bytes
-    assert_equal Nexus::SizeBounds.fetch(:snapshot_bound), measured.bound
+    assert_equal Nexus::SizeBounds.fetch(:composed_body_bound), measured.bound
     assert_predicate measured, :within_bound?
     assert_nil measured.refusal
     assert_equal 0, ContentBodies::Measure.call([]).bytes
@@ -33,17 +33,18 @@ class ContentBodies::MeasureTest < ActiveSupport::TestCase
   end
 
   test "over the bound in aggregate or in one entry is the bound's typed rejection, and the sum still answers" do
-    bound = Nexus::SizeBounds.fetch(:snapshot_bound)
-    huge = { "role" => "user", "parts" => [{ "type" => "text", "text" => "x" * bound }] }
+    entry_bound = Nexus::SizeBounds.fetch(:snapshot_bound)
+    agg_bound = Nexus::SizeBounds.fetch(:composed_body_bound)
+    huge = { "role" => "user", "parts" => [{ "type" => "text", "text" => "x" * entry_bound }] }
 
     one = ContentBodies::Measure.call([huge])
     assert_not_predicate one, :within_bound?
     assert_equal Nexus::SizeBounds::REJECTION, one.refusal
-    assert_operator one.bytes, :>, bound, "the number is still reported — a preview shows the overflow"
+    assert_operator one.bytes, :>, entry_bound, "the number is still reported — a preview shows the overflow"
 
-    half = { "role" => "user", "parts" => [{ "type" => "text", "text" => "x" * (bound / 2) }] }
-    aggregate = ContentBodies::Measure.call([half, half, half])
-    assert_predicate ContentBodies::Measure.call([half]), :within_bound?
-    assert_not_predicate aggregate, :within_bound?, "three halves exceed the aggregate bound though each fits"
+    chunk = { "role" => "user", "parts" => [{ "type" => "text", "text" => "x" * (entry_bound - 200) }] }
+    assert_predicate ContentBodies::Measure.call([chunk]), :within_bound?
+    aggregate = ContentBodies::Measure.call(Array.new((agg_bound / (entry_bound - 200)) + 2, chunk))
+    assert_not_predicate aggregate, :within_bound?, "entries under 1 MiB each still refuse once aggregate exceeds 8 MiB"
   end
 end

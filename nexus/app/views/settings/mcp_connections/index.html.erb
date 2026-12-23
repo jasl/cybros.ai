@@ -1,33 +1,38 @@
 <% content_for :title, t("mcp_connections.title") %>
-<%= render layout: "settings/shell", locals: { current: :mcp_connections } do %>
-  <section class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-medium"><%= t("mcp_connections.title") %></h2>
-      <%= link_to t("mcp_connections.new"), new_settings_mcp_connection_path, class: "btn btn-primary btn-sm" %>
-    </div>
-    <p class="text-sm text-base-content/70"><%= t("mcp_connections.description") %></p>
-    <aside class="space-y-2 rounded-box border border-base-300 p-4 text-sm">
-      <p class="text-base-content/70"><%= t("runner_resources.connection_kinds") %></p>
-      <div class="flex flex-wrap gap-3">
-        <%= link_to t("runner_resources.managed_tool_providers"), runners_path(kind: "tool_provider"), class: "link", data: { turbo_frame: "_top" } %>
-        <%= link_to t("runner_resources.managed_runners"), runners_path(kind: "runner"), class: "link", data: { turbo_frame: "_top" } %>
-      </div>
-    </aside>
+<% new_connection = link_to new_settings_mcp_connection_path, class: "action-primary" do %>
+  <span class="iconify heroicons--plus-16-solid" data-slot="icon" aria-hidden="true"></span>
+  <%= t("mcp_connections.new") %>
+<% end %>
+<%= render layout: "settings/shell", locals: {
+  current: :mcp_connections, title: t("mcp_connections.title"), description: t("mcp_connections.description"),
+  actions: new_connection,
+} do %>
+  <section aria-label="<%= t("mcp_connections.title") %>">
     <% if @connections.empty? %>
-      <p class="rounded-box border border-base-300 p-6 text-sm"><%= t("mcp_connections.empty") %></p>
+      <%= render "shared/empty_state", title: t("mcp_connections.empty"), icon: "heroicons--puzzle-piece", standalone: true %>
     <% else %>
-      <ul class="divide-y divide-base-300 rounded-box border border-base-300">
+      <ul role="list" class="ruled-list">
         <% @connections.each do |connection| %>
-          <li class="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div class="min-w-0">
-              <%= link_to connection.name, settings_mcp_connection_path(connection), class: "link font-medium break-words" %>
-              <p class="text-sm text-base-content/60 break-words"><%= connection.account_label %></p>
-            </div>
-            <span class="badge badge-soft"><%= t(connection.enabled? ? "mcp_connections.enabled" : "mcp_connections.disabled") %></span>
+          <% status = connection.enabled? ? "enabled" : "disabled" %>
+          <% facts = {
+            t("mcp_connections.account_label") => connection.account_label.presence,
+            t("mcp_connections.auth_type") => t("mcp_connections.#{connection.auth_type}"),
+          }.compact %>
+          <li>
+            <%= render "shared/directory_item", name: connection.name, path: settings_mcp_connection_path(connection),
+              status:, status_label: t("mcp_connections.#{status}"), subtitle: nil, facts: facts.to_a %>
           </li>
         <% end %>
       </ul>
       <%= render "shared/pagination_footer", pagy: @pagy, noun: "mcp_connections", aria_label: t("mcp_connections.title") %>
     <% end %>
+
+    <aside class="ruled-section body-copy mt-6 space-y-2 pt-6">
+      <p class="description-text"><%= t("runner_resources.connection_kinds") %></p>
+      <div class="flex flex-wrap gap-3">
+        <%= link_to t("runner_resources.managed_tool_providers"), runners_path(kind: "tool_provider"), class: "text-link", data: { turbo_frame: "_top" } %>
+        <%= link_to t("runner_resources.managed_runners"), runners_path(kind: "runner"), class: "text-link", data: { turbo_frame: "_top" } %>
+      </div>
+    </aside>
   </section>
 <% end %>

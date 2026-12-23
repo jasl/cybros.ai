@@ -16,7 +16,6 @@
 !agents/rho/rho-ingress-telegram
 !agents/rho/rho-acp
 !agents/rho/rho-acp-client
-!agents/rho/rho-t3
 !agents/rho/rho
 !install
 !cmctl

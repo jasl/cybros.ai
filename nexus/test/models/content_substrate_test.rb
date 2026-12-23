@@ -1,36 +1,12 @@
 require "test_helper"
 
-# M1A's substrate, proven where it is reachable: fragments and uploads are ordinary rows. M1B
-# activates the InferenceRequest body branch, but its first production writer and reachable product
-# ContentBody still wait for M3.
+# Content bodies and uploads are ordinary rows with explicit owner branches and
+# write-once sealing over inline JSONB entries.
 class ContentSubstrateTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
   setup do
     @account = accounts(:cybros)
-  end
-
-  def build_fragment(payload: { "text" => "hello" }, account: @account, **attributes)
-    account.content_fragments.new(payload: payload, **attributes)
-  end
-
-  test "a fragment keeps its writer-supplied address and deduplicates inside one account" do
-    address = Nexus::ContentAddress.for(
-      account_id: @account.id, payload: { "text" => "hello" }
-    )
-    first = build_fragment(digest: address.digest)
-    assert first.save
-
-    assert_equal address.digest, first.digest
-
-    duplicate = build_fragment(digest: address.digest)
-    assert_raises ActiveRecord::RecordNotUnique do
-      duplicate.save!
-    end
-
-    assert_raises ActiveRecord::ReadonlyAttributeError do
-      first.update(payload: { "text" => "changed" })
-    end
   end
 
   # The base table is owner-neutral and every activated branch is named here, so a third one cannot
@@ -96,32 +72,17 @@ class ContentSubstrateTest < ActiveSupport::TestCase
     assert_not_includes ContentBody.column_names, "sealed_digest"
   end
 
-  # A SEAL FREEZES THE BODY'S CONTENT, and until now it froze only the body's
-  # own columns. Entries are individually immutable, but nothing stopped a new
-  # one being inserted into a sealed body — the single guard lived in
-  # `ContentBodies::Replace`, one service call away from any writer that
-  # reached for `ContentBodyEntry` directly.
-  #
-  # A sealed request records the exact bytes sent to a provider. Appending an entry afterward would
-  # make that record describe bytes never sent, so all entry writers must respect the seal.
+  # A sealed request records the exact bytes sent to a provider. Appending or rewriting entries
+  # afterward would make that record describe bytes never sent, so sealing freezes `entries`.
   test "a sealed body refuses a new entry, not only a changed one" do
     body = build_inference_request_body
+    body.entries = [{ "text" => "one" }]
     body.save!
-    payload = { "text" => "one" }
-    fragment = ContentFragment.create!(
-      account: @account, payload: payload, digest: Nexus::CanonicalJson.digest(payload)
-    )
-    ContentBodyEntry.create!(
-      account: @account, content_body: body, content_fragment: fragment, position: 0
-    )
     body.seal
 
-    appended = ContentBodyEntry.new(
-      account: @account, content_body: body.reload, content_fragment: fragment, position: 1
-    )
-
-    assert_not appended.valid?
-    assert_includes appended.errors[:content_body], "is sealed"
+    assert_not body.reload.update(entries: [{ "text" => "one" }, { "text" => "two" }])
+    assert body.errors.of_kind?(:entries, :readonly)
+    assert_equal [{ "text" => "one" }], body.reload.entry_payloads
   end
 
   test "a body does not carry unused display or locking mirrors" do

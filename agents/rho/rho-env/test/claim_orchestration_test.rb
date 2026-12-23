@@ -331,6 +331,24 @@ class ClaimOrchestrationTest < Minitest::Test
     refute result.key?("structured_content")
   end
 
+  def test_operation_ready_wake_interrupts_observe_backoff_immediately
+    @transport.child_done = false
+    Async do |reactor|
+      reactor.with_timeout(3) do
+        parent = reactor.async { task("parent") }
+        sleep 0.01 until @transport.observation_times.length >= 2
+        # By observation #2, backoff has grown to 0.5s+; wake via Pool#wake_operation
+        # after marking child_done and verify completion in well under 0.2s.
+        woke_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @transport.child_done = true
+        assert @pool.wake_operation(run_public_id: "run_public_id", task_key: "parent")
+        assert_equal :done, parent.wait
+        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - woke_at
+        assert_operator elapsed, :<, 0.2, "operation_ready wake should bypass remaining backoff"
+      end
+    end
+  end
+
   private
 
     def task(key)

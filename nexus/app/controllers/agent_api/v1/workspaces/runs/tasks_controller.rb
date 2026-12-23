@@ -46,7 +46,7 @@ class AgentAPI::V1::Workspaces::Runs::TasksController <
         status: :unprocessable_entity, path: refused)
     end
     key = optional_idempotency_key(
-        max_bytes: RunAppendReceipt::IDEMPOTENCY_KEY_MAX_BYTES
+        max_bytes: IdempotencyReceipt::RUN_APPEND_KEY_MAX_BYTES
       )
 
     result = Runs::Tasks::Append.call(Runs::Tasks::Append::Command.authored(

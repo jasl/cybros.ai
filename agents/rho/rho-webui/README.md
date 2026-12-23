@@ -68,20 +68,26 @@ its wait.
 **Sign out** (in Settings › General) ends this browser session without removing
 the Agent's binding or stopping its running work.
 
-The extension is for full and agent daemon modes. A standalone runner does not
-serve this interface. `RHO_WEBUI_ROOT` or the `webui_root` setting can select a
-different static bundle, and `RHO_API_ONLY=1` disables the page.
+`rho-webui` is loaded by default; `RHO_WEBUI_ROOT` or the `webui_root` setting can select a
+different static bundle, and `RHO_API_ONLY=1` (`api_only: true`) disables serving the page.
 
 The page targets evergreen browsers from mid-2024 onward: it relies on
 `light-dark()` colours and the Popover API for menus, tooltips and toasts.
 
 ## The page
 
-The frame has three columns. The **sidebar** (280px, resizable 264–420px) holds
-the brand row with the collapse toggle, the workspace switcher, **New
-conversation**, any global panels — **Scheduled jobs**, **Bots**, **Plugins**
-and the pages of plugins that bring one — the
-conversation browser and **Settings**.
+The frame has three columns. The **sidebar** (280px, resizable 264–420px) is
+organized into four calm tiers:
+1. Brand row with the **Command palette** (`Cmd+K` / `Ctrl+K`), collapse toggle
+   and workspace switcher;
+2. Primary Superagent navigation: **Personal Desk**, **Inbox** (master-detail
+   triage with inline approvals/answers), **Routines** (scheduled and event
+   automations) and **Knowledge** (**Memory Wiki** + **Skills & Proposals**);
+3. Active conversation threads (**New conversation** + recent threads);
+4. System & connectivity footer: **Channels & Peers** (intake sources, `off /
+   observe / auto` gate, Telegram connector and scoped **Bots**) and
+   **Settings** (**General**, **Agent Presets**, **Subagent roles**,
+   **Defaults**, **Plugins**, **Nexus** and **System upgrade**).
 Every row keeps its icon on one column, so below 1024px, or by choice, it
 becomes a 56px rail of the same rows in the same order — the toggle, then the
 workspace's mark, then the rest — with each icon where it already stood; below
@@ -583,10 +589,12 @@ own routes for its facts.
 
 ## Files and development
 
-`webui/` contains plain browser ES modules, HTML and CSS. The gem ships those
-files as written: no asset build, package manager, Node, Deno or server-side
-JavaScript process is required. `index.html` loads `app.js` and seven
-stylesheets under `styles/`:
+`src/` holds the React 19 + TypeScript + Tailwind CSS 4 Personal Superagent
+workbenches (`Inbox`, `Routines`, `Knowledge`, `Channels & Peers`, Command
+Palette and `SlotHost` bridge), compiled via `bun run build` (`scripts/build.mjs`)
+into `webui/bundle/superagent.{js,css}`. The gem ships `webui/` as static files:
+end-user installation and serving still require no JavaScript runtime or Node/Bun
+process on the host (`bundle exec rake` verifies bundle freshness via `check_bundle`).
 
 - `kernel/` — `dom`, `api` (bearer, calls, SSE over `fetch`), `i18n`,
   `observable`, `slots` (the catalog and registry), `outlets` (list and keyed

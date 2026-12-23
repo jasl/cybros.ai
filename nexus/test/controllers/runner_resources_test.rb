@@ -19,7 +19,7 @@ class RunnerResourcesTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_jobs { get runner_path(runner) }
     assert_response :success
     assert_select "h1", runner.display_name
-    assert_select "dd[data-execution-eligible=true]", text: "Allowed"
+    assert_select "dd span[data-execution-eligible=true]", text: "Allowed"
     assert_select "dd", text: "Ready"
     assert_select "dd", text: "Not yet seen"
     assert_select "summary", text: "read"
@@ -56,8 +56,8 @@ class RunnerResourcesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", runner_runs_path(runner, status: "running"), text: "Running · 1"
     get runner_runs_path(runner)
     assert_response :success
-    assert_select "article[data-run-id]", 1
-    assert_select "article[data-run-id='#{visible.public_id}']", 1
+    assert_select "tr[data-run-id]", 1
+    assert_select "tr[data-run-id='#{visible.public_id}']", 1
     [concealed, private_run].each { |run| assert_not_includes response.body, run.public_id }
   end
 
@@ -69,11 +69,17 @@ class RunnerResourcesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", runner_path(runner), text: runner.display_name
     assert_select "a[href=?]", runner_path(provider), count: 0
+    assert_select "a[href=?]", runners_path, text: "Clear", count: 0
     get runners_path, params: { kind: "tool_provider", status: "revoked" }
     assert_response :success
     assert_select "a[href=?]", runner_path(provider), text: provider.display_name
     assert_select "a[href=?]", runner_path(runner), count: 0
     assert_select "button", text: "Remove connection", count: 0
+    assert_select "form[action=?] a[href=?]", runners_path, runners_path, text: "Clear"
+    get runners_path, params: { kind: "tool_provider" }
+    assert_response :success
+    assert_select "h2", text: "No matching machines"
+    assert_select "form[action=?] a[href=?]", runners_path, runners_path, text: "Clear"
     get settings_mcp_connections_path
     assert_response :success
     assert_select "a[href=?][data-turbo-frame='_top']", runners_path(kind: "tool_provider")

@@ -1,0 +1,40 @@
+zh-CN:
+  brand:
+    name: "Nexus"
+  dashboard:
+    show:
+      dashboard: "概览"
+      configure_model_providers: "配置模型提供商"
+      connect_an_agent: "连接 Agent"
+      to_do: "待办"
+      connect_a_model_provider: "连接模型提供商"
+      make_a_text_model_available_for_your_agents_this: "为你的 Agent 提供可用的文本模型。配置好可用模型后，此待办会自动消失。"
+      start_your_agent_program_and_enter_its_connection_code: "启动你的 Agent 程序，输入它显示的连接码。你可以在「Agent」页面管理已连接的程序。"
+      model_provider_setup: "设置模型提供商"
+      agent_connection: "连接 Agent"
+      signed_in_as_html: "已以 %{email} 的身份登录"
+  layouts:
+    shared:
+      admin_nav:
+        system_upgrade: "系统升级"
+      confirm_dialog:
+        cancel: "取消"
+        confirm: "确认"
+        close: "关闭"
+        dismiss: "关闭提示"
+  shared:
+    usage_and_cost_limit:
+      limit_with_unit: "独立费用限额（%{unit}）"
+    validation_alert:
+      title: 请检查以下错误
+    back_navigation:
+      back: "返回"
+    copyable_id:
+      copy: "复制"
+      copy_id: "复制 ID %{id}"
+    member_search_form:
+      search_members: "搜索成员"
+      search: "搜索"
+      clear: "清除"
+      find_an_active_member: "查找活跃成员"
+      search_by_name_or_email: "按姓名或电子邮件地址搜索。"

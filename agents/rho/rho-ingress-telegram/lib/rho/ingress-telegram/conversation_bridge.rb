@@ -35,10 +35,6 @@ module Rho
         @core.unarchive_conversation(id, workspace_public_id: workspace_public_id)
       end
 
-      def fork_conversation(id, turn, idempotency_key:, workspace_public_id:)
-        @core.rewind(id, turn, keep_checkpoints: true, idempotency_key: idempotency_key, workspace_public_id: workspace_public_id)
-      end
-
       def regenerate(id, turn, idempotency_key:, workspace_public_id:)
         @core.regenerate(id, turn, idempotency_key: idempotency_key, keep_checkpoints: true, workspace_public_id: workspace_public_id)
       end

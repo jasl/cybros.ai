@@ -48,7 +48,7 @@ class AgentAPI::V1::RunSpeakersTest < ActionDispatch::IntegrationTest
       external_id: "owner", display_name: "Other owner")
     member = Speakers::Resolve.member(account: @account, user: @agent)
     [SecureRandom.uuid_v7, member.public_id, other.public_id].each do |public_id|
-      assert_no_difference [-> { Run.count }, -> { RunCreateReceipt.count }] do
+      assert_no_difference [-> { Run.count }, -> { IdempotencyReceipt.where(operation: "run_create").count }] do
         post loops_path, headers: auth(SecureRandom.uuid), as: :json,
           params: { run: @seed.merge(speaker_public_id: public_id) }
       end
@@ -59,7 +59,7 @@ class AgentAPI::V1::RunSpeakersTest < ActionDispatch::IntegrationTest
 
   test "standalone Speaker selection rejects malformed UUID fields before creating work" do
     [[@speaker.public_id], { "id" => @speaker.public_id }, true, "", "not-a-uuid"].each do |value|
-      assert_no_difference [-> { Run.count }, -> { RunCreateReceipt.count }] do
+      assert_no_difference [-> { Run.count }, -> { IdempotencyReceipt.where(operation: "run_create").count }] do
         post loops_path, headers: auth(SecureRandom.uuid), as: :json,
           params: { run: @seed.merge(speaker_public_id: value) }
       end

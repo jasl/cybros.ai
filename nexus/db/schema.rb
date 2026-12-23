@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
+ActiveRecord::Schema[8.2].define(version: 2026_11_29_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -88,19 +88,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
-  create_table "billing_subjects", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "owning_user_id", null: false
-    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
-    t.string "key", limit: 128, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id", "key"], name: "index_billing_subjects_on_account_id_and_key", unique: true
-    t.index ["account_id"], name: "index_billing_subjects_on_account_id"
-    t.index ["owning_user_id"], name: "index_billing_subjects_on_owning_user_id"
-    t.index ["public_id"], name: "index_billing_subjects_on_public_id", unique: true
-  end
-
   create_table "content_bodies", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "role", limit: 32, null: false
@@ -116,10 +103,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.integer "byte_size"
     t.text "search_terms", default: [], null: false, array: true
     t.bigint "task_operation_id"
+    t.jsonb "entries", default: [], null: false
+    t.bigint "prefix_body_id"
+    t.integer "chain_depth", default: 0, null: false
+    t.integer "prefix_offset", default: 0, null: false
+    t.integer "prefix_length", default: 0, null: false
+    t.jsonb "head_entries", default: [], null: false
     t.index ["account_id"], name: "index_content_bodies_on_account_id"
     t.index ["inference_request_id"], name: "index_content_bodies_on_inference_request_id"
     t.index ["input_id"], name: "index_content_bodies_on_input_id", where: "(input_id IS NOT NULL)"
     t.index ["model_invocation_id"], name: "index_content_bodies_on_model_invocation_id"
+    t.index ["prefix_body_id"], name: "index_content_bodies_on_prefix_body_id", where: "(prefix_body_id IS NOT NULL)"
     t.index ["search_terms"], name: "index_content_bodies_on_search_terms", where: "((variant_id IS NOT NULL) AND (sealed_at IS NOT NULL) AND ((role)::text = ANY (ARRAY['prompt'::text, 'content'::text, 'steers'::text])))", using: :gin
     t.index ["task_id"], name: "index_content_bodies_on_task_id", where: "(task_id IS NOT NULL)"
     t.index ["task_operation_id"], name: "index_content_bodies_on_task_operation", where: "(task_operation_id IS NOT NULL)"
@@ -127,33 +121,11 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["variant_id"], name: "index_content_bodies_on_variant_id", where: "(variant_id IS NOT NULL)"
   end
 
-  create_table "content_body_entries", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "content_body_id", null: false
-    t.bigint "content_fragment_id", null: false
-    t.integer "position", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_content_body_entries_on_account_id"
-    t.index ["content_body_id", "position"], name: "index_content_body_entries_on_content_body_id_and_position", unique: true
-    t.index ["content_fragment_id"], name: "index_content_body_entries_on_content_fragment_id"
-  end
-
   create_table "content_body_uploads", id: false, force: :cascade do |t|
     t.bigint "content_body_id", null: false
     t.bigint "content_upload_id", null: false
     t.index ["content_body_id", "content_upload_id"], name: "idx_on_content_body_id_content_upload_id_741c0c3fd5", unique: true
     t.index ["content_upload_id"], name: "index_content_body_uploads_on_content_upload_id"
-  end
-
-  create_table "content_fragments", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.string "digest", limit: 64, null: false
-    t.jsonb "payload", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id", "digest"], name: "index_content_fragments_on_account_id_and_digest", unique: true
-    t.index ["created_at", "id"], name: "index_content_fragments_on_created_at_and_id"
   end
 
   create_table "content_uploads", force: :cascade do |t|
@@ -196,28 +168,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["conversation_id", "depth"], name: "index_conversation_ancestries_on_conversation_id_and_depth", unique: true
   end
 
-  create_table "conversation_command_receipts", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "workspace_id", null: false
-    t.string "host_type"
-    t.bigint "host_id"
-    t.bigint "acting_user_id", null: false
-    t.string "operation", limit: 32, null: false
-    t.string "idempotency_key", limit: 255, null: false
-    t.string "request_digest", limit: 64, null: false
-    t.integer "response_status", null: false
-    t.jsonb "response_body", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_conversation_command_receipts_on_account_id"
-    t.index ["acting_user_id"], name: "index_conversation_command_receipts_on_acting_user_id"
-    t.index ["created_at", "id"], name: "index_conversation_command_receipts_on_created_at_and_id"
-    t.index ["host_type", "host_id", "acting_user_id", "idempotency_key"], name: "index_conversation_receipts_schedule_create", unique: true, where: "((operation)::text = 'schedule_create'::text)"
-    t.index ["host_type", "host_id", "acting_user_id", "operation", "idempotency_key"], name: "index_conversation_receipts_on_member", unique: true, where: "(host_id IS NOT NULL)"
-    t.index ["workspace_id", "acting_user_id", "idempotency_key"], name: "index_conversation_receipts_on_create", unique: true, where: "((operation)::text = 'conversation_create'::text)"
-    t.index ["workspace_id", "id"], name: "index_conversation_command_receipts_on_workspace_id_and_id"
-  end
-
   create_table "conversation_links", force: :cascade do |t|
     t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
     t.bigint "account_id", null: false
@@ -248,7 +198,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.string "title", limit: 255
     t.jsonb "metadata", default: {}, null: false
     t.string "billing_subject_key", limit: 128
-    t.uuid "billing_subject_public_id"
     t.bigint "parent_conversation_id"
     t.uuid "parent_conversation_public_id"
     t.uuid "forked_from_turn_public_id"
@@ -435,6 +384,49 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["public_id"], name: "index_executors_on_public_id", unique: true
   end
 
+  create_table "external_triggers", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "workspace_id", null: false
+    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
+    t.string "source_key", limit: 64, null: false
+    t.string "external_id", limit: 160, null: false
+    t.string "thread_key", limit: 192, null: false
+    t.string "actor_id", limit: 128
+    t.string "actor_kind", default: "human", null: false
+    t.boolean "addressed", default: false, null: false
+    t.jsonb "payload", default: {}, null: false
+    t.jsonb "entries", default: [], null: false
+    t.jsonb "disposition", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_external_triggers_on_account_id"
+    t.index ["public_id"], name: "index_external_triggers_on_public_id", unique: true
+    t.index ["workspace_id", "source_key", "external_id"], name: "index_external_triggers_on_dedup", unique: true
+    t.index ["workspace_id", "source_key", "thread_key", "id"], name: "index_external_triggers_on_thread"
+  end
+
+  create_table "idempotency_receipts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "workspace_id"
+    t.bigint "acting_user_id"
+    t.string "host_type", limit: 32
+    t.bigint "host_id"
+    t.string "scope_key", limit: 160, null: false
+    t.string "operation", limit: 32, null: false
+    t.string "idempotency_key", limit: 255, null: false
+    t.string "request_digest", limit: 64, null: false
+    t.integer "response_status", default: 200, null: false
+    t.jsonb "response_body", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_idempotency_receipts_on_account_id"
+    t.index ["acting_user_id"], name: "index_idempotency_receipts_on_acting_user_id"
+    t.index ["created_at", "id"], name: "index_idempotency_receipts_on_created_at_and_id"
+    t.index ["host_type", "host_id", "id"], name: "index_idempotency_receipts_on_host_and_id"
+    t.index ["scope_key", "idempotency_key"], name: "index_idempotency_receipts_on_scope_and_key", unique: true
+    t.index ["workspace_id", "id"], name: "index_idempotency_receipts_on_workspace_id_and_id"
+  end
+
   create_table "identities", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.string "email", limit: 255, null: false
@@ -448,56 +440,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["email"], name: "index_identities_on_email", unique: true
   end
 
-  create_table "inference_request_create_receipts", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "workspace_id", null: false
-    t.bigint "acting_user_id", null: false
-    t.bigint "inference_request_id", null: false
-    t.string "workload", limit: 32, null: false
-    t.string "idempotency_key", limit: 255, null: false
-    t.string "request_digest", limit: 64, null: false
-    t.jsonb "result", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id", "workspace_id", "acting_user_id", "idempotency_key"], name: "index_inference_request_create_receipts_on_replay_scope", unique: true
-    t.index ["acting_user_id"], name: "index_inference_request_create_receipts_on_acting_user_id"
-    t.index ["created_at", "id"], name: "index_inference_request_create_receipts_on_created_at_and_id"
-    t.index ["inference_request_id"], name: "index_inference_request_create_receipts_on_inference_request_id", unique: true
-    t.index ["workspace_id"], name: "index_inference_request_create_receipts_on_workspace_id"
-  end
-
-  create_table "inference_request_event_cursors", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "inference_request_id", null: false
-    t.bigint "next_sequence", default: 1, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["inference_request_id"], name: "index_inference_request_event_cursors_on_inference_request_id", unique: true
-  end
-
-  create_table "inference_request_event_items", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "inference_request_event_id", null: false
-    t.bigint "inference_request_id", null: false
-    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
-    t.bigint "sequence", null: false
-    t.string "item_type", limit: 40, null: false
-    t.jsonb "payload", default: {}, null: false
-    t.datetime "occurred_at", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["inference_request_event_id"], name: "index_inference_request_event_items_on_event_id"
-    t.index ["inference_request_id", "sequence"], name: "index_inference_request_event_items_on_sequence", unique: true
-    t.index ["public_id"], name: "index_inference_request_event_items_on_public_id", unique: true
-  end
-
-  create_table "inference_request_events", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "inference_request_id", null: false
-    t.string "idempotency_key", limit: 36, null: false
-    t.index ["inference_request_id", "idempotency_key"], name: "index_inference_request_events_on_inference_request_key", unique: true
-  end
-
   create_table "inference_requests", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "workspace_id", null: false
@@ -508,7 +450,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "billing_subject_key", limit: 128
-    t.uuid "billing_subject_public_id"
     t.jsonb "model_selection"
     t.jsonb "fallback_models"
     t.index ["account_id"], name: "index_inference_requests_on_account_id"
@@ -703,7 +644,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.integer "ordinal", null: false
     t.string "admission_shape", limit: 16, null: false
     t.string "status", limit: 16, default: "prepared", null: false
-    t.string "settlement_state", limit: 16, default: "not_applicable", null: false
     t.datetime "provider_started_at"
     t.datetime "terminal_at"
     t.datetime "deadline_at"
@@ -716,7 +656,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["model_invocation_id", "ordinal"], name: "index_attempts_on_invocation_ordinal", unique: true
     t.index ["public_id"], name: "index_model_invocation_attempts_on_public_id", unique: true
     t.index ["status", "id"], name: "index_attempts_active_frontier", where: "((status)::text = ANY (ARRAY['prepared'::text, 'running'::text]))"
-    t.index ["terminal_at", "id"], name: "index_attempts_settlement_frontier", where: "((settlement_state)::text = 'pending'::text)"
   end
 
   create_table "model_invocations", force: :cascade do |t|
@@ -754,12 +693,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["account_id", "internal_creation_key"], name: "idx_on_account_id_internal_creation_key_cc5f260292", unique: true
     t.index ["account_id", "terminal_at", "id"], name: "index_model_invocations_on_detail_retention", where: "((conversation_id IS NOT NULL) AND ((status)::text = ANY (ARRAY['completed'::text, 'failed'::text, 'canceled'::text, 'timed_out'::text])))"
     t.index ["conversation_id"], name: "index_model_invocations_on_conversation_id", where: "(conversation_id IS NOT NULL)"
-    t.index ["created_at", "id"], name: "index_model_invocations_on_queued_scan", where: "((status)::text = 'queued'::text)"
     t.index ["creating_user_id", "id"], name: "index_model_invocations_on_creator_nonterminal", where: "((status)::text = ANY (ARRAY['queued'::text, 'running'::text]))"
     t.index ["id"], name: "index_model_invocations_on_terminal_events_owed", where: "(((status)::text = ANY (ARRAY['completed'::text, 'failed'::text, 'canceled'::text, 'timed_out'::text])) AND (terminal_event_recorded_at IS NULL) AND (inference_request_id IS NOT NULL))"
     t.index ["id"], name: "index_model_invocations_on_terminal_replies_owed", where: "(((status)::text = ANY (ARRAY['completed'::text, 'failed'::text, 'canceled'::text, 'timed_out'::text])) AND (terminal_event_recorded_at IS NULL) AND (conversation_id IS NOT NULL))"
     t.index ["id"], name: "index_model_invocations_on_terminal_steps_owed", where: "(((status)::text = ANY (ARRAY['completed'::text, 'failed'::text, 'canceled'::text, 'timed_out'::text])) AND (terminal_event_recorded_at IS NULL) AND (run_id IS NOT NULL))"
     t.index ["inference_request_id"], name: "index_model_invocations_on_inference_request_id"
+    t.index ["priority", "created_at", "id"], name: "index_model_invocations_on_queued_scan", order: { priority: :desc }, where: "((status)::text = 'queued'::text)"
     t.index ["provider_id", "workload"], name: "index_model_invocations_running_by_provider_workload", where: "((status)::text = 'running'::text)"
     t.index ["provider_id"], name: "index_model_invocations_running_by_provider", where: "((status)::text = 'running'::text)"
     t.index ["public_id"], name: "index_model_invocations_on_public_id", unique: true
@@ -926,6 +865,35 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["heartbeat_at"], name: "index_nexus_servers_on_heartbeat_at"
   end
 
+  create_table "outbox_messages", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "workspace_id", null: false
+    t.bigint "conversation_id"
+    t.bigint "creating_user_id", null: false
+    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
+    t.string "channel_key", limit: 64, null: false
+    t.string "thread_key", limit: 192, null: false
+    t.string "purpose", default: "message", null: false
+    t.string "idempotency_key", limit: 160, null: false
+    t.string "status", default: "pending", null: false
+    t.text "body", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.integer "attempts_count", default: 0, null: false
+    t.string "last_error", limit: 255
+    t.string "dropped_reason"
+    t.datetime "next_attempt_at", null: false
+    t.datetime "sent_at"
+    t.datetime "dropped_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_outbox_messages_on_account_id"
+    t.index ["conversation_id", "channel_key", "thread_key", "id"], name: "index_outbox_messages_on_lane"
+    t.index ["creating_user_id"], name: "index_outbox_messages_on_creating_user_id"
+    t.index ["public_id"], name: "index_outbox_messages_on_public_id", unique: true
+    t.index ["workspace_id", "idempotency_key"], name: "index_outbox_messages_on_idempotency", unique: true
+    t.index ["workspace_id", "status", "next_attempt_at", "id"], name: "index_outbox_messages_on_due"
+  end
+
   create_table "prompt_documents", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "workspace_id"
@@ -996,38 +964,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["user_id"], name: "index_refresh_tokens_on_user_id"
   end
 
-  create_table "run_append_receipts", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "run_id", null: false
-    t.string "idempotency_key", limit: 36, null: false
-    t.string "request_digest", limit: 64, null: false
-    t.integer "response_status", null: false
-    t.jsonb "response_body", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_run_append_receipts_on_account_id"
-    t.index ["created_at", "id"], name: "index_run_append_receipts_on_created_at_and_id"
-    t.index ["run_id", "idempotency_key"], name: "idx_on_run_id_idempotency_key_d472f9e2a9", unique: true
-    t.index ["run_id"], name: "index_run_append_receipts_on_run_id"
-  end
-
-  create_table "run_create_receipts", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "workspace_id", null: false
-    t.bigint "creating_user_id", null: false
-    t.bigint "run_id", null: false
-    t.string "idempotency_key", limit: 255, null: false
-    t.string "request_digest", limit: 64, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_run_create_receipts_on_account_id"
-    t.index ["created_at", "id"], name: "index_run_create_receipts_on_created_at_and_id"
-    t.index ["creating_user_id"], name: "index_run_create_receipts_on_creating_user_id"
-    t.index ["run_id"], name: "index_run_create_receipts_on_run_id"
-    t.index ["workspace_id", "creating_user_id", "idempotency_key"], name: "idx_run_create_receipts_replay_scope", unique: true
-    t.index ["workspace_id"], name: "index_run_create_receipts_on_workspace_id"
-  end
-
   create_table "run_edges", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "run_id", null: false
@@ -1061,7 +997,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.datetime "paused_at"
     t.string "attention_reason", limit: 64
     t.string "billing_subject_key", limit: 128
-    t.uuid "billing_subject_public_id"
     t.datetime "canceling_since"
     t.bigint "variant_id"
     t.datetime "delivered_at"
@@ -1159,6 +1094,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["lookup_id"], name: "index_sessions_on_lookup_id", unique: true, where: "(lookup_id IS NOT NULL)"
     t.index ["public_id"], name: "index_sessions_on_public_id", unique: true
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "solid_cache_entries", force: :cascade do |t|
+    t.binary "key", null: false
+    t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
+    t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
+    t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
+    t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
   create_table "speakers", force: :cascade do |t|
@@ -1374,6 +1320,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.string "workload", default: "text_generation", null: false
     t.jsonb "ask_fields"
     t.text "realtime_signal"
+    t.string "mcp_display_name", limit: 100
+    t.string "mcp_account_label", limit: 256
     t.index "run_id, (input_from_node_keys[1]) COLLATE \"C\"", name: "index_tasks_on_mainline_first_read", where: "(((type)::text = 'Tasks::ModelTask'::text) AND ((continuation_source)::text IS DISTINCT FROM 'branch'::text))"
     t.index ["account_id"], name: "index_tasks_on_account_id"
     t.index ["addressed_executor_id", "id"], name: "index_tasks_on_addressed_frontier", where: "((status)::text = ANY (ARRAY['dispatched'::text, 'awaiting_input'::text, 'needs_approval'::text]))"
@@ -1398,6 +1346,23 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["run_id"], name: "index_tasks_on_runner_writes", where: "(first_runner_write IS NOT NULL)"
     t.index ["selected_model_invocation_id"], name: "index_tasks_on_selected_model_invocation_id"
     t.index ["target_executor_id"], name: "index_tasks_on_target_executor_id"
+  end
+
+  create_table "thread_subscriptions", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "workspace_id", null: false
+    t.bigint "conversation_id", null: false
+    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
+    t.string "source_key", limit: 64, null: false
+    t.string "thread_key", limit: 192, null: false
+    t.string "mode", default: "active", null: false
+    t.datetime "stopped_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_thread_subscriptions_on_account_id"
+    t.index ["conversation_id", "source_key", "thread_key"], name: "index_thread_subscriptions_on_identity", unique: true
+    t.index ["public_id"], name: "index_thread_subscriptions_on_public_id", unique: true
+    t.index ["workspace_id", "source_key", "thread_key"], name: "index_thread_subscriptions_on_thread"
   end
 
   create_table "turn_overrides", force: :cascade do |t|
@@ -1457,50 +1422,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["speaker_id"], name: "index_turns_on_speaker_id"
   end
 
-  create_table "usage_budget_entries", force: :cascade do |t|
-    t.bigint "usage_budget_id", null: false
-    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
-    t.uuid "account_public_id", null: false
-    t.uuid "user_public_id", null: false
-    t.bigint "entry_sequence", null: false
-    t.string "kind", limit: 32, null: false
-    t.decimal "amount", precision: 38, scale: 18, null: false
-    t.string "cost_unit", limit: 64, null: false
-    t.uuid "actor_public_id"
-    t.string "reason", limit: 255
-    t.uuid "usage_record_public_id"
-    t.string "operation_key", limit: 64, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["public_id"], name: "index_usage_budget_entries_on_public_id", unique: true
-    t.index ["usage_budget_id", "entry_sequence"], name: "index_usage_budget_entries_on_sequence", unique: true
-    t.index ["usage_budget_id", "operation_key"], name: "index_usage_budget_entries_on_operation_key", unique: true
-    t.index ["usage_budget_id"], name: "index_usage_budget_entries_on_usage_budget_id"
-  end
-
-  create_table "usage_budgets", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "user_id", null: false
-    t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
-    t.uuid "user_public_id", null: false
-    t.string "user_kind", limit: 16, null: false
-    t.datetime "starts_at", null: false
-    t.datetime "expires_at"
-    t.datetime "revoked_at"
-    t.uuid "revoked_by_public_id"
-    t.string "revoke_reason", limit: 255
-    t.string "revoke_operation_key", limit: 64
-    t.decimal "credited_amount", precision: 38, scale: 18, default: "0.0", null: false
-    t.decimal "debited_amount", precision: 38, scale: 18, default: "0.0", null: false
-    t.bigint "last_entry_sequence", default: 0, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_usage_budgets_on_account_id"
-    t.index ["public_id"], name: "index_usage_budgets_on_public_id", unique: true
-    t.index ["user_id", "starts_at"], name: "index_usage_budgets_on_user_id_and_starts_at", unique: true
-    t.index ["user_id"], name: "index_usage_budgets_on_user_id"
-  end
-
   create_table "usage_records", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.uuid "public_id", default: -> { connection.database_version >= 180_000 ? "uuidv7()" : "uuid_generate_v7()" }, null: false
@@ -1535,20 +1456,19 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.decimal "cost_amount", precision: 38, scale: 18
     t.string "cost_unit", limit: 64
     t.string "billing_subject_key", limit: 128
-    t.uuid "billing_subject_public_id"
-    t.datetime "spend_settled_at"
     t.datetime "hourly_rolled_up_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "conversation_public_id"
+    t.index ["account_id", "consumer_user_public_id", "recorded_at"], name: "index_usage_records_on_consumer"
     t.index ["account_id", "conversation_public_id", "id"], name: "index_usage_records_on_conversation_history", where: "(conversation_public_id IS NOT NULL)"
     t.index ["account_id", "idempotency_key"], name: "index_usage_records_on_idempotency_key", unique: true
     t.index ["account_id", "model_invocation_public_id", "attempt_ordinal"], name: "index_usage_records_on_attempt_identity", unique: true
+    t.index ["account_id", "payer_user_public_id", "recorded_at"], name: "index_usage_records_on_payer"
     t.index ["account_id", "recorded_at", "id"], name: "index_usage_records_on_recorded_at"
     t.index ["account_id"], name: "index_usage_records_on_account_id"
     t.index ["public_id"], name: "index_usage_records_on_public_id", unique: true
     t.index ["recorded_at", "id"], name: "index_usage_records_on_unrolled", where: "(hourly_rolled_up_at IS NULL)"
-    t.index ["recorded_at", "id"], name: "index_usage_records_on_unsettled", where: "(spend_settled_at IS NULL)"
   end
 
   create_table "users", force: :cascade do |t|
@@ -1589,7 +1509,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.jsonb "delegation_catalog"
     t.jsonb "mcp_tools", default: [], null: false
     t.string "image_model", limit: 193
-    t.index ["account_id", "agent_identifier"], name: "index_users_on_account_agent_identifier", unique: true, where: "(agent_identifier IS NOT NULL)"
+    t.decimal "cost_limit", precision: 38, scale: 18
+    t.string "cost_limit_period", default: "monthly", null: false
+    t.datetime "erased_at"
+    t.index ["account_id", "agent_identifier"], name: "index_users_on_account_agent_identifier", unique: true, where: "((agent_identifier IS NOT NULL) AND (erased_at IS NULL))"
     t.index ["account_id", "handle"], name: "index_users_on_account_id_and_handle", unique: true
     t.index ["account_id", "id"], name: "index_users_on_account_id_and_id", unique: true
     t.index ["derived_from_id"], name: "index_users_on_derived_from_id"
@@ -1634,25 +1557,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.index ["turn_id"], name: "index_variants_one_active", unique: true, where: "(((status)::text = ANY (ARRAY['pending'::text, 'running'::text])) AND (deleted_at IS NULL))"
   end
 
-  create_table "workspace_command_receipts", force: :cascade do |t|
-    t.bigint "account_id", null: false
-    t.bigint "workspace_id", null: false
-    t.bigint "acting_user_id", null: false
-    t.string "operation", limit: 32, null: false
-    t.string "idempotency_key", limit: 255, null: false
-    t.string "request_digest", limit: 64, null: false
-    t.integer "response_status", null: false
-    t.jsonb "response_body", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["account_id", "acting_user_id", "idempotency_key"], name: "index_workspace_command_receipts_on_workspace_create_scope", unique: true, where: "((operation)::text = 'workspace_create'::text)"
-    t.index ["account_id"], name: "index_workspace_command_receipts_on_account_id"
-    t.index ["acting_user_id"], name: "index_workspace_command_receipts_on_acting_user_id"
-    t.index ["created_at", "id"], name: "index_workspace_command_receipts_on_created_at_and_id"
-    t.index ["workspace_id", "acting_user_id", "idempotency_key"], name: "index_workspace_command_receipts_on_store_entry_create_scope", unique: true, where: "((operation)::text = 'store_entry_create'::text)"
-    t.index ["workspace_id", "id"], name: "index_workspace_command_receipts_on_workspace_id_and_id"
-  end
-
   create_table "workspaces", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "creator_id", null: false
@@ -1669,7 +1573,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.jsonb "messaging_policy", default: { "agents" => [] }, null: false
+    t.jsonb "messaging_policy", default: {"agents" => []}, null: false
     t.index ["account_id", "agent_identifier"], name: "index_workspaces_on_account_agent_identifier", where: "(agent_identifier IS NOT NULL)"
     t.index ["account_id"], name: "index_workspaces_on_account_id"
     t.index ["creator_id"], name: "index_workspaces_on_creator_id"
@@ -1685,21 +1589,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "access_tokens", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "billing_subjects", "accounts"
-  add_foreign_key "billing_subjects", "users", column: "owning_user_id"
   add_foreign_key "content_bodies", "accounts"
+  add_foreign_key "content_bodies", "content_bodies", column: "prefix_body_id"
   add_foreign_key "content_bodies", "inference_requests"
   add_foreign_key "content_bodies", "inputs"
   add_foreign_key "content_bodies", "model_invocations"
   add_foreign_key "content_bodies", "task_operations"
   add_foreign_key "content_bodies", "tasks"
   add_foreign_key "content_bodies", "variants"
-  add_foreign_key "content_body_entries", "accounts"
-  add_foreign_key "content_body_entries", "content_bodies", on_delete: :cascade
-  add_foreign_key "content_body_entries", "content_fragments", on_delete: :restrict
   add_foreign_key "content_body_uploads", "content_bodies", on_delete: :cascade
   add_foreign_key "content_body_uploads", "content_uploads", on_delete: :restrict
-  add_foreign_key "content_fragments", "accounts"
   add_foreign_key "content_uploads", "accounts"
   add_foreign_key "content_uploads", "executors", column: "creating_executor_id"
   add_foreign_key "content_uploads", "users", column: "creating_user_id"
@@ -1709,9 +1608,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "conversation_ancestries", "accounts"
   add_foreign_key "conversation_ancestries", "conversations", column: "ancestor_conversation_id", on_delete: :restrict
   add_foreign_key "conversation_ancestries", "conversations", on_delete: :cascade
-  add_foreign_key "conversation_command_receipts", "accounts"
-  add_foreign_key "conversation_command_receipts", "users", column: "acting_user_id"
-  add_foreign_key "conversation_command_receipts", "workspaces", on_delete: :cascade
   add_foreign_key "conversation_links", "accounts"
   add_foreign_key "conversation_links", "conversations", column: "first_conversation_id", on_delete: :cascade
   add_foreign_key "conversation_links", "conversations", column: "second_conversation_id", on_delete: :cascade
@@ -1742,18 +1638,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "executors", "accounts"
   add_foreign_key "executors", "users", column: "agent_id"
   add_foreign_key "executors", "users", column: "manager_id"
+  add_foreign_key "external_triggers", "accounts"
+  add_foreign_key "external_triggers", "workspaces", on_delete: :cascade
+  add_foreign_key "idempotency_receipts", "accounts"
+  add_foreign_key "idempotency_receipts", "users", column: "acting_user_id"
+  add_foreign_key "idempotency_receipts", "workspaces", on_delete: :cascade
   add_foreign_key "identities", "accounts"
-  add_foreign_key "inference_request_create_receipts", "accounts"
-  add_foreign_key "inference_request_create_receipts", "inference_requests"
-  add_foreign_key "inference_request_create_receipts", "users", column: "acting_user_id"
-  add_foreign_key "inference_request_create_receipts", "workspaces", on_delete: :cascade
-  add_foreign_key "inference_request_event_cursors", "accounts"
-  add_foreign_key "inference_request_event_cursors", "inference_requests"
-  add_foreign_key "inference_request_event_items", "accounts"
-  add_foreign_key "inference_request_event_items", "inference_request_events"
-  add_foreign_key "inference_request_event_items", "inference_requests"
-  add_foreign_key "inference_request_events", "accounts"
-  add_foreign_key "inference_request_events", "inference_requests"
   add_foreign_key "inference_requests", "accounts"
   add_foreign_key "inference_requests", "users", column: "creating_user_id"
   add_foreign_key "inference_requests", "workspaces"
@@ -1797,6 +1687,10 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "model_provider_runtime_states", "accounts", on_delete: :cascade
   add_foreign_key "model_usage_summaries", "accounts"
   add_foreign_key "model_usage_time_buckets", "accounts"
+  add_foreign_key "outbox_messages", "accounts"
+  add_foreign_key "outbox_messages", "conversations", on_delete: :cascade
+  add_foreign_key "outbox_messages", "users", column: "creating_user_id"
+  add_foreign_key "outbox_messages", "workspaces", on_delete: :cascade
   add_foreign_key "prompt_documents", "accounts"
   add_foreign_key "prompt_documents", "users"
   add_foreign_key "prompt_documents", "workspaces"
@@ -1810,12 +1704,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "refresh_tokens", "refresh_token_families"
   add_foreign_key "refresh_tokens", "refresh_tokens", column: "superseded_by_id", on_delete: :nullify
   add_foreign_key "refresh_tokens", "users"
-  add_foreign_key "run_append_receipts", "accounts"
-  add_foreign_key "run_append_receipts", "runs"
-  add_foreign_key "run_create_receipts", "accounts"
-  add_foreign_key "run_create_receipts", "runs"
-  add_foreign_key "run_create_receipts", "users", column: "creating_user_id"
-  add_foreign_key "run_create_receipts", "workspaces"
   add_foreign_key "run_edges", "accounts"
   add_foreign_key "run_edges", "runs"
   add_foreign_key "run_edges", "tasks", column: "from_node_id"
@@ -1858,6 +1746,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "tasks", "tasks", column: "barrier_node_id", on_delete: :nullify
   add_foreign_key "tasks", "tasks", column: "expansion_parent_id"
   add_foreign_key "tasks", "users", column: "approved_by_user_id", on_delete: :nullify
+  add_foreign_key "thread_subscriptions", "accounts"
+  add_foreign_key "thread_subscriptions", "conversations", on_delete: :cascade
+  add_foreign_key "thread_subscriptions", "workspaces", on_delete: :cascade
   add_foreign_key "turn_overrides", "accounts"
   add_foreign_key "turn_overrides", "conversations", on_delete: :cascade
   add_foreign_key "turn_overrides", "turns"
@@ -1867,9 +1758,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "turns", "users", column: "answering_user_id"
   add_foreign_key "turns", "users", column: "control_owner_user_id"
   add_foreign_key "turns", "variants", column: "active_variant_id", on_delete: :nullify
-  add_foreign_key "usage_budget_entries", "usage_budgets"
-  add_foreign_key "usage_budgets", "accounts"
-  add_foreign_key "usage_budgets", "users"
   add_foreign_key "usage_records", "accounts"
   add_foreign_key "users", "accounts"
   add_foreign_key "users", "identities"
@@ -1879,9 +1767,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_21_004000) do
   add_foreign_key "variants", "model_invocations", on_delete: :nullify
   add_foreign_key "variants", "turns"
   add_foreign_key "variants", "variants", column: "origin_variant_id", on_delete: :nullify
-  add_foreign_key "workspace_command_receipts", "accounts"
-  add_foreign_key "workspace_command_receipts", "users", column: "acting_user_id"
-  add_foreign_key "workspace_command_receipts", "workspaces", on_delete: :cascade
   add_foreign_key "workspaces", "accounts"
   add_foreign_key "workspaces", "users", column: "creator_id"
   add_foreign_key "workspaces", "users", column: ["account_id", "owner_id"], primary_key: ["account_id", "id"]

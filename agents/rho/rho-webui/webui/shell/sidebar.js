@@ -8,14 +8,19 @@ import { workspaceSwitcher } from "./workspace_switcher.js";
 
 const CONNECTED_HOLD = 2000;
 
-// The left column: the brand row with the collapse toggle, the workspace
-// switcher, New conversation, global panels, the conversation browser and
-// Settings. As a rail it keeps the same order as one column of icons — the
-// toggle first, then the workspace mark — each icon where the expanded row's
-// icon stands; below the narrow breakpoint it is a drawer the frame opens
-// over the page.
-export function createSidebar({ slots, shell, ui, toggle, closeDrawer }) {
+// The left column organized into 4 clear tiers:
+// 1. Brand + Cmd+K quick launcher + Workspace switcher
+// 2. Primary Superagent navigation (Personal Desk, Inbox, Routines, Knowledge)
+// 3. Active Threads (+ compact New conversation trigger)
+// 4. Consolidated system footer (Channels & Peers, Settings)
+export function createSidebar({ slots, shell, toggle, closeDrawer }) {
   let props = { collapsed: false, drawer: false, current: "conversation" };
+  const paletteButton = iconButton({
+    icon: "search",
+    label: t("shell.command_palette"),
+    onClick: () => window.dispatchEvent(new CustomEvent("rho:open-command-palette")),
+    attrs: { class: "btn btn--ghost btn--icon sidebar__search" },
+  });
   const toggleButton = iconButton({ icon: "sidebar", label: t("shell.collapse_sidebar"), onClick: toggle, attrs: { class: "btn btn--ghost btn--icon sidebar__toggle" } });
   const closeButton = iconButton({ icon: "close", label: t("shell.close_sidebar"), onClick: closeDrawer, attrs: { class: "btn btn--ghost btn--icon sidebar__close" } });
   const wordmark = el("span", { class: "sidebar__wordmark", text: t("brand.rho") });
@@ -27,24 +32,21 @@ export function createSidebar({ slots, shell, ui, toggle, closeDrawer }) {
   const panelOutlet = listOutlet(slots, "sidebar.panellist", panels, props, { onError: shell.renderError });
   const browser = conversationBrowser({ conversations: shell.conversations });
   const connection = el("span", { class: "sidebar__connection tag tag--warning", role: "status", hidden: true });
-  // The foot keeps the two administration pages in reach, apart from the
-  // panels above: Nexus — the account's — over Settings — rho's own.
+
   const footLink = (key, glyph, label, open) => el("a", { class: "sidebar__settings", href: panelPath(key), "aria-label": label, "data-tip": label,
     onclick: (event) => {
       if ((event.button ?? 0) !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       open();
     } }, icon(glyph), el("span", { class: "sidebar__settings-label", text: label }));
-  const nexusButton = footLink("nexus", "gauge", t("brand.nexus"), () => shell.navigate("nexus"));
+  const channelsButton = footLink("channels", "bot", t("shell.channels_and_peers"), () => shell.navigate("channels"));
   const settingsButton = footLink("settings", "settings", t("common.settings"), () => shell.settings.open());
   const switcher = workspaceSwitcher({ shell });
   const element = el("aside", { class: "sidebar", "aria-label": t("shell.main_navigation") },
-    el("div", { class: "sidebar__brand" }, wordmark, el("span", { class: "grow" }), toggleButton, closeButton),
-    switcher.element, newButton, panels, el("div", { class: "sidebar__browser" }, browser.element),
-    el("div", { class: "sidebar__foot" }, nexusButton, el("div", { class: "sidebar__foot-row" }, settingsButton, connection)));
+    el("div", { class: "sidebar__brand" }, wordmark, el("span", { class: "grow" }), paletteButton, toggleButton, closeButton),
+    switcher.element, panels, newButton, el("div", { class: "sidebar__browser" }, browser.element),
+    el("div", { class: "sidebar__foot" }, channelsButton, el("div", { class: "sidebar__foot-row" }, settingsButton, connection)));
 
-  // The pill appears only while the daemon is not adopted, and says
-  // "Connected" for a moment after a return from that state.
   let wasAdopted = null;
   let hold = null;
   function paintConnection(state) {
@@ -72,11 +74,13 @@ export function createSidebar({ slots, shell, ui, toggle, closeDrawer }) {
     toggleButton.setAttribute("aria-label", props.collapsed ? t("shell.expand_sidebar") : t("shell.collapse_sidebar"));
     toggleButton.dataset.tip = toggleButton.getAttribute("aria-label");
     toggleButton.hidden = props.drawer;
+    paletteButton.hidden = props.collapsed;
     closeButton.hidden = !props.drawer;
     panelOutlet.update({ current: props.current, collapsed: props.collapsed });
-    for (const [key, link] of [["settings", settingsButton], ["nexus", nexusButton]]) {
-      if (props.current === key) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
-    }
+    const settingsActive = props.current === "settings" || props.current === "plugins" || props.current === "nexus";
+    const channelsActive = props.current === "channels" || props.current === "bots" || props.current === "telegram";
+    if (settingsActive) settingsButton.setAttribute("aria-current", "page"); else settingsButton.removeAttribute("aria-current");
+    if (channelsActive) channelsButton.setAttribute("aria-current", "page"); else channelsButton.removeAttribute("aria-current");
     browser.update({ collapsed: props.collapsed });
   }
   update(props);

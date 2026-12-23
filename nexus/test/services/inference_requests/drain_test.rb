@@ -28,17 +28,17 @@ class InferenceRequests::DrainTest < ActiveJob::TestCase
 
   test "the replay stream dies with its aggregate" do
     inference_request = aggregate
-    InferenceRequestEvents::Append.call(
-      inference_request: inference_request, idempotency_key: SecureRandom.uuid_v7,
+    Event::Append.call(
+      host: inference_request, idempotency_key: SecureRandom.uuid_v7,
       items: [{ type: "run_status", payload: { "status" => "failed" } }]
     )
-    assert_equal 1, InferenceRequestEventItem.where(inference_request_id: inference_request.id).count
+    assert_equal 1, inference_request.event_items.count
 
     assert_equal 1, InferenceRequests::Drain.call(inference_request_ids: [inference_request.id])
 
-    assert_empty InferenceRequestEventItem.where(inference_request_id: inference_request.id)
-    assert_empty InferenceRequestEvent.where(inference_request_id: inference_request.id)
-    assert_empty InferenceRequestEventCursor.where(inference_request_id: inference_request.id)
+    assert_empty EventItem.where(host_type: "InferenceRequest", host_id: inference_request.id)
+    assert_empty Event.where(host_type: "InferenceRequest", host_id: inference_request.id)
+    assert_empty EventCursor.where(host_type: "InferenceRequest", host_id: inference_request.id)
   end
 
   test "body deletion cascades upload joins from both owner branches" do

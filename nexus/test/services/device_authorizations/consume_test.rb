@@ -561,6 +561,24 @@ class DeviceAuthorizations::ConsumeTest < ActiveSupport::TestCase
     assert_nil AccessToken.authenticate_executor_token(old.secret)
   end
 
+  test "a grant connected before erasure cannot restore the terminal tombstone" do
+    member = users(:agent)
+    member.remove
+    grant = connected_grant(member: member, agent_identifier: member.agent_identifier)
+    Users::EraseRemoved.call(account: @account)
+
+    assert_no_difference -> { AccessToken.count } do
+      result = DeviceAuthorizations::Consume.call(authorization: grant)
+      assert_equal :access_denied, result.outcome
+    end
+
+    assert_predicate grant.reload, :invalidated?
+    assert_predicate member.reload, :erased?
+    assert_predicate member, :removed?
+  ensure
+    DeviceAuthorization.where(id: grant&.id).delete_all
+  end
+
   test "a pending grant past its deadline reports expired_token on the next poll" do
     grant = DeviceAuthorizations::Issue.call(
       account: @account, agent_identifier: "install-timeout", agent_display_name: "T",

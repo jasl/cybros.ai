@@ -1,6 +1,7 @@
 import { terminalConnection } from "./connection.js";
+import { terminalProgramStatus } from "./program-status.js";
 
-export function terminalPanel(ui, t, { call, target, stopRun = false }) {
+export function terminalPanel(ui, t, { call, target, stopRun = false, onProgramStatus = () => {} }) {
   const { el } = ui;
   const { iconButton, alert } = ui.primitives;
   const status = alert({ tone: "info", text: t("terminal.connecting") });
@@ -11,6 +12,8 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
   }
   const notice = dismissible("info");
   const delivery = dismissible("warning");
+  const program = el("div", { class: "terminal__program" });
+  program.hidden = true;
   const screen = el("div", { class: "terminal__screen", "aria-label": t("terminal.screen") });
   const stop = iconButton({ icon: "stop", label: t("terminal.stop"), onClick: () => link?.stop() });
   let control = false;
@@ -32,8 +35,8 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
     keys.append(key);
   }
   const element = el("section", { class: "terminal", "aria-label": t("terminal.title") },
-    status.element, notice.element, delivery.element, screen, keys);
-  let disposed = false, ended = false, terminal, link, observer;
+    status.element, notice.element, delivery.element, program, screen, keys);
+  let disposed = false, ended = false, terminal, link, observer, programStatus;
   let wasConnected = false, recovering = false, screenRefreshed = false;
   const viewport = globalThis.visualViewport;
   function fitViewport() {
@@ -47,6 +50,17 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
     const style = getComputedStyle(screen);
     terminal = new globalThis.Terminal({ theme: { background: style.backgroundColor, foreground: style.color }, cols: 80, rows: 24, scrollback: 2000, fontSize: 13, screenReaderMode: true, disableStdin: true });
     terminal.open(screen);
+    programStatus = terminalProgramStatus(terminal.parser, {
+      reply: data => link?.send(data),
+      show(record) {
+        const state = record ? t(`terminal.program_${record.kind || record.state}`) : "";
+        const identity = record?.title || [record?.app, record?.id].filter(Boolean).join("/");
+        const progress = record?.progress == null ? "" : `${record.progress}%`;
+        program.textContent = [identity, state, progress, record?.msg].filter(Boolean).join(" · ");
+        program.hidden = !record;
+        onProgramStatus(state);
+      },
+    });
     if (viewport) fitViewport();
     link = terminalConnection({ call, target, stopRun,
       state(value) {
@@ -60,6 +74,7 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
           wasConnected = true;
           recovering = false;
         }
+        if (value === "closed") programStatus.finish();
         element.dataset.connection = value;
         if (["connected", "closed"].includes(value)) status.hide();
         else status.show(t(`terminal.${value}`), ["error", "stop_failed"].includes(value) ? "error" : "info");
@@ -71,6 +86,7 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
       output: (bytes) => new Promise((resolve) => terminal.write(bytes, resolve)),
       gap() {
         terminal.reset();
+        programStatus.reset();
         screenRefreshed = true;
         notice.show(t("terminal.screen_refreshed"));
       },
@@ -93,7 +109,7 @@ export function terminalPanel(ui, t, { call, target, stopRun = false }) {
   }).catch(() => { if (!disposed && !ended) status.show(t("terminal.error"), "error"); });
   return { element, stop,
     finish() {
-      ended = true; observer?.disconnect(); link?.dispose(); link = null;
+      ended = true; programStatus?.finish(); observer?.disconnect(); link?.dispose(); link = null;
       if (terminal) terminal.options.disableStdin = true;
       element.dataset.connection = "closed";
       status.hide(); stop.hidden = keys.hidden = true;

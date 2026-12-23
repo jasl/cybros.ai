@@ -1,0 +1,11 @@
+<%# locals: (pagy: nil, noun: nil, aria_label: nil, footer: nil) %>
+<div class="min-w-0">
+  <div class="@container min-w-0 overflow-x-auto">
+    <%= yield %>
+  </div>
+  <% if pagy %>
+    <%= render "shared/pagination_footer", pagy:, noun:, aria_label: %>
+  <% else %>
+    <%= footer %>
+  <% end %>
+</div>

@@ -1,6 +1,7 @@
-<nav aria-label="<%= t("shared.back_navigation.back") %>" class="text-start">
-  <%= link_to path, class: "inline-flex max-w-full items-center gap-1.5 text-sm text-base-content/60 hover:text-base-content", data: { turbo_frame: "_top" } do %>
-    <span class="iconify lucide--arrow-left size-4 shrink-0" aria-hidden="true"></span>
+<%# locals: (path:, label:, turbo_frame: "_top") %>
+<nav aria-label="<%= t("shared.back_navigation.back") %>" class="min-w-0 max-w-full text-start">
+  <%= link_to path, class: "inline-flex max-w-full items-center gap-2 rounded-sm text-sm/6 text-zinc-500 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-blue-500 dark:text-zinc-400 dark:hover:text-white", data: { turbo_frame: } do %>
+    <span class="iconify heroicons--chevron-left-16-solid size-4 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden="true"></span>
     <span class="min-w-0 wrap-anywhere"><%= label %></span>
   <% end %>
 </nav>

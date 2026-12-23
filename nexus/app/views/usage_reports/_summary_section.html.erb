@@ -1,0 +1,43 @@
+<%# locals: (title:, as_of:, scope_note:, totals:, requests_label:, tokens_label:, cost_label:, cost:, cost_unit_missing:, scope: {}, period: nil, presets: nil, custom_range: nil) %>
+<section class="@container space-y-4" aria-labelledby="usage-heading">
+  <% if scope.any? %>
+    <dl class="body-copy flex flex-wrap gap-x-6 gap-y-1">
+      <% scope.each do |label, value| %>
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <dt class="text-zinc-500 dark:text-zinc-400"><%= label %></dt>
+          <dd class="min-w-0 font-medium wrap-anywhere"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+  <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <div class="space-y-1">
+      <h2 id="usage-heading" class="<%= presets ? "sr-only" : "section-heading" %>"><%= title %></h2>
+      <p id="usage-period" class="<%= presets ? "body-copy font-medium" : "description-text" %>"><%= period || t("management_console.window", at: l(as_of, format: :short)) %></p>
+    </div>
+    <%= presets %>
+    <%= yield if block_given? %>
+  </header>
+  <%= custom_range %>
+  <dl aria-describedby="usage-period usage-scope" class="stats-grid <%= presets ? "grid-cols-2 gap-x-4 @xl:grid-cols-3 @xl:gap-x-8" : "grid-cols-1 @xl:grid-cols-3" %>">
+    <div>
+      <dt class="stat-label"><%= requests_label %></dt>
+      <dd class="stat-value"><%= number_with_delimiter(totals.fetch("request_count")) %></dd>
+    </div>
+    <div>
+      <dt class="stat-label"><%= tokens_label %></dt>
+      <dd class="stat-value"><%= number_with_delimiter(totals.fetch("total_tokens")) %></dd>
+    </div>
+    <div class="<%= "col-span-2 @xl:col-span-1" if presets %>">
+      <dt class="stat-label"><%= cost_label %></dt>
+      <dd class="stat-value"><%= cost %></dd>
+      <% if cost_unit_missing %>
+        <dd class="description-text mt-2"><%= t("work_recovery.cost_limit.unit_missing") %></dd>
+      <% end %>
+      <% unless totals.fetch("cost_complete") %>
+        <dd class="body-copy mt-2 text-amber-800 dark:text-amber-300"><%= t("conversation_console.cost_incomplete") %></dd>
+      <% end %>
+    </div>
+  </dl>
+  <p id="usage-scope" class="description-text max-w-prose"><%= scope_note %></p>
+</section>

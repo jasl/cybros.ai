@@ -77,7 +77,7 @@ class Runs::CancelBranchTest < ActiveJob::TestCase
   def request_payloads(run, key)
     ModelInvocation.find(node(run, key).selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |entry| entry.content_fragment.payload }
+      .entry_payloads
   end
 
   def paired_results(run, key)

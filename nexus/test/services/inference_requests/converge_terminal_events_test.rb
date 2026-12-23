@@ -21,7 +21,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
 
     assert_equal 1, result[:recorded]
     assert_not_nil invocation.reload.terminal_event_recorded_at
-    items = InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id).order(:sequence)
+    items = invocation.inference_request.event_items.order(:sequence)
     assert_equal %w[run_status provider_output_item_completed usage result],
       items.map(&:item_type)
     assert_equal "completed", items.first.payload.fetch("status")
@@ -31,7 +31,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     assert_equal 2, usage.fetch("input_tokens")
     assert usage.fetch("cost_complete"), "the dev lane's known-free receipt is exact zero"
 
-    envelope = items.map(&:inference_request_event).uniq.sole
+    envelope = items.map(&:event).uniq.sole
     assert_equal invocation.public_id, envelope.idempotency_key
     payload = items.fourth.payload.fetch("result")
     assert_equal %w[inference_request_public_id status], payload.keys.sort
@@ -47,7 +47,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     result = InferenceRequests::ConvergeTerminalEvents.call
 
     assert_equal 0, result[:scanned], "the marker cleared the frontier"
-    assert_equal 1, InferenceRequestEvent.where(inference_request_id: attempt.model_invocation.inference_request_id).count
+    assert_equal 1, attempt.model_invocation.inference_request.events.count
   end
 
   test "a failed answer records the frozen reason on the result" do
@@ -57,7 +57,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
 
     InferenceRequests::ConvergeTerminalEvents.call
 
-    items = InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id)
+    items = invocation.inference_request.event_items
     result_payload = items.find_by(item_type: "result").payload.fetch("result")
     assert_equal "failed", result_payload.fetch("status")
     assert_equal "provider_http_error", result_payload.dig("error", "code")
@@ -77,7 +77,6 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
       ordinal: first.ordinal + 1,
       admission_shape: first.admission_shape,
       status: "completed",
-      settlement_state: "pending",
       terminal_at: Time.current,
       deadline_at: first.deadline_at,
       consumer_public_id: first.consumer_public_id,
@@ -86,7 +85,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
 
     InferenceRequests::ConvergeTerminalEvents.call
 
-    items = InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id)
+    items = invocation.inference_request.event_items
     assert_nil items.find_by(item_type: "usage")
     result = items.find_by!(item_type: "result").payload.fetch("result")
     refute_includes result.to_json, old_receipt.public_id,
@@ -107,7 +106,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     result = InferenceRequests::ConvergeTerminalEvents.call
 
     assert_equal 1, result[:recorded]
-    items = InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id)
+    items = invocation.inference_request.event_items
     assert_equal "canceled", items.find_by(item_type: "run_status").payload.fetch("status")
     assert_nil items.find_by(item_type: "usage"), "never-started work has no receipt to project"
   end
@@ -118,13 +117,13 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     second = admitted_attempt(creator: users(:owner))
     apply_via(second, sse_success("two"))
 
-    invalid = ActiveRecord::RecordInvalid.new(InferenceRequestEvent.new)
+    invalid = ActiveRecord::RecordInvalid.new(Event.new)
     calls = 0
-    result = InferenceRequestEvents::Append.stub(:call, lambda { |**args|
+    result = Event::Append.stub(:call, lambda { |**args|
       calls += 1
       raise invalid if calls == 1
 
-      InferenceRequestEvents::Append.new(**args).call
+      Event::Append.new(**args).call
     }) do
       InferenceRequests::ConvergeTerminalEvents.call
     end
@@ -132,7 +131,7 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     assert_equal 1, result[:recorded], "the surviving row's event; the refused one is marker-only"
     assert_equal 2, ModelInvocation.where.not(terminal_event_recorded_at: nil).count,
       "both rows left the frontier"
-    assert_equal 1, InferenceRequestEvent.count, "one event landed, one was honestly lost to the log"
+    assert_equal 1, Event.where(host_type: "InferenceRequest").count, "one event landed, one was honestly lost to the log"
   end
 
   # The stated property is the SAVEPOINT, and the stub above cannot test it
@@ -156,9 +155,9 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
     assert_equal 1, result[:scanned]
     invocation = attempt.model_invocation.reload
     assert_not_nil invocation.terminal_event_recorded_at, "but the marker still dealt with the row"
-    assert_empty InferenceRequestEvent.where(inference_request_id: invocation.inference_request_id),
+    assert_empty Event.where(host: invocation.inference_request),
       "the envelope and the run_status item must not outlive their refused sibling"
-    assert_empty InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id)
+    assert_empty EventItem.where(host: invocation.inference_request)
   end
 
   # The frontier's status leg, pinned after review: without it the converger
@@ -193,9 +192,8 @@ class InferenceRequests::ConvergeTerminalEventsTest < ActiveJob::TestCase
 
     assert_equal 1, InferenceRequests::ConvergeTerminalEvents.call[:recorded]
 
-    preview = InferenceRequestEventItem
-      .find_by(inference_request_id: attempt.model_invocation.inference_request_id,
-        item_type: "provider_output_item_completed")
+    preview = attempt.model_invocation.inference_request.event_items
+      .find_by!(item_type: "provider_output_item_completed")
       .payload.fetch("content_preview")
     assert_equal 1_000, preview.length
   end

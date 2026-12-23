@@ -11,9 +11,10 @@ module WorkspaceDataJourney
       visit workspace_data_url(workspace)
       find_link("Memory collections", href: memory_collections_path(workspace_public_id: workspace.public_id), exact_text: true).send_keys(:enter)
       assert_current_path memory_collections_path(workspace_public_id: workspace.public_id)
-      find_link(href: memory_collection_path(collection)).click
+      collection_inventory = { workspace_public_id: workspace.public_id }
+      find_link(href: memory_collection_path(collection, inventory: collection_inventory)).click
       click_link "Documents", exact: true
-      assert_current_path memory_collection_documents_path(collection)
+      assert_current_path memory_collection_documents_path(collection, inventory: collection_inventory)
       click_link "New memory document"
       fill_in "Document path", with: "notes.md"
       fill_in "Memory content", with: "First note"
@@ -31,6 +32,7 @@ module WorkspaceDataJourney
 
       visit memory_collection_document_url(collection, path: "notes.md")
       assert_text "Another edit"
+      find("summary", text: "More actions", exact_text: true).click
       confirm_through_dialog { click_button "Delete", exact: true }
       assert_text "Memory document deleted."
       assert_text "No documents in this collection."
@@ -46,6 +48,7 @@ module WorkspaceDataJourney
       fill_in "Character content", with: ""
       click_button "Save character"
       assert_text "Character saved."
+      find("summary", text: "More actions", exact_text: true).click
       assert_button "Delete character"
       confirm_through_dialog { click_button "Delete character" }
       assert_text "This workspace has no character document."
@@ -70,6 +73,7 @@ module WorkspaceDataJourney
       fill_in "JSON value", with: "null"
       click_button "Save Store entry"
       assert_selector "pre", text: "null"
+      find("summary", text: "More actions", exact_text: true).click
       confirm_through_dialog { click_button "Delete", exact: true }
       assert_text "Store entry deleted."
 

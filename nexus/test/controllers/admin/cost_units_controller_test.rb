@@ -7,6 +7,10 @@ class Admin::CostUnitsControllerTest < ActionDispatch::IntegrationTest
     get admin_cost_unit_path
     assert_response :success
     assert_includes response.headers.fetch("Cache-Control"), "no-store"
+    assert_select "form[action=?]", admin_cost_unit_path do
+      assert_select "#cost-unit-effect", text: /unit is set once/
+      assert_select "input[type=submit][aria-describedby=cost-unit-effect][data-turbo-confirm-tone=warning]"
+    end
 
     patch admin_cost_unit_path, params: { account: { cost_unit: " " } }
     assert_response :unprocessable_entity

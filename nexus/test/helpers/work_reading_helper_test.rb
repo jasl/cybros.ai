@@ -74,10 +74,11 @@ class WorkReadingHelperTest < ActionView::TestCase
     end
   end
 
-  test "unrelated Markdown argument errors remain visible" do
-    Work::Markdown.stub(:render, ->(_source) { raise ArgumentError, "unexpected converter option" }) do
-      error = assert_raises(ArgumentError) { work_markdown("ordinary text") }
-      assert_equal "unexpected converter option", error.message
+  test "unrelated Markdown parser and argument errors remain visible" do
+    [Kramdown::Error.new("unexpected parser error"), ArgumentError.new("unexpected converter option")].each do |error|
+      Work::Markdown.stub(:render, ->(_source) { raise error }) do
+        assert_same error, assert_raises(error.class) { work_markdown("ordinary text") }
+      end
     end
   end
 

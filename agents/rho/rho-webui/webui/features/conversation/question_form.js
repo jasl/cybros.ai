@@ -35,10 +35,10 @@ export function questionForm(ask, { writable, draft, save, respond }) {
     }
     const view = field({ label, control, hint: required ? t("question.required") : t("question.optional") });
     const include = required ? null : checkbox({ label: t("question.include", { label }), checked: state.included });
-    const capture = () => { state.value = read(); save(); view.setError(""); };
+    const capture = () => { state.value = read(); save?.(); view.setError(""); };
     control.addEventListener("input", capture);
     control.addEventListener("change", capture);
-    include?.input.addEventListener("change", () => { state.included = include.input.checked; save(); paint(); view.setError(""); });
+    include?.input.addEventListener("change", () => { state.included = include.input.checked; save?.(); paint(); view.setError(""); });
     function paint() {
       if (include) include.input.disabled = !writable || pending;
       const disabled = !writable || pending || !state.included;

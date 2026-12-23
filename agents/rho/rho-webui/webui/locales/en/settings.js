@@ -188,7 +188,6 @@ export default {
   "plugin_page.locked_dependency": "{page} needs this plugin, so it cannot be turned off from here. Use the terminal instead: {command}",
   "plugin_page.locked_page": "This plugin serves the page you are using, so it cannot be turned off from here. Use the terminal instead: {command}",
   "plugin_page.missing": "This plugin is not installed.",
-  "plugin_page.needs_setup": "A running plugin needs setup",
   "plugin_page.no_fields": "This plugin declares no settings fields.",
   "plugin_page.outcome_unknown": "The outcome is unknown. The plugin list was read again; check it before another change.",
   "plugin_page.running_source": "Running source",

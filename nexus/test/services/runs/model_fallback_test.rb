@@ -486,7 +486,7 @@ class Runs::ModelFallbackTest < ActiveJob::TestCase
         ModelInvocations::ExecuteAttempt.call(attempt: attempt, host: "solid_queue")
         assert_empty adapter.requests
       end
-      assert_equal %w[canceled not_applicable], attempt.reload.values_at(:status, :settlement_state)
+      assert_equal "canceled", attempt.reload.status
       Runs::ConvergeTerminalSteps.call
       schedule_loop!(run)
     end

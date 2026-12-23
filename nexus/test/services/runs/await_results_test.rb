@@ -71,9 +71,7 @@ class Runs::AwaitResultsTest < ActiveJob::TestCase
     )
 
     payloads = [plain, blocked].map do |task|
-      task.content_bodies.find_by!(role: "output")
-        .content_body_entries.includes(:content_fragment)
-        .order(:position).map { |entry| entry.content_fragment.payload }
+      task.content_bodies.find_by!(role: "output").entry_payloads
     end
     assert_equal [{ "text" => "the answer" }], payloads.first
     assert_equal payloads.first, payloads.last,
@@ -190,8 +188,7 @@ class Runs::AwaitResultsTest < ActiveJob::TestCase
     )
 
     body = gate.reload.content_bodies.find_by!(role: "output")
-    payloads = body.content_body_entries.includes(:content_fragment)
-      .order(:position).map { |entry| entry.content_fragment.payload }
+    payloads = body.entry_payloads
     assert_equal [{ "text" => "22.5 degrees" }, { "structured" => { "temperature" => 22.5 } }],
       payloads
     assert_equal "22.5 degrees", body.effective_text,
@@ -208,8 +205,7 @@ class Runs::AwaitResultsTest < ActiveJob::TestCase
 
     assert_equal "", output
     body = call.content_bodies.find_by!(role: "output")
-    payloads = body.content_body_entries.includes(:content_fragment)
-      .order(:position).map { |entry| entry.content_fragment.payload }
+    payloads = body.entry_payloads
     assert_equal [{ "structured" => { "ok" => true } }], payloads, "no serialized text entry beside it"
     assert_equal "", body.readable_text, "the writer's word, stored"
     assert_equal "", body.effective_text

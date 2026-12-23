@@ -94,6 +94,13 @@ module CybrosAgent
         )
       end
 
+      def import_history(history:, idempotency_key:, conversation: {})
+        required_string(idempotency_key, "idempotency_key")
+        created(@dispatch.call_accepting("#{path}/import", method: :post,
+          body: { "conversation" => conversation, "history" => history },
+          headers: { "Idempotency-Key" => idempotency_key }, success: 201))
+      end
+
       def fetch(public_id)
         shape(Conversation, @dispatch.call(conversation_path(public_id)), "conversation")
       end

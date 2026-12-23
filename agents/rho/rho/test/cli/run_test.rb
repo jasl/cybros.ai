@@ -85,6 +85,19 @@ class CliRunTest < Minitest::Test
     assert_empty seen.grep(%r{\APOST /stop }), "a completed run stops nothing"
   end
 
+  def test_terminal_program_status_wraps_only_human_output
+    @out.define_singleton_method(:tty?) { true }
+    assert_equal 0, perform.exit_status
+    assert @out.string.start_with?("\e]7501;state=working:app=rho\e\\conversation:")
+    assert @out.string.end_with?("Hello, world\n\e]7501;state=done:app=rho\e\\")
+    [{ print: true }, { "output-format": "json" }, { "output-format": "stream-json" }].each do |options|
+      @out.truncate(0)
+      @out.rewind
+      assert_equal 0, perform(**options).exit_status
+      refute_includes @out.string, "\e]7501"
+    end
+  end
+
   def test_code_mode_flag_preserves_omission_and_both_boolean_choices
     [{}, { "code-mode": true }, { "code-mode": false }].each do |options|
       seen = []
@@ -238,6 +251,10 @@ class CliRunTest < Minitest::Test
     assert_equal 1, outcome.exit_status
     assert_equal %w[canceled canceled], [outcome.subtype, result_object.fetch("status")]
     assert_nil result_object.fetch("result")
+    reset_out
+    @out.define_singleton_method(:tty?) { true }
+    perform(routes: { "GET /followers/follow?public_id=c-9" => [[200, stream]] })
+    assert @out.string.end_with?("\e]7501;state=idle:app=rho\e\\")
   end
 
   # A TURN-SHAPED `failed` ON A LIVE RUN IS A HOLD: only a
@@ -268,9 +285,11 @@ class CliRunTest < Minitest::Test
   def test_the_models_ask_stops_the_run_and_exits_2
     stream = frame("snapshot", SNAPSHOT) +
              frame("attention_required", "reason" => "awaiting_human", "blocked_task_keys" => ["r2c1"])
+    @out.define_singleton_method(:tty?) { true }
     seen = []
     outcome = perform(seen: seen, routes: { "GET /followers/follow?public_id=c-9" => [[200, stream]] })
 
+    assert @out.string.end_with?("\e]7501;state=error:app=rho\e\\")
     assert_equal 2, outcome.exit_status
     assert_equal %w[needs_person awaiting_human], [outcome.subtype, outcome.reason]
     assert_equal "rho run: needs a person (awaiting_human — r2c1); the run stopped it\n", @err.string

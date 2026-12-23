@@ -58,6 +58,8 @@ module CybrosAgent
       attr_reader task: InboxTask
       attr_reader claim_token: String
       attr_reader deadline_at: String?
+      attr_reader remaining_ms: Integer?
+      def self.new: (task: InboxTask, claim_token: String, deadline_at: String?, ?remaining_ms: Integer?) -> instance
     end
 
     class ClaimStatus < Data

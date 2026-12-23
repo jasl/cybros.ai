@@ -65,7 +65,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     assert_equal "interactive", invocation.service_class
 
     request = invocation.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |e| e.content_fragment.payload }
+    entries = request.entry_payloads
     assert_equal 1, entries.length,
       "the user turn and the user prompt are ADJACENT SAME-ROLE — merged for the wire"
     assert entries.all? { |payload| payload.key?("role") && payload.key?("parts") }
@@ -84,11 +84,9 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     assert_equal "completed", reply_turn.status
     assert_includes variant.content_bodies.find_by!(role: "content").effective_text,
       "Mock: the reply"
-    assert_equal invocation.content_bodies.find_by!(role: "response")
-        .content_body_entries.pluck(:content_fragment_id),
-      variant.content_bodies.find_by!(role: "content")
-        .content_body_entries.pluck(:content_fragment_id),
-      "the answer entry-copies onto the SAME fragments"
+    assert_equal invocation.content_bodies.find_by!(role: "response").entry_payloads,
+      variant.content_bodies.find_by!(role: "content").entry_payloads,
+      "the answer clones the exact entry payloads"
     assert_includes variant.content_preview, "Mock: the reply"
 
     @conversation.reload
@@ -147,7 +145,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
       "the display body stays the joined text the read surfaces serve"
 
     trace = invocation.content_bodies.find_by!(role: "reasoning_trace")
-    envelope = trace.content_body_entries.sole.content_fragment.payload
+    envelope = trace.entry_payloads.sole
     assert_equal "nexus.reasoning_trace.v1", envelope["format"]
     assert_equal "dev", envelope["origin_provider_id"]
     assert_equal "responses_reasoning", envelope["origin_format_variant"],
@@ -162,9 +160,9 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     Conversations::Turns::Converge.call
     variant = @conversation.turns.sole.reload.active_variant
     cloned = variant.content_bodies.find_by!(role: "reasoning_trace")
-    assert_equal trace.content_body_entries.pluck(:content_fragment_id),
-      cloned.content_body_entries.pluck(:content_fragment_id),
-      "the sidecar entry-copies onto the SAME fragments — zero bytes"
+    assert_equal trace.entry_payloads,
+      cloned.entry_payloads,
+      "the sidecar clones the exact entry payloads"
   end
 
   # Cross-model reasoning, stage 2: same-model native replay through the
@@ -181,8 +179,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     invocation = @conversation.model_invocations.order(:id).last
-    entries = invocation.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = invocation.content_bodies.find_by!(role: "request").entry_payloads
     item = entries.find { |payload| payload["type"] == "reasoning_item" }
     assert_not_nil item, "the native item rides the sealed request — the audit truth IS the wire"
     assert_equal "gAAA-blob", item.dig("payload", "encrypted_content")
@@ -269,8 +266,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     invocation = @conversation.model_invocations.sole
-    entries = invocation.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = invocation.content_bodies.find_by!(role: "request").entry_payloads
     assert_equal %w[user developer user], entries.map { |payload| payload["role"] }
     assert_equal "some history", entries.first.dig("parts", 0, "text"), "history leads"
     assert_equal "you are terse", entries.second.dig("parts", 0, "text"), "the lead rides behind history"
@@ -293,8 +289,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
       context_options: { "reasoning_replay" => { "mode" => "none" } })
     drain!
     silenced = @conversation.model_invocations.order(:id).last
-    entries = silenced.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = silenced.content_bodies.find_by!(role: "request").entry_payloads
     assert_nil entries.find { |p| p["type"] == "reasoning_item" }, "none silences replay"
     apply_via(admitted_reply_attempt,
       sse_success("b", reasoning: "r2", reasoning_encrypted: "blob-2"))
@@ -305,7 +300,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
     all_mode = @conversation.model_invocations.order(:id).last
     items = all_mode.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .select { |p| p["type"] == "reasoning_item" }
     assert_equal %w[blob-1 blob-2],
       items.map { |i| i.dig("payload", "encrypted_content") },
@@ -388,8 +383,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     accept!(kind: "direct_reply", text: "three", provider: "dev", model: "mock-text")
     drain!
     downgraded = @conversation.model_invocations.order(:id).last
-    entries = downgraded.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = downgraded.content_bodies.find_by!(role: "request").entry_payloads
     assert_nil entries.find { |p| p["type"] == "reasoning_item" },
       "the default stays silenced for this conversation"
     apply_via(admitted_reply_attempt, sse_success("c"))
@@ -399,8 +393,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
       context_options: { "reasoning_replay" => { "mode" => "last_turn" } })
     drain!
     explicit = @conversation.model_invocations.order(:id).last
-    entries = explicit.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = explicit.content_bodies.find_by!(role: "request").entry_payloads
     assert entries.any? { |p| p["type"] == "reasoning_item" },
       "an explicit caller mode wins over the downgrade — re-enabling is one intent away"
   end
@@ -416,8 +409,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     invocation = @conversation.model_invocations.order(:id).last
-    entries = invocation.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = invocation.content_bodies.find_by!(role: "request").entry_payloads
     assert_nil entries.find { |p| p["type"] == "reasoning_item" },
       "an encrypted blob never crosses a model boundary"
     assistant = entries.find { |p| p["role"] == "assistant" }
@@ -438,7 +430,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     request = @conversation.model_invocations.sole.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |e| e.content_fragment.payload }
+    entries = request.entry_payloads
     texts = entries.flat_map { |p| Array(p["parts"]).map { |part| part["text"] } }.join("\n")
     assert_includes texts, "newest history", "selection walks newest-first"
     assert_includes texts, "what is up"
@@ -455,7 +447,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     request = @conversation.model_invocations.sole.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |e| e.content_fragment.payload }
+    entries = request.entry_payloads
     assert_equal 1, entries.length, "history spent past its share; the prompt stands alone"
     assert_equal "just this", entries.first.dig("parts", 0, "text")
   end
@@ -512,8 +504,7 @@ class Conversations::ReplyLaneTest < ActiveJob::TestCase
     drain!
 
     invocation = @conversation.model_invocations.sole
-    entries = invocation.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+    entries = invocation.content_bodies.find_by!(role: "request").entry_payloads
     assert_equal 1, entries.length, "exactly what the caller sent"
     assert_equal "raw question", entries.first.dig("parts", 0, "text")
   end

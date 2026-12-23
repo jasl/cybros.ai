@@ -53,7 +53,7 @@ module Users
       def identifier = "#{@caller.agent_identifier}#{User::NamedAgent::NAMED_AGENT_SEPARATOR}#{@name}"
 
       def declare
-        found = User.find_by(account_id: @caller.account_id, agent_identifier: identifier)
+        found = User.find_by(account_id: @caller.account_id, agent_identifier: identifier, erased_at: nil)
         return Outcome.new(outcome: :name_taken, user: found) if found && @create_only
 
         if found && (found.named_agent_scope.nil? || found.steward_id != @caller.steward_id)
@@ -65,6 +65,8 @@ module Users
           # Lock the definition after its declarer, as removal does; its prompt
           # documents are replaced under this same definition lock.
           row.lock!
+          return Outcome.new(outcome: :concurrent_write, user: row) if row.erased?
+
           restored = row.removed? ? row.restore : :active
           return Outcome.new(outcome: :shutdown_pending, user: row) if restored == :shutdown_pending
         end

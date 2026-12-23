@@ -1,0 +1,14 @@
+<%# locals: (tasks:, list_path:, return_to:) %>
+<% if tasks.any? %>
+  <section aria-label="<%= t("work_console.attention") %>">
+    <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="section-heading"><%= t("work_console.attention") %></h2>
+      <%= link_to t("management_console.view_attention"), list_path, class: "text-link text-sm" %>
+    </header>
+    <ul role="list" class="ruled-list">
+      <% tasks.each do |task| %>
+        <li><%= render "work/recent_item", task: task, return_to: return_to %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

@@ -128,7 +128,7 @@ module Conversations
 
         def unsettled?(invocations)
           invocations.nonterminal.exists? || ModelInvocationAttempt
-            .where(model_invocation_id: invocations.select(:id), settlement_state: "pending").exists?
+            .where(model_invocation_id: invocations.select(:id), status: "running").exists?
         end
     end
   end

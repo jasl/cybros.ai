@@ -21,7 +21,6 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
     receipt = receipt_for(attempt)
     assert_equal "failed", receipt.status, "a spent ordinal earns its receipt before the requeue"
     assert_equal "provider_overloaded", receipt.error_code, "the provider said it is overloaded, in its own word"
-    assert_equal "settled", attempt.settlement_state
   end
 
   # OVERLOAD IS THE PROVIDER'S LOAD, never the account's quota or a transport loss: 503, 529 and the
@@ -76,7 +75,7 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
     assert_predicate result, :requeued?
     deferred_until = attempt.model_invocation.reload.next_admission_at
     assert_operator deferred_until, :<=, before + 3610.seconds
-    assert_equal "settled", attempt.reload.settlement_state, "and the receipt landed"
+    assert_not_nil receipt_for(attempt.reload), "and the receipt landed"
   end
 
   # ---- THE PROVIDER ADMISSION FLOOR (owner 2026-09-15, item 11) ----------
@@ -96,13 +95,13 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
     first = admitted_attempt
     invocation = first.model_invocation
     first.update!(
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current
     )
     ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 2,
       admission_shape: "admitted_free", deadline_at: 10.minutes.from_now,
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current,
       consumer_public_id: first.consumer_public_id, payer_public_id: first.payer_public_id
     )
@@ -473,8 +472,6 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
     receipt = receipt_for(attempt)
     assert_equal "discarded", receipt.status, "a billed answer that lost the race was still billed"
     assert_nil receipt.error_code
-    assert_equal "settled", attempt.reload.settlement_state,
-      "the discarded receipt and settlement state land atomically"
   end
 
   test "a success in the kernel-to-converger window is discarded, not applied" do
@@ -534,11 +531,11 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
     assert_equal "provider_overloaded", receipt.error_code, "the wire's own answer rides beneath"
   end
 
-  # The receipt writer uses a savepoint inside this terminal transaction. The
-  # invalid deadline is not a receipt input, so insertion and summary update
-  # happen before settlement validation fails; the caller rescues that known
-  # failure, but only after the whole inner unit has rolled back.
-  test "a late receipt validation failure rolls back its savepoint only" do
+  # The receipt writer uses a savepoint inside this terminal transaction. If a
+  # post-insert step inside that savepoint raises a rescued range/validation
+  # error, the inner savepoint rolls back the UsageRecord insert without rolling
+  # back the outer terminal Attempt and Invocation updates.
+  test "a late receipt write failure rolls back its savepoint only" do
     attempt = admitted_attempt
     started = start(attempt)
     built = build(attempt)
@@ -548,29 +545,17 @@ class ModelInvocations::ApplyResultFailuresTest < ActiveJob::TestCase
       )
     end
     subject_id = attempt.model_invocation.inference_request_id
-    invalidated_after_terminal = false
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
-      sql = payload[:sql].to_s
-      if !invalidated_after_terminal &&
-          sql.start_with?('UPDATE "model_invocation_attempts"') &&
-          sql.include?('"status"')
-        invalidated_after_terminal = true
-        ModelInvocationAttempt.where(id: attempt.id).update_all(deadline_at: nil)
-      end
+
+    result = ModelUsageSummary.stub(
+      :increment_for_usage_record,
+      ->(*, **) { raise ActiveModel::RangeError, "rollup overflow" }
+    ) do
+      ModelInvocations::ApplyResult.call(attempt: started.attempt, outcome: outcome)
     end
 
-    begin
-      result = ModelInvocations::ApplyResult.call(attempt: started.attempt, outcome: outcome)
-    ensure
-      ActiveSupport::Notifications.unsubscribe(subscriber)
-    end
-
-    assert invalidated_after_terminal,
-      "the invalid field must land after the pre-receipt Attempt update"
     assert_predicate result, :applied?
     attempt.reload
     assert_equal "completed", attempt.status
-    assert_equal "pending", attempt.settlement_state, "the unwritten receipt stays owed and queryable"
     assert_equal "completed", attempt.model_invocation.reload.status
     assert_nil receipt_for(attempt)
     assert_not ModelUsageSummary.exists?(subject_kind: "inference_request", subject_id: subject_id)

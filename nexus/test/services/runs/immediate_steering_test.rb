@@ -29,8 +29,7 @@ class Runs::ImmediateSteeringTest < ActiveJob::TestCase
 
   def sealed_request(run, key)
     invocation = ModelInvocation.find(node(run, key).selected_model_invocation_id)
-    invocation.content_bodies.find_by!(role: "request").content_body_entries
-      .map { |entry| entry.content_fragment.payload }.to_json
+    invocation.content_bodies.find_by!(role: "request").entry_payloads.to_json
   end
 
   test "an ordinary local steer waits without locking its Run and lands when the tools finish" do

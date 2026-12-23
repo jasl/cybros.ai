@@ -167,15 +167,15 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
   end
 
   # AN UNMETERED LANE ADMITS WITH NO MONEY AT ALL — no unit configured, no
-  # budget open, no reservation row, no hold. That is the whole point of the
+  # cost limit set, no reservation row, no hold. That is the whole point of the
   # declaration: billing is auxiliary, and a lane whose cost this platform
   # does not compute must not be blocked by a cost plane that has nothing to
-  # say about it. The trade is that no budget can cap it either; what still
+  # say about it. The trade is that no cost limit can cap it either; what still
   # bounds it is the capacity brakes, the attempt budget, and the deadline.
-  test "an unmetered lane admits with no unit, no budget, and no reservation" do
+  test "an unmetered lane admits with no unit, no cost limit, and no reservation" do
     invocation = queued_invocation(model: DevModelLane::UNMETERED_TEXT_MODEL)
     assert_nil @account.reload.cost_unit
-    assert_equal 0, UsageBudget.count
+    assert_nil @human.reload.cost_limit
 
     assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
 
@@ -196,12 +196,13 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
     assert_equal "admitted_free", free.reload.attempts.sole.admission_shape
   end
 
-  # Admission reads the eventually settled budget head without reserving funds. It refuses new
-  # priced work when the budget is exhausted; bounded overspend from concurrent admission and
-  # settlement lag is accepted.
-  test "an exhausted budget is a terminal refusal for priced work" do
+  # Admission compares cumulative UsageRecord spend against User#cost_limit without reserving funds.
+  # It refuses new priced work when the cap is reached; bounded overspend from concurrent admission
+  # is accepted.
+  test "an exhausted payer cost limit is a terminal refusal for priced work" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    open_budget(credited: "1", debited: "1")
+    @human.update!(cost_limit: BigDecimal("1"))
+    record_spend("1")
     invocation = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
 
     result = ModelInvocations::AdmitQueuedWork.call
@@ -212,20 +213,22 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
     assert_equal "budget_exhausted", invocation.failure_reason_key
   end
 
-  test "a budget with headroom admits priced work" do
+  test "a payer cost limit with headroom admits priced work" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    open_budget(credited: "1", debited: "0.5")
+    @human.update!(cost_limit: BigDecimal("1"))
+    record_spend("0.5")
     invocation = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
 
     assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
     assert_equal "running", invocation.reload.status
   end
 
-  test "an exhausted Agent allowance refuses before an Attempt despite payer headroom" do
+  test "an exhausted Agent cost limit refuses before an Attempt despite payer headroom" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
     agent = create_agent_member(steward: @human)
-    open_budget(credited: "10", debited: "0")
-    open_budget(user: agent, credited: "1", debited: "1")
+    @human.update!(cost_limit: BigDecimal("10"))
+    agent.update!(cost_limit: BigDecimal("1"))
+    record_spend("1", payer: @human, consumer: agent)
     invocation = queued_invocation(creator: agent, model: DevModelLane::PRICED_TEXT_MODEL)
 
     assert_empty ModelInvocations::AdmitQueuedWork.call.admitted
@@ -233,20 +236,20 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
     assert_empty invocation.attempts
   end
 
-  test "an Agent without an allowance stays uncapped on that side" do
+  test "an Agent without a cost limit stays uncapped on that side" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
     agent = create_agent_member(steward: @human)
-    open_budget(credited: "10", debited: "0")
+    @human.update!(cost_limit: BigDecimal("10"))
     invocation = queued_invocation(creator: agent, model: DevModelLane::PRICED_TEXT_MODEL)
 
     assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
     assert_equal "running", invocation.reload.status
   end
 
-  test "an exhausted Agent allowance does not block Human work or unmetered Agent work" do
+  test "an exhausted Agent cost limit does not block Human work or unmetered Agent work" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
     agent = create_agent_member(steward: @human)
-    open_budget(user: agent, credited: "0", debited: "0")
+    agent.update!(cost_limit: BigDecimal("0"))
     human_work = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
     agent_work = queued_invocation(creator: agent, model: DevModelLane::UNMETERED_TEXT_MODEL)
 
@@ -254,53 +257,33 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
     assert_equal [human_work.id, agent_work.id].sort, admitted.sort
   end
 
-  test "no budget means no cap: priced lanes run uncapped until one caps them" do
+  test "no cost limit means no cap: priced lanes run uncapped until one caps them" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    assert_equal 0, UsageBudget.count
+    assert_nil @human.cost_limit
+    record_spend("100")
     invocation = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
 
     assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
     assert_equal "running", invocation.reload.status
   end
 
-  # A budget ROW that exists but covers no usable window must be as good as
-  # no budget — `.first` instead of the usable_at? filter turned an old
-  # exhausted window into a terminal refusal of funded work in the review's
-  # mutant, and terminal is forever.
-  test "an expired exhausted window does not veto a live funded one" do
+  test "raising or clearing a reached cost limit re-opens admission for new priced work" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    open_budget(credited: "1", debited: "1", starts_at: 2.days.ago, expires_at: 1.day.ago)
-    open_budget(credited: "1", debited: "0")
-    invocation = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
+    @human.update!(cost_limit: BigDecimal("1"))
+    record_spend("1")
 
-    instantiated = 0
-    subscriber = lambda do |*, payload|
-      instantiated += payload.fetch(:record_count) if payload.fetch(:class_name) == "UsageBudget"
-    end
-    admitted = ActiveSupport::Notifications.subscribed(
-      subscriber, "instantiation.active_record"
-    ) do
-      ModelInvocations::AdmitQueuedWork.call.admitted
-    end
+    refused = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
+    assert_empty ModelInvocations::AdmitQueuedWork.call.admitted
+    assert_equal "budget_exhausted", refused.reload.failure_reason_key
 
-    assert_equal 1, admitted.length
-    assert_operator instantiated, :<=, 1,
-      "the database filters historical windows before admission materializes a budget head"
-    assert_equal "running", invocation.reload.status
+    @human.update!(cost_limit: BigDecimal("2"))
+    funded = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
+    assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
+    assert_equal "running", funded.reload.status
   end
 
-  test "an exhausted window that already expired caps nothing" do
-    Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    open_budget(credited: "1", debited: "1", starts_at: 2.days.ago, expires_at: 1.day.ago)
-    invocation = queued_invocation(model: DevModelLane::PRICED_TEXT_MODEL)
-
-    assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length,
-      "no USABLE budget means no cap, whatever old windows say"
-    assert_equal "running", invocation.reload.status
-  end
-
-  test "an exhausted budget does not touch free work" do
-    open_budget(credited: "1", debited: "1")
+  test "an exhausted cost limit does not touch free work" do
+    @human.update!(cost_limit: BigDecimal("0"))
     invocation = queued_invocation
 
     assert_equal 1, ModelInvocations::AdmitQueuedWork.call.admitted.length
@@ -553,7 +536,7 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
     sql = ModelInvocations::AdmitQueuedWork.new.send(:due_queued_window).to_sql
 
     assert_includes sql, "LIMIT #{ModelInvocations::AdmitQueuedWork::FAIRNESS_WINDOW}"
-    assert_includes sql, %(ORDER BY "model_invocations"."created_at" ASC),
+    assert_includes sql, %(ORDER BY "model_invocations"."priority" DESC, "model_invocations"."created_at" ASC),
       "the window rides index_model_invocations_on_queued_scan so the LIMIT stops the walk"
   end
 
@@ -592,12 +575,25 @@ class ModelInvocations::AdmitQueuedWorkTest < ActiveJob::TestCase
       DevModelLane.create_invocation!(inference_request: inference_request, selection: selection)
     end
 
-    def open_budget(credited:, debited:, starts_at: 1.minute.ago, expires_at: nil, user: @human)
-      UsageBudget.create!(
-        account: @account, user: user, user_public_id: user.public_id,
-        user_kind: user.kind, starts_at: starts_at, expires_at: expires_at,
-        credited_amount: BigDecimal(credited), debited_amount: BigDecimal(debited),
-        last_entry_sequence: 0
+    def record_spend(amount, payer: @human, consumer: payer)
+      UsageRecord.create!(
+        account: @account,
+        idempotency_key: "admit-spend:#{SecureRandom.hex(6)}",
+        model_invocation_public_id: SecureRandom.uuid_v7,
+        attempt_ordinal: 1,
+        consumer_user_public_id: consumer.public_id,
+        payer_user_public_id: payer.public_id,
+        provider_id: "dev",
+        catalog_model_ref: DevModelLane::PRICED_TEXT_MODEL,
+        wire_model_id: "mock-priced",
+        workload: "text_generation",
+        purpose: "inference_request",
+        service_class: "interactive",
+        admission_shape: "priced",
+        status: "succeeded",
+        recorded_at: Time.current,
+        cost_unit: "USD",
+        cost_amount: BigDecimal(amount)
       )
     end
 

@@ -20,6 +20,9 @@ class SchedulesConsoleTest < ActionDispatch::IntegrationTest
     list = workspace_schedules_path(@workspace, status: "paused")
     get list
     assert_response :success
+    assert_select "main p", text: /\ARead at / do
+      assert_select "time[datetime][data-controller='local-time']", 1
+    end
     assert_select "article[data-schedule-id='#{paused.public_id}']", 1
     [@job, hidden].each { |job| assert_select "article[data-schedule-id='#{job.public_id}']", 0 }
     detail = conversation_schedule_path(@conversation, paused, return_to: list)
@@ -106,15 +109,21 @@ class SchedulesConsoleTest < ActionDispatch::IntegrationTest
     child = @job.reload.last_execution_conversation
     get conversation_schedule_path(@conversation, @job)
     assert_select "article[data-execution-id='#{child.public_id}']", 1
+    history_path = conversation_schedule_executions_path(@conversation, @job)
+    get history_path
+    assert_response :success
+    assert_select "table[aria-label='Execution history'] tr[data-execution-id='#{child.public_id}']", 1 do
+      assert_select "a[href=?]", conversation_input_path(child, child.scheduled_input_public_id, return_to: history_path), text: "View waiting input"
+    end
     child.conversation_access_entries.create!(user: users(:curator), level: "none")
     sign_out
     sign_in_as users(:curator)
     get conversation_schedule_path(@conversation, @job)
     assert_response :success
     assert_select "article[data-execution-id]", 0
-    get conversation_schedule_executions_path(@conversation, @job)
+    get history_path
     assert_response :success
-    assert_select "article[data-execution-id]", 0
+    assert_select "tr[data-execution-id]", 0
   end
 
   test "an unauthenticated request cannot read schedules" do

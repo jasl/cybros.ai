@@ -36,8 +36,6 @@ gem "rho-ingress-telegram", path: "../rho-ingress-telegram"
 # client gem is the extension with the `delegate_agent` tool. Both ship.
 gem "rho-acp", path: "../rho-acp"
 gem "rho-acp-client", path: "../rho-acp-client"
-# Native coding delegation stays inactive until the operator selects rho/t3.
-gem "rho-t3", path: "../rho-t3"
 
 # THE DEVELOPMENT GROUP: what a checkout runs its
 # suite with and an installed prefix never loads. The installer's

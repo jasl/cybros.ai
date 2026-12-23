@@ -1,0 +1,17 @@
+module Rho
+  class Inbox
+    class Error < Rho::Error
+    end
+
+    NAMESPACE: String
+    INDEFINITE: String
+
+    def initialize: (store: ^() -> untyped, ?clock: ^() -> Time) -> void
+    def partition: (
+      client: untyped, workspace_public_id: String, ?active_runs: Hash[String, untyped], ?desk_public_id: String?
+    ) -> Hash[String, untyped]
+    def snooze: (workspace_public_id: String, conversation_public_id: String, until_at: String?) -> Hash[String, untyped]
+    def mark_read: (workspace_public_id: String, conversation_public_id: String, ?activity_at: String?) -> Hash[String, untyped]
+    def complete: (client: untyped, workspace_public_id: String, conversation_public_id: String) -> Hash[String, untyped]
+  end
+end

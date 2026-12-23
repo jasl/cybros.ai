@@ -68,10 +68,6 @@ module CybrosAgent
       def fetch
         shape(Profile, @dispatch.call("/api/v1/profile"))
       end
-
-      def budgets
-        BudgetReads.new(dispatch: @dispatch, path: "/api/v1/profile/budgets")
-      end
     end
 
     class CostUnitContext
@@ -120,10 +116,9 @@ end
 require_relative "platform/model_providers"
 require_relative "platform/persona_context"
 require_relative "platform/sessions"
+require_relative "platform/administration"
 require_relative "platform/agents"
 require_relative "platform/managed_runners"
-require_relative "platform/administration"
-require_relative "platform/budgets"
 require_relative "platform/deployment"
 
 require_relative "platform/mcp_connections"

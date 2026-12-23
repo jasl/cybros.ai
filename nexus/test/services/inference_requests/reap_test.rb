@@ -13,7 +13,6 @@ class InferenceRequests::ReapTest < ActiveSupport::TestCase
   setup do
     @account = accounts(:cybros)
     @inference_request_ids = []
-    @fragment_ids = []
     @upload_ids = []
     @blob_ids = []
   end
@@ -21,10 +20,9 @@ class InferenceRequests::ReapTest < ActiveSupport::TestCase
   teardown do
     body_ids = ContentBody.where(inference_request_id: @inference_request_ids).pluck(:id)
     ContentBody.where(id: body_ids).delete_all
-    InferenceRequestCreateReceipt.where(inference_request_id: @inference_request_ids).delete_all
+    IdempotencyReceipt.where(host_type: "InferenceRequest", host_id: @inference_request_ids).delete_all
     ModelInvocation.where(inference_request_id: @inference_request_ids).delete_all
     InferenceRequest.where(id: @inference_request_ids).delete_all
-    ContentFragment.where(id: @fragment_ids).delete_all
     ActiveStorage::Attachment.where(
       record_type: "ContentUpload", record_id: @upload_ids
     ).delete_all
@@ -104,9 +102,6 @@ class InferenceRequests::ReapTest < ActiveSupport::TestCase
       owner: retained, role: "input", entries: [{ "text" => "still bound" }],
       uploads: [shared], seal: true
     )
-    @fragment_ids.concat(
-      retained.content_bodies.sole.content_body_entries.pluck(:content_fragment_id)
-    )
     assert_equal 2, ContentBodyUpload.where(content_upload: shared).count
 
     held = hold_row_lock(InferenceRequest, candidate.id)
@@ -158,9 +153,6 @@ class InferenceRequests::ReapTest < ActiveSupport::TestCase
       ContentBodies::Replace.call(
         owner: inference_request, role: "input", entries: [{ "text" => SecureRandom.hex(6) }],
         uploads: Array(upload).compact, seal: true
-      )
-      @fragment_ids.concat(
-        inference_request.content_bodies.sole.content_body_entries.pluck(:content_fragment_id)
       )
       InferenceRequest.where(id: inference_request.id).update_all(tombstoned_at: tombstoned_at)
       inference_request

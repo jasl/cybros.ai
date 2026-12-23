@@ -284,8 +284,7 @@ module ModelInvocations
       end
 
       # Best-effort: an unrescued RecordInvalid would roll back the terminal
-      # flip and discard a billed answer. An unwritten receipt leaves the
-      # attempt settlement-pending for `CloseAbandonedSettlements`; server errors stay loud.
+      # flip and discard a billed answer; server errors stay loud and report.
       def record_receipt(status:, error_code: nil, invocation_locked: false)
         UsageRecords::Record.call(
           attempt: @attempt, outcome: @outcome, status: status, error_code: error_code,

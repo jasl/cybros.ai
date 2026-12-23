@@ -160,7 +160,7 @@ class Runs::DelegationReapTest < ActiveJob::TestCase
   test "workspace collection shares child retention and releases it after owned completion" do
     parent, call, child = spawn_scoped
     _turn, original = complete_child(child)
-    receipt = ConversationCommandReceipt.create!(host: child, account: @account, workspace: @workspace,
+    receipt = IdempotencyReceipt.create!(host: child, account: @account, workspace: @workspace,
       acting_user: @agent, operation: "input_create", idempotency_key: "independent-member-receipt",
       request_digest: "a" * 64, response_status: 202, response_body: {})
     @workspace.update_columns(state: "deleted", deleted_at: 31.days.ago)
@@ -172,11 +172,11 @@ class Runs::DelegationReapTest < ActiveJob::TestCase
     assert_equal 1, Workspaces::Collect.call(budget: 1)[:processed]
     assert_empty @workspace.memory_collections
     pass = nil
-    assert_difference -> { ConversationCommandReceipt.where(workspace: @workspace).count }, -1 do
+    assert_difference -> { IdempotencyReceipt.where(workspace: @workspace).count }, -1 do
       pass = Workspaces::Collect.call(budget: 1)
     end
     assert_equal 1, pass[:processed]
-    assert_not ConversationCommandReceipt.exists?(receipt.id)
+    assert_not IdempotencyReceipt.exists?(receipt.id)
     assert Conversation.exists?(child.id)
     assert Run.exists?(original.id)
     assert Run.exists?(parent.id)
@@ -221,7 +221,7 @@ class Runs::DelegationReapTest < ActiveJob::TestCase
   test "workspace collection stops a publisher before reaping while its input is still pending" do
     parent, call, child = spawn_scoped
     input_id = call.spawn_delegation.delegated_input_public_id
-    receipt = ConversationCommandReceipt.create!(host: child, account: @account, workspace: @workspace,
+    receipt = IdempotencyReceipt.create!(host: child, account: @account, workspace: @workspace,
       acting_user: @agent, operation: "input_create", idempotency_key: "independent-member-receipt",
       request_digest: "a" * 64, response_status: 202, response_body: {})
     @workspace.update_columns(state: "deleted", deleted_at: 31.days.ago)
@@ -232,11 +232,11 @@ class Runs::DelegationReapTest < ActiveJob::TestCase
     assert_equal 1, Workspaces::Collect.call(budget: 1)[:processed]
     assert_empty @workspace.memory_collections
     pass = nil
-    assert_difference -> { ConversationCommandReceipt.where(workspace: @workspace).count }, -1 do
+    assert_difference -> { IdempotencyReceipt.where(workspace: @workspace).count }, -1 do
       pass = Workspaces::Collect.call(budget: 1)
     end
     assert_equal 1, pass[:processed], "only the independent replay receipt was collected"
-    assert_not ConversationCommandReceipt.exists?(receipt.id)
+    assert_not IdempotencyReceipt.exists?(receipt.id)
     assert Run.exists?(parent.id)
     assert_equal "canceled", call.spawn_delegation.reload.status
     assert child.reload.spawn_node_id

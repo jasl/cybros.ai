@@ -29,12 +29,51 @@ module CybrosAgent
       def initialize: (dispatch: Api::_Dispatch, path: String) -> void
       def fetch: () -> AgentDetail
       def configuration: () -> AgentConfigurationSnapshot
-      def budgets: () -> Budgets
+      def set_cost_limit: (amount: String?, ?period: String) -> UserQuota
       def revoke_connection: () -> Agent
       def remove: () -> Agent
       def restore: () -> Agent
       def api_keys: () -> APIKeys
       def executor_api_keys: () -> APIKeys
+    end
+
+    class UserUsageBreakdown < Data
+      attr_reader current_month: UsageCounters
+      attr_reader last_7_days: UsageCounters
+      attr_reader total: UsageCounters
+      attr_reader quota_spent_amount: String
+      def self.new: (current_month: UsageCounters, last_7_days: UsageCounters, total: UsageCounters, quota_spent_amount: String) -> instance
+      def self.[]: (current_month: UsageCounters, last_7_days: UsageCounters, total: UsageCounters, quota_spent_amount: String) -> instance
+      def self.members: () -> [:current_month, :last_7_days, :total, :quota_spent_amount]
+      def members: () -> [:current_month, :last_7_days, :total, :quota_spent_amount]
+    end
+
+    class UserQuota < Data
+      attr_reader public_id: String
+      attr_reader kind: String
+      attr_reader handle: String?
+      attr_reader display_name: String?
+      attr_reader email: String?
+      attr_reader role: String
+      attr_reader status: String
+      attr_reader cost_limit: String?
+      attr_reader cost_limit_period: String
+      attr_reader cost_limit_reached: bool
+      attr_reader usage: UserUsageBreakdown
+      attr_reader created_at: String
+      def self.new: (public_id: String, kind: String, handle: String?, display_name: String?, email: String?, role: String, status: String, cost_limit: String?, cost_limit_period: String, cost_limit_reached: bool, usage: UserUsageBreakdown, created_at: String) -> instance
+      def self.[]: (public_id: String, kind: String, handle: String?, display_name: String?, email: String?, role: String, status: String, cost_limit: String?, cost_limit_period: String, cost_limit_reached: bool, usage: UserUsageBreakdown, created_at: String) -> instance
+      def self.members: () -> [:public_id, :kind, :handle, :display_name, :email, :role, :status, :cost_limit, :cost_limit_period, :cost_limit_reached, :usage, :created_at]
+      def members: () -> [:public_id, :kind, :handle, :display_name, :email, :role, :status, :cost_limit, :cost_limit_period, :cost_limit_reached, :usage, :created_at]
+    end
+
+    class Users
+      include AdministrationProjections
+      PATH: String
+      def initialize: (dispatch: Api::_Dispatch) -> void
+      def list: (?after: String?, ?limit: Integer?) -> Api::Page[UserQuota]
+      def fetch: (String public_id) -> UserQuota
+      def set_cost_limit: (String public_id, amount: String?, ?period: String) -> UserQuota
     end
 
     class APIKeys
@@ -72,8 +111,8 @@ module CybrosAgent
 
   class PlatformClient < Api::BaseClient
     include Api::WorkspaceProjections
+    def users: () -> Platform::Users
     def agents: () -> Platform::Agents
-    def budgets: (String user_public_id) -> Platform::Budgets
     def model_usage: () -> Platform::ModelUsage
     def deployment: () -> Platform::Deployment
   end

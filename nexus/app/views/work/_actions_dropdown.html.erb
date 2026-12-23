@@ -1,0 +1,9 @@
+<%# locals: (label:) %>
+<details class="relative min-w-0" data-controller="dropdown"
+  data-action="toggle->dropdown#position resize@window->dropdown#position submit->dropdown#close click@document->dropdown#close keydown.esc@document->dropdown#close">
+  <summary class="action-quiet toolbar-disclosure">
+    <%= label %>
+    <span aria-hidden="true" class="iconify heroicons--chevron-down-16-solid size-4 shrink-0"></span>
+  </summary>
+  <div class="dropdown-panel end-0 w-max min-w-full max-w-64"><%= yield %></div>
+</details>

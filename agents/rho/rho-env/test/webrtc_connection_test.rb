@@ -157,6 +157,54 @@ class WebrtcConnectionTest < Minitest::Test
     assert_raises(CybrosAgent::Api::InvalidRequest) { poll }
   end
 
+  def test_empty_local_ice_servers_inherit_nexus_realtime_ice_servers_and_switch_to_relay
+    nexus_turn = [{ "urls" => ["turns:turn.nexus.example:443?transport=tcp"], "username" => "u", "credential" => "p" }]
+    @task.define_singleton_method(:realtime) do |**|
+      raise @error if @error
+
+      CybrosAgent::Api::TaskRealtime.new(status: @state, reason: nil, connection_id: @id,
+        offer_sdp: "offer", answer_sdp: @answer, max_age_ms: 1000, ice_servers: nexus_turn)
+    end
+    inherited = Rho::Env::WebrtcConnection.new(executable: File.join(@directory, "peer"),
+      context: @context, servers: [], clock: -> { @now })
+
+    worker = Thread.new { Rho::Env::ExecutionContext.with(@context) { inherited.poll } }
+    Timeout.timeout(3) do
+      while worker.alive?
+        @gate.flush if @gate.wait == 0.0
+        worker.join(0.001)
+      end
+    end
+    assert_equal "connected", worker.value.state
+
+    File.write(@state_path, "disconnected")
+    worker = Thread.new { Rho::Env::ExecutionContext.with(@context) { inherited.poll } }
+    Timeout.timeout(3) do
+      while worker.alive?
+        @gate.flush if @gate.wait == 0.0
+        worker.join(0.001)
+      end
+    end
+    assert_equal "retrying", worker.value.state
+
+    @now += 1
+    File.write(@state_path, "connected")
+    worker = Thread.new { Rho::Env::ExecutionContext.with(@context) { inherited.poll } }
+    Timeout.timeout(3) do
+      while worker.alive?
+        @gate.flush if @gate.wait == 0.0
+        worker.join(0.001)
+      end
+    end
+    assert_equal "connected", worker.value.state
+
+    offers = File.readlines(File.join(@directory, "commands")).map { |line| JSON.parse(line) }.select { |c| c["op"] == "offer" }
+    assert_equal [nexus_turn, nexus_turn], offers.map { |c| c.fetch("servers") }
+    assert_equal [false, true], offers.map { |c| c.fetch("relay") }
+  ensure
+    inherited&.close
+  end
+
   private
 
     def poll

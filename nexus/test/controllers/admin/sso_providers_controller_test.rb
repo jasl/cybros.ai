@@ -34,6 +34,30 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", sso_start_path(provider)
   end
 
+  test "a draft edit exposes field errors inside the OAuth disclosure and keeps its secret write-only" do
+    provider = @account.sso_providers.create!(name: "Company", protocol: "oidc", issuer: "https://gitlab.example.test",
+      client_id: "application", client_secret: "original-secret")
+    get edit_admin_sso_provider_path(provider)
+    assert_select "details", text: /OAuth/
+    assert_select "details[open] #sso_provider_authorization_endpoint", count: 0
+
+    patch admin_sso_provider_path(provider), params: { sso_provider: {
+      lock_version: provider.lock_version, authorization_endpoint: "not a URL",
+      token_auth_method: "unsupported", client_secret: "submitted-secret",
+    } }
+
+    assert_response :unprocessable_entity
+    assert_select "details[open]" do
+      assert_select "input#sso_provider_authorization_endpoint[aria-invalid=true][aria-describedby=sso_provider_authorization_endpoint_errors]"
+      assert_select "#sso_provider_authorization_endpoint_errors p", text: /invalid/
+    end
+    assert_select "select#sso_provider_token_auth_method[aria-invalid=true][aria-describedby=sso_provider_token_auth_method_errors]"
+    assert_select "#sso_provider_token_auth_method_errors p"
+    assert_select "input[name='sso_provider[client_secret]'][value]", count: 0
+    refute_includes response.body, "original-secret"
+    refute_includes response.body, "submitted-secret"
+  end
+
   test "a candidate credential becomes live only after that exact configuration passes its test" do
     provider = enabled_provider
     version = provider.lock_version
@@ -47,6 +71,18 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     assert provider.accept_test(expected_version: provider.lock_version)
     assert_equal "replacement-secret", provider.reload.client_secret
     assert_nil provider.pending_configuration
+  end
+
+  test "a stale edit shows the sign-in provider reload message" do
+    provider = enabled_provider
+    version = provider.lock_version
+    provider.update!(name: "Updated provider")
+
+    patch admin_sso_provider_path(provider), params: { sso_provider: { name: "Stale name", lock_version: version } }
+
+    assert_response :unprocessable_entity
+    assert_select "form [role=alert] li", text: "The provider changed. Reload and try again."
+    assert_equal "Updated provider", provider.reload.name
   end
 
   test "requiring SSO is blocked until every active human is covered and no source can then be deleted" do
@@ -79,6 +115,10 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     delete admin_sso_provider_activation_path(provider), params: { lock_version: provider.lock_version }
     assert provider.reload.enabled?
     get admin_sso_provider_path(provider)
+    assert_select "section[aria-labelledby='sso-provider-readiness-heading']" do
+      assert_select "p", text: I18n.t("sso.disable_affected")
+      assert_select "form[action=?] button[disabled]", admin_sso_provider_activation_path(provider), text: "Disable"
+    end
     assert_select "li", text: /Member.*member@example/
     identity.update_column(:password_digest, users(:owner).identity.password_digest)
     delete admin_sso_provider_activation_path(provider), params: { lock_version: provider.lock_version }
@@ -106,6 +146,7 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     assert provider.set_enabled(false, expected_version: provider.lock_version)
     get edit_admin_sso_provider_path(provider)
     assert_select "input[name='sso_provider[issuer]']", count: 0
+    assert_select "input#sso_provider_client_id[readonly][aria-describedby=sso-fixed-authority][value=application]"
     patch admin_sso_provider_path(provider), params: { sso_provider: { lock_version: provider.lock_version,
       issuer: "https://replacement.example.test" } }
     assert_response :unprocessable_entity
@@ -122,7 +163,11 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     get admin_sso_provider_deletion_path(provider)
     assert_response :success
     assert_select "li", text: /Member.*member@example/
-    assert_select "form[action=?]", admin_sso_provider_path(provider)
+    assert_select "#sso-deletion-effect", text: I18n.t("sso.delete_effect", active: 0, suspended: 1, removed: 0)
+    assert_select "form[action=?][aria-describedby=sso-deletion-effect][data-turbo-confirm-tone=error]", admin_sso_provider_path(provider) do
+      assert_select "label[for=confirmation]", text: I18n.t("sso.confirm_name", name: provider.name)
+      assert_select "input#confirmation[required]:not([disabled])"
+    end
     delete admin_sso_provider_path(provider), params: { confirmation: provider.name, lock_version: provider.lock_version }
     assert_redirected_to admin_sso_providers_path
     assert member.reload.suspended?
@@ -134,7 +179,12 @@ class Admin::SsoProvidersControllerTest < ActionDispatch::IntegrationTest
     users(:member).identity.update_column(:password_digest, nil)
     get admin_sso_providers_path
     assert_response :success
-    assert_select "p", text: "Allowing passwords will restore password sign-in for 2 active members."
+    assert_select "section[aria-labelledby='sso-policy-heading']" do
+      assert_select "dt", text: "Active members"
+      assert_select "dt", text: "Owners and administrators"
+      assert_select "p", text: "Allowing passwords will restore password sign-in for 2 active members."
+      assert_select "form[action=?][aria-describedby='sso-existing-sessions']", admin_sso_policy_path
+    end
   end
 
   test "a member cannot administer providers" do

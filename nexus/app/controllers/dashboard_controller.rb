@@ -9,8 +9,7 @@ class DashboardController < Work::BaseController
     @usage = ModelUsageRollups::ConversationSummary.call(account: current_account,
       conversations: conversations, from: @from, to: @as_of)
     @recent_work = WorkReports::RecentWork.call(user: acting_user)
-    @attention_tasks = Run::AvailableActions.attention_tasks(runs: Run.writable_by(acting_user))
-      .includes(run: [:workspace, { turn: :conversation }]).order(updated_at: :desc, id: :desc).limit(5).to_a
+    @attention_tasks = Run::AvailableActions.recent_attention_tasks(user: acting_user)
   end
 
   private

@@ -155,6 +155,16 @@ module Rho
         !contexts.empty?
       end
 
+      def wake_operation(run_public_id:, task_key:)
+        contexts = @mutex.synchronize do
+          @running.values.map(&:context).select do |context|
+            context.run_public_id == run_public_id && context.task_key == task_key
+          end
+        end
+        contexts.each { |context| context.orchestration&.wake }
+        !contexts.empty?
+      end
+
       def in_flight = @mutex.synchronize { @running.length }
 
       private

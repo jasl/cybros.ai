@@ -40,18 +40,17 @@ module Runs
         consumers = ::Tasks::ModelTask.where(run_id: rounds.map(&:run_id).uniq)
           .where.not(selected_model_invocation_id: nil)
           .where("input_from_node_keys[1] IN (?)", rounds.map(&:node_key)).index_by(&:id)
-        ContentBody.where(task_id: consumers.keys, role: ROLE)
-          .includes(content_body_entries: :content_fragment).each_with_object({}) do |body, result|
-            consumer = consumers.fetch(body.task_id)
-            source = sources[[consumer.run_id, consumer.input_from_node_keys.first]]
-            result[source.id] = items(body) if source
-          end
+        ContentBody.where(task_id: consumers.keys, role: ROLE).each_with_object({}) do |body, result|
+          consumer = consumers.fetch(body.task_id)
+          source = sources[[consumer.run_id, consumer.input_from_node_keys.first]]
+          result[source.id] = items(body) if source
+        end
       end
 
       def items(body)
         return {} unless body
 
-        Nexus::InputEntries.from(entries: body.content_body_entries.map { |entry| entry.content_fragment.payload },
+        Nexus::InputEntries.from(entries: body.entry_payloads,
           workload: "text_generation").index_by { |item| item.payload.fetch("call_id") }
       end
     end

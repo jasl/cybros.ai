@@ -22,7 +22,7 @@ module Runs
     ORIGIN = Input::TASK_RESULT_ORIGIN
     CHILD_ORIGIN = Input::CHILD_ORIGIN
     DELIVERABLE_STATUSES = %w[running paused needs_attention completed].freeze
-    Sent = ConversationCommandReceipt::Idempotent::Success
+    Sent = IdempotencyReceipt::Idempotent::Success
 
     class << self
       def call(run) = new(run).call
@@ -194,11 +194,11 @@ module Runs
       # envelope, as every receipt here is spelled); the block runs after
       # the accept, inside the receipt's own transaction.
       def receipt(key:, envelope:, command:)
-        ConversationCommandReceipt::Idempotent.call(
+        IdempotencyReceipt::Idempotent.call(
           account: conversation.account, workspace: conversation.workspace,
           acting_user: creating_user, operation: :input_create,
           idempotency_key: key, host: conversation,
-          request_digest: ConversationCommandReceipt.digest_for(operation: :input_create, envelope: envelope)
+          request_digest: IdempotencyReceipt.digest_for(operation: :input_create, envelope: envelope)
         ) do
           accepted = Conversations::Inputs::Create.call(command)
           next accepted unless accepted.accepted?

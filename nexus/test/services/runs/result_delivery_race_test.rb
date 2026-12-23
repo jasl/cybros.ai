@@ -26,7 +26,7 @@ class Runs::ResultDeliveryRaceTest < ActiveSupport::TestCase
 
   teardown do
     if @seam
-      ConversationCommandReceipt.where(host: @conversation).delete_all
+      IdempotencyReceipt.where(host: @conversation).delete_all
       EventItem.where(host: @conversation).delete_all
       Event.where(host: @conversation).delete_all
       EventCursor.where(host: @conversation).delete_all
@@ -65,7 +65,7 @@ class Runs::ResultDeliveryRaceTest < ActiveSupport::TestCase
 
     inputs = @conversation.inputs.where(origin: Runs::ResultDelivery::ORIGIN)
     assert_equal 2, inputs.count, "one row per tip, never two"
-    keys = ConversationCommandReceipt.where(host: @conversation).pluck(:idempotency_key)
+    keys = IdempotencyReceipt.where(host: @conversation).pluck(:idempotency_key)
     assert_equal ["mail:#{@run.public_id}:bg1", "mail:#{@run.public_id}:bg2"], keys.sort
     assert [@first, @second].all? { |tip| tip.reload.result_delivered_at }, "both tips are stamped"
   end

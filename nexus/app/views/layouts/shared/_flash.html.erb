@@ -1,16 +1,15 @@
-<% if flash[:notice].present? || flash[:alert].present? %>
-  <div class="w-full space-y-2">
-    <% if flash[:notice].present? %>
-      <div role="alert" class="alert alert-success alert-soft">
-        <span class="iconify lucide--circle-check size-5" aria-hidden="true"></span>
-        <span><%= flash[:notice] %></span>
-      </div>
+<%# locals: (notice: flash[:notice], alert: flash[:alert]) %>
+<% if notice.present? || alert.present? %>
+  <div class="mb-5 space-y-2">
+    <% if notice.present? %>
+      <%= render layout: "shared/alert", locals: { tone: :success, icon: "heroicons--check-circle-20-solid text-green-400" } do %>
+        <span><%= notice %></span>
+      <% end %>
     <% end %>
-    <% if flash[:alert].present? %>
-      <div role="alert" class="alert alert-error alert-soft">
-        <span class="iconify lucide--circle-alert size-5" aria-hidden="true"></span>
-        <span><%= flash[:alert] %></span>
-      </div>
+    <% if alert.present? %>
+      <%= render layout: "shared/alert", locals: { tone: :error, icon: "heroicons--x-circle-20-solid text-red-400" } do %>
+        <span><%= alert %></span>
+      <% end %>
     <% end %>
   </div>
 <% end %>

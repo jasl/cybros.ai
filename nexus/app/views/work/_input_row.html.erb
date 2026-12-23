@@ -1,0 +1,15 @@
+<%# locals: (input:, title:, path:, status:, heading: :h2) %>
+<% details_id = "input-details-#{input.public_id}" %>
+<article class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 py-6 sm:gap-x-6" data-input-id="<%= input.public_id %>">
+  <%= content_tag heading, class: "min-w-0 text-base/6 font-semibold wrap-anywhere" do %>
+    <%= link_to title, path, class: "text-link", aria: { describedby: details_id } %>
+  <% end %>
+  <div class="justify-self-end"><%= status %></div>
+  <div id="<%= details_id %>" class="col-span-full min-w-0 space-y-1.5">
+    <p class="description-text"><%= local_time_tag(input.created_at, format: :short) %></p>
+    <% if (preview = input.text).present? %>
+      <p class="body-copy max-w-prose whitespace-pre-wrap wrap-anywhere"><%= truncate(preview, length: 300) %></p>
+    <% end %>
+    <%= yield if block_given? %>
+  </div>
+</article>

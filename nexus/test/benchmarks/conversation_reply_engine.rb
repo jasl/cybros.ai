@@ -1,14 +1,6 @@
 require "test_helper"
 
-# PARALLEL_WORKERS=1 bin/rails test test/benchmarks/conversation_reply_engine.rb
-# Compares the two existing engines with identical input, configuration and fake HTTP.
-# Timings cover domain work through an idle, completed conversation, excluding fixture
-# setup, checks, queue delivery latency and execution of broadcast/other wake jobs.
-# HISTORY_TURNS=20 repeats the comparison after twenty completed replies.
-# GLOBAL_CONVERGENCE=1 compares the periodic sweeps with targeted completion.
-# Rollback transactions defer enqueue callbacks: queue work/counts are not measured.
-# SQL instrumentation overhead is included equally in both lanes.
-# Every sample rolls back; the override exists only in this explicit benchmark.
+# Apples-to-apples benchmark comparing direct and Run-backed chat replies.
 class ConversationReplyEngineBenchmark < ActiveJob::TestCase
   include InvocationHarness
 
@@ -21,10 +13,10 @@ class ConversationReplyEngineBenchmark < ActiveJob::TestCase
   end
 
   TABLES = %w[
-    runs tasks run_edges run_append_receipts
+    runs tasks run_edges idempotency_receipts
     inputs turns variants
     events event_items event_cursors
-    content_bodies content_body_entries content_fragments
+    content_bodies
     model_invocations model_invocation_attempts usage_records model_usage_summaries
   ].freeze
   WARMUPS = 2
@@ -35,8 +27,6 @@ class ConversationReplyEngineBenchmark < ActiveJob::TestCase
   setup do
     @account, @human, @agent = accounts(:cybros), users(:member), users(:agent)
     DevModelLane.ensure_enabled!(@account)
-    # Both lanes carry the same explicit mode because today's loop requires one,
-    # even without tools. This does not measure a future nil-mode implementation.
     @agent.update!(approval_mode: "bypass", tool_definitions: nil, lifecycle_hooks: nil)
   end
 
@@ -124,8 +114,6 @@ class ConversationReplyEngineBenchmark < ActiveJob::TestCase
         request = adapter.requests.sole.fetch(:body)
       end
       assert_equal conversation.public_id, JSON.parse(request).fetch("prompt_cache_key")
-      # The histories belong to different conversations. Compare all remaining
-      # serialized bytes, including their order, after replacing only this identity.
       request = request.sub("\"prompt_cache_key\":#{conversation.public_id.to_json}",
         '"prompt_cache_key":"conversation"')
       assert_equal "completed", invocation.reload.status

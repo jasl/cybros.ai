@@ -1,17 +1,26 @@
-<%# locals: (title:, error: nil, description: nil, back_path: memory_collections_path, back_label: t("memory_collections.title"), actions: nil, collection: nil, current: nil) %>
+<%# locals: (title:, error: nil, description: nil, back_path: nil, back_label: t("memory_collections.title"), actions: nil, collection: nil, current: nil, error_content: nil, form_page: false) %>
 <% content_for :title, title %>
-<div class="space-y-8">
-  <%= render "shared/back_navigation", path: back_path, label: back_label %>
-  <%= render layout: "shared/page_header", locals: { title: title, description: description } do %>
-    <%= actions %>
-  <% end %>
+<% inventory = memory_collection_inventory %>
+<% back_path ||= memory_collections_path(inventory) %>
+<div class="<%= class_names("space-y-8", "mx-auto max-w-4xl" => form_page) %>">
   <% if collection %>
-    <nav class="tabs tabs-border tabs-sm" aria-label="<%= t("memory_collections.navigation") %>">
-      <%= link_to t("memory_collections.overview"), memory_collection_path(collection), class: class_names("tab", "tab-active": current == :overview), aria: { current: ("page" if current == :overview) } %>
-      <%= link_to t("memory_collections.documents"), memory_collection_documents_path(collection), class: class_names("tab", "tab-active": current == :documents), aria: { current: ("page" if current == :documents) } %>
-    </nav>
-    <% if collection.archived? %><p role="status" class="alert alert-soft"><%= t("memory_collections.archived_help") %></p><% end %>
+    <% navigation = [
+      [t("memory_collections.overview"), memory_collection_path(collection, inventory: inventory.presence), current == :overview],
+      [t("memory_collections.documents"), memory_collection_documents_path(collection, inventory: inventory.presence), current == :documents],
+    ] %>
+    <%= render "shared/detail_header", title: title, back: { path: back_path, label: back_label },
+      navigation: { label: t("memory_collections.navigation"), items: navigation },
+      badges: render("memory_collections/status", collection: collection), description: description, actions: actions %>
+    <% if collection.archived? %><p role="status" class="notice-info"><%= t("memory_collections.archived_help") %></p><% end %>
+  <% else %>
+    <%= render layout: "shared/page_header", locals: { title: title, description: description, back: { path: back_path, label: back_label } } do %>
+      <%= actions %>
+    <% end %>
   <% end %>
-  <% if error %><p role="alert" class="alert alert-error alert-soft"><%= error %></p><% end %>
-  <%= yield %>
+  <% if error %>
+    <%= render layout: "shared/validation_alert", locals: { title: error } do %>
+      <%= error_content %>
+    <% end %>
+  <% end %>
+  <%= yield if block_given? %>
 </div>

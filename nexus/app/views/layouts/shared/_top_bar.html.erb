@@ -1,0 +1,29 @@
+<%# locals: (workspace:, switcher:, return_to:, admin_area:) %>
+<header class="relative z-20 flex min-w-0 items-center gap-2 px-4 py-2 lg:hidden lg:group-[.is-collapsed]/shell:flex">
+  <button type="button" aria-label="<%= t("layouts.application.open_sidebar") %>" aria-controls="mobile-sidebar" aria-expanded="false" class="toolbar-disclosure shrink-0 p-2 lg:hidden" data-sidebar-target="opener" data-action="sidebar#openDrawer">
+    <span class="iconify heroicons--bars-2-20-solid size-5" aria-hidden="true"></span>
+  </button>
+  <button type="button" aria-label="<%= t("layouts.application.expand_sidebar") %>" aria-controls="desktop-sidebar" aria-expanded="false" class="toolbar-disclosure hidden shrink-0 p-2 lg:inline-flex" data-sidebar-target="expander" data-action="sidebar#toggle">
+    <span class="iconify heroicons--chevron-double-right-20-solid size-5" aria-hidden="true"></span>
+  </button>
+  <% if content_for?(:settings_navigation) %>
+    <div class="min-w-0 flex-1">
+      <%= link_to root_path, class: "toolbar-disclosure w-fit px-2 py-1" do %><%= render "layouts/shared/brand" %><% end %>
+    </div>
+  <% else %>
+    <nav aria-label="<%= t("layouts.application.breadcrumb") %>" class="flex min-w-0 flex-1 items-center gap-2 text-sm/5">
+      <% if switcher %>
+        <%= switcher %>
+      <% elsif admin_area %>
+        <span class="<%= badge_classes(true, tone: :neutral) %>"><%= t("layouts.application.administration") %></span>
+      <% else %>
+        <%= link_to root_path, class: "toolbar-disclosure w-fit px-2 py-1" do %><%= render "layouts/shared/brand" %><% end %>
+      <% end %>
+      <% if content_for?(:title) && workspace&.name != content_for(:title) %>
+        <span aria-current="page" class="sr-only"><%= content_for(:title) %></span>
+      <% end %>
+    </nav>
+  <% end %>
+  <%= render "layouts/shared/language_switcher", return_to: return_to %>
+  <%= render "layouts/shared/account_menu" %>
+</header>

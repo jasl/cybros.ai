@@ -12,6 +12,8 @@ class RunsConsoleTest < ActionDispatch::IntegrationTest
     get run_path(run)
     assert_response :success
     assert_select "a[href=?]", run_tasks_path(run, return_to: workspace_runs_path(run.workspace))
+    assert_select "section[aria-label='Execution trace'] a[data-turbo-frame='task_inspector']", minimum: 1
+    assert_select "turbo-frame#task_inspector", 1
     assert_not_includes response.body, token
     get run_tasks_path(run), params: { limit: 10 }
     assert_response :success
@@ -68,7 +70,11 @@ class RunsConsoleTest < ActionDispatch::IntegrationTest
     rightmost_node = svg.css("rect").map { |rect| rect["x"].to_i + rect["width"].to_i }.max
     assert_operator gutter, :>, rightmost_node
     assert_operator svg["width"].to_i, :>, gutter
-    assert_select "li[data-task-key=last] a", text: "first", count: 1
+    assert_select "a[href='#run-graph-dependencies']", text: "Task dependencies"
+    assert_select "section#run-graph-dependencies li[data-task-key=last]" do
+      assert_select "a", text: "last", count: 1
+      assert_select "ul li a", text: "first", count: 1
+    end
   end
 
   test "pruned execution keeps its overview but all detail and command doors return gone" do
@@ -125,7 +131,7 @@ class RunsConsoleTest < ActionDispatch::IntegrationTest
 
   test "approval and denial record the human decision through existing commands" do
     build_held = ->(key) do
-      run = seed(tool(key, "read_file"), approval_mode: "ask",
+      run = seed(tool(key, "read_file", "input" => { "path" => "review.md" }), approval_mode: "ask",
         approval_rules: [{ "tool" => "read_file", "verdict" => "ask", "origin" => "author" }])
       start!(run)
       assert_equal "needs_approval", run.tasks.sole.status
@@ -134,7 +140,11 @@ class RunsConsoleTest < ActionDispatch::IntegrationTest
     run = build_held.call("approve_me")
     get run_task_path(run, "approve_me")
     assert_response :success
-    assert_select "button", text: I18n.t("runs_console.approve"), count: 1
+    assert_select "section[aria-labelledby=task-decision-heading]" do
+      assert_select "pre", text: /review\.md/
+      assert_select "details[open] summary", text: I18n.t("runs_console.effect_profile")
+      assert_select "button", text: I18n.t("runs_console.approve"), count: 1
+    end
     post run_task_approve_path(run, "approve_me")
     assert_response :see_other
     assert_equal "dispatched", run.tasks.sole.status
@@ -177,9 +187,16 @@ class RunsConsoleTest < ActionDispatch::IntegrationTest
     get run_transcript_path(run)
     assert_response :success
     assert_select "article[data-task-key]", 2
+    get run_task_path(run, "round1")
+    assert_response :success
+    assert_select "details:not([open])", text: /#{I18n.t("runs_console.recorded_usage")}/ do
+      assert_select "summary", text: I18n.t("runs_console.recorded_usage")
+    end
+    assert_select "#task_inspector header a[href=?]", run_task_request_path(run, "round1", return_to: run_task_path(run, "round1"))
     get run_task_request_path(run, "round1")
     assert_response :success
-    assert_includes response.body, "Only the sealed request"
+    assert_select "button[data-action='clipboard#copy']", text: "Copy original"
+    assert_select "code[data-clipboard-target='source']", text: /Only the sealed request/
     assert_select "script", text: "read me", count: 0
     get run_task_request_path(run, "later")
     assert_response :not_found

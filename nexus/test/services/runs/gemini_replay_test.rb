@@ -67,12 +67,12 @@ class Runs::GeminiReplayTest < ActiveJob::TestCase
       source = run.tasks.find_by!(node_key: "ask")
       assert_equal "completed", source.status
       assert_equal answer, source.output_body.effective_text if summary
-      trace = source.invocation_body("reasoning_trace").content_body_entries.sole.content_fragment.payload
+      trace = source.invocation_body("reasoning_trace").entry_payloads.sole
       assert_equal SIGNATURES.values, trace.fetch("items")
         .select { |item| item["kind"] == "tool_call" }
         .map { |item| item.fetch("signature") },
         "the provider response must reach durable capture before testing replay"
-      call_ids = source.tool_calls_body.content_body_entries.sole.content_fragment.payload.fetch("items")
+      call_ids = source.tool_calls_body.entry_payloads.sole.fetch("items")
         .map { |call| call.fetch("id") }
       expected_signatures = call_ids.zip(SIGNATURES.values).to_h
 
@@ -87,7 +87,7 @@ class Runs::GeminiReplayTest < ActiveJob::TestCase
       complete_compaction_summary(continuation) if summary
       if prune
         schedule(run)
-        results = continuation.reload.invocation_body("request").content_body_entries.map { |entry| entry.content_fragment.payload }
+        results = continuation.reload.invocation_body("request").entry_payloads
           .select { |entry| entry["type"] == "tool_result_item" }
         assert_equal SIGNATURES.keys.map { |key| "contents of #{key}".ljust(1_000, "x") },
           results.map { |entry| entry.dig("payload", "output") },
@@ -107,7 +107,7 @@ class Runs::GeminiReplayTest < ActiveJob::TestCase
 
       if prune
         continuation = run.tasks.find_by!(node_key: target_key)
-        results = continuation.invocation_body("request").content_body_entries.map { |entry| entry.content_fragment.payload }
+        results = continuation.invocation_body("request").entry_payloads
           .select { |entry| entry["type"] == "tool_result_item" }
         assert_equal [Runs::RoundReplay::Pairing::CLEARED] * 2,
           results.map { |entry| entry.dig("payload", "output") }

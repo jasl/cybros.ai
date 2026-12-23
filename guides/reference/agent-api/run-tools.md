@@ -363,13 +363,13 @@ wire name (`tool_name`), its input mapped, with the alias beside it
 Every registered kernel name is live and executable: the registry holds
 no name ahead of its executor, so no client tool — a runner's included —
 can take a kernel word, and no transitional spelling ever ships. The
-`nexus.conversation.*` family (`spawn`, `send`, `status`, `cancel`) is
-reserved under these wire names, and all four tools are live. The memory
-family is live and executable under `memory_ls` and `memory_delete`, and
-what it lacks is a client that declares it.
+`nexus.conversation.*` family (`spawn`, `send`, `request`, `links`, `status`,
+`cancel`, `session_read`, `session_search`) is reserved under these wire names,
+and all eight tools are live, as are the six `nexus.memory.*` verbs.
 
 A reserved namespace is a different fact: `nexus.graph`, `nexus.human`,
-`nexus.conversation`, `nexus.tools` and `nexus.runners` are the families
+`nexus.conversation`, `nexus.tools`, `nexus.runners`, `nexus.models`,
+`nexus.image` and `nexus.schedules` are the eight families
 no executor may serve in the kernel's place. That governs the
 announcement door ([Executor](executor.md)), never this one.
 

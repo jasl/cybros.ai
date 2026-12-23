@@ -1,11 +1,12 @@
 # OAuth and device flow
 
-Nexus is the authorization server for two public first-party clients.
+Nexus is the authorization server for three public first-party clients.
 
 | Client | Grants | Used by |
 | --- | --- | --- |
 | `cybros-application` | A human platform credential plus, on first connection, the application's agent and optional runner bundles | Browser-based applications such as rho |
 | `cybros-first-party-connector` | Agent, runner or tool-provider credentials only | Integrations that need no human login |
+| `cybros-terminal` | A revocable Human Platform API session (`sk-cybros-session-v1-`), with no Agent or Runner claims | Operator terminals such as `cmctl` |
 
 ## Endpoints
 

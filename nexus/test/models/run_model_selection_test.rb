@@ -49,7 +49,7 @@ class RunModelSelectionTest < ActiveJob::TestCase
     assert_not_nil invocation
     request = invocation.content_bodies.find_by!(role: "request")
     original_selection = invocation.attributes.slice("provider_id", "model_ref", "reasoning_effort", "reasoning_enabled")
-    original_entries = request.content_body_entries.map { |entry| entry.content_fragment.payload }
+    original_entries = request.entry_payloads
     original_text = request.effective_text
 
     invocation.terminalize(status: "failed", reason_key: "provider_model_unavailable")
@@ -59,7 +59,7 @@ class RunModelSelectionTest < ActiveJob::TestCase
       started_at: nil, completed_at: nil, error_key: nil)
 
     assert_equal original_selection, invocation.reload.attributes.slice(*original_selection.keys)
-    assert_equal original_entries, request.reload.content_body_entries.map { |entry| entry.content_fragment.payload }
+    assert_equal original_entries, request.reload.entry_payloads
     assert_equal original_text, request.effective_text
     assert_predicate request, :sealed?
     replacement.each do |attribute, value|

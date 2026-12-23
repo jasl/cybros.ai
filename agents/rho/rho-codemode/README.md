@@ -123,7 +123,7 @@ and `losers: "cancel" | "run_out"` select a race; the default is to wait for all
 The kernel persists these tasks and their dependencies. The run's public
 `GET /agent_api/v1/workspaces/{workspace}/runs/{run}/graph` read returns nodes,
 scheduling edges, result sources and Mermaid. See the
-[step grammar](../../../guides/reference/agent-api/runs.md#the-step-grammar).
+[step grammar](../../../guides/reference/agent-api/run-steps.md).
 There is no arbitrary edge-mutation API or persisted JavaScript VM: the code tool
 authors work through the kernel, and a lost VM still follows ordinary task failure.
 

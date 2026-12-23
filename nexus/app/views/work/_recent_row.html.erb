@@ -1,0 +1,11 @@
+<%# locals: (title:, path:, timestamp:, workspace: nil, status: nil) %>
+<tr class="relative">
+  <% details = [
+    ([t("work_console.workspace"), workspace.name] if workspace),
+    [t("conversation_console.last_activity"), local_time_tag(timestamp)],
+  ].compact %>
+  <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+    <%= link_to title, path, class: "text-link wrap-anywhere row-link" %>
+  <% end %>
+  <% if status %><td class="text-end align-top @3xl:align-middle"><%= status %></td><% end %>
+</tr>

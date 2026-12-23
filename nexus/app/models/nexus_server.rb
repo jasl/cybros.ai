@@ -11,9 +11,8 @@
 # pins that no service or job reads this table). Puma's serving-process hooks
 # start and stop the timer; its preloading master never registers a row.
 class NexusServer < ApplicationRecord
-  HEARTBEAT_INTERVAL = 10.seconds
-  # Three missed beats — the pong layer's own ratio.
-  SERVER_LIVENESS_WINDOW = 30.seconds
+  HEARTBEAT_INTERVAL = 60.seconds
+  SERVER_LIVENESS_WINDOW = 180.seconds
   DEAD_AFTER = 1.hour
 
   scope :live, -> { where(heartbeat_at: SERVER_LIVENESS_WINDOW.ago..) }

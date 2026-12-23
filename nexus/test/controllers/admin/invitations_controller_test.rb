@@ -81,9 +81,15 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     invitation = create_invitation
 
     get admin_invitations_path
-    assert_select "[data-invitation-id='#{invitation.public_id}'] [data-controller='clipboard']" do
-      assert_select "input[readonly][value=?]", join_url(token: invitation.acceptance_token)
-      assert_select "button[data-action='clipboard#copy']", text: "Copy"
+    assert_select "li[data-invitation-id=?]", invitation.public_id do
+      recipient = "invitation-recipient-#{invitation.public_id}"
+      assert_select "h2[id=?]", recipient, text: invitation.email
+      assert_select "details:not([open])" do
+        assert_select "summary", text: "Invitation actions"
+        assert_select "[data-controller='clipboard'] input[readonly][value=?]", join_url(token: invitation.acceptance_token)
+        assert_select "button[data-action='clipboard#copy'][aria-describedby=?]", recipient, text: "Copy"
+        assert_select "form[action=?] button[data-turbo-confirm-tone=error]", admin_invitation_path(invitation), text: "Revoke"
+      end
     end
     assert_select "[popover]", count: 0
 
@@ -222,7 +228,7 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
 
     get admin_invitations_path(filter: "all")
     assert_select "[data-invitation-id='#{invitation.public_id}']" do
-      assert_select "span.badge", text: "Expired"
+      assert_select "span", text: "Expired"
       assert_select "button[disabled]", text: "Expired"
       assert_select "p", text: "Resend before sharing this link."
     end
@@ -239,7 +245,7 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='invitation[email]']"
     assert_select "[data-invitation-id='#{invitation.public_id}']" do
       assert_select "input[readonly][value=?]", join_url(token: invitation.acceptance_token)
-      assert_select "span.badge", text: "Link only"
+      assert_select "span", text: "Link only"
       assert_select "form[action='#{admin_invitation_resend_path(invitation)}'] button[disabled]", text: "Send email"
     end
     assert_select "p", text: /share each unexpired\s+invitation's link manually/
@@ -283,7 +289,8 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     get admin_invitations_path(filter: "all")
 
     assert_select "[data-invitation-id='#{pending_invitation.public_id}']"
-    assert_select "[data-invitation-id='#{expired_invitation.public_id}']"
+    assert_select "[data-invitation-id=?] time[data-controller=local-time][datetime=?]",
+      expired_invitation.public_id, expired_invitation.expires_at.iso8601
     assert_select "nav[aria-label='Invitation filters'] a[aria-current='page']", text: "All", count: 1
   end
 
@@ -306,7 +313,7 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-invitation-id]", count: 25
     assert_select "[data-invitation-id='#{oldest_invitation.public_id}']", count: 0
     assert_select "p", text: "Showing 1–25 of 26 invitations"
-    assert_select "nav[aria-label='Invitations pages'] .join"
+    assert_select "nav[aria-label='Invitations pages'] [aria-current=page]"
     assert_select "nav[aria-label='Invitations pages'] a", text: "2" do |links|
       query = Rack::Utils.parse_query(URI.parse(links.first["href"]).query)
       assert_equal({ "filter" => "all", "page" => "2", "view" => "compact" }, query)
@@ -326,7 +333,8 @@ class Admin::InvitationsControllerTest < ActionDispatch::IntegrationTest
     get admin_invitations_path
 
     assert_response :success
-    assert_select "p", text: /No pending invitations/
+    assert_select "h2", text: "No pending invitations"
+    assert_select "p", text: "Expired invitations remain available under All."
     assert_select "a[href='#{admin_invitations_path(filter: "all")}']", text: "All"
   end
 

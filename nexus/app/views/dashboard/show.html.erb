@@ -1,52 +1,46 @@
 <% content_for :title, t("work_console.overview") %>
-<div class="space-y-6">
-  <header class="space-y-3">
-    <h1 class="text-xl font-medium"><%= t("work_console.overview") %></h1>
-    <p class="text-sm text-base-content/60"><%= t("management_console.window", at: l(@as_of, format: :short)) %></p>
-    <div class="flex flex-wrap gap-4 text-sm">
-      <%= link_to "#{t('layouts.application.agents')} · #{number_with_delimiter(@agent_count)}", agents_path, class: "link link-hover" %>
-      <%= link_to "#{t('layouts.application.workspaces')} · #{number_with_delimiter(@workspace_count)}", workspaces_path, class: "link link-hover" %>
-    </div>
-  </header>
-  <div class="grid gap-4 sm:grid-cols-2">
-    <section class="space-y-2 rounded-box border border-base-300 p-5">
-      <h2 class="font-medium"><%= t("management_console.conversation_usage") %></h2>
-      <p><%= t("management_console.usage_counts", requests: number_with_delimiter(@usage.fetch("request_count")), tokens: number_with_delimiter(@usage.fetch("total_tokens"))) %></p>
-      <p class="text-sm text-base-content/60"><%= t("management_console.usage_scope") %></p>
-    </section>
-    <section class="space-y-2 rounded-box border border-base-300 p-5">
-      <h2 class="font-medium"><%= t("management_console.known_cost") %></h2>
-      <p class="text-2xl"><%= @usage.fetch("cost_amount") %> <%= Current.account.cost_unit.presence || t("work_recovery.cost_limit.unit_missing") %></p>
-      <% unless @usage.fetch("cost_complete") %><p class="text-sm text-warning"><%= t("conversation_console.cost_incomplete") %></p><% end %>
-      <%= link_to t("usage_reports.title"), usage_path, class: "link link-hover text-sm" %>
-    </section>
-  </div>
-  <% if @attention_tasks.any? %>
-    <section class="space-y-3" aria-label="<%= t('work_console.attention') %>">
-      <h2 class="font-medium"><%= link_to t("work_console.attention"), attention_path, class: "link link-hover" %></h2>
-      <ul class="divide-y divide-base-300 rounded-box border border-base-300">
-        <% @attention_tasks.each do |task| %>
-          <li class="flex flex-wrap justify-between gap-3 p-4">
-            <div class="min-w-0 space-y-1">
-              <%= link_to "#{work_run_title(task.run)} · #{task.node_key}", run_task_path(task.run, task.node_key, return_to: root_path), class: "link link-hover wrap-anywhere" %>
-              <p class="text-sm text-base-content/60 wrap-anywhere"><%= task.run.workspace.name %></p>
-            </div>
-            <span class="text-sm"><%= work_status_label(task.status) %></span>
-          </li>
-        <% end %>
-      </ul>
-    </section>
+<div class="space-y-8 sm:space-y-12">
+  <%= render layout: "shared/page_header", locals: { title: t("work_console.overview") } do %>
+    <% if @needs_model_provider %>
+      <%= link_to t("management_console.configure_models"), admin_model_providers_path, class: "action-secondary" %>
+    <% end %>
   <% end %>
-  <section class="space-y-3" aria-labelledby="recent-work-heading">
-    <h2 id="recent-work-heading" class="font-medium"><%= t("management_console.recent_work") %></h2>
-    <div class="divide-y divide-base-300 rounded-box border border-base-300">
-      <%= render @recent_work %>
-      <% if @recent_work.empty? %><p class="p-4 text-base-content/60"><%= t("management_console.no_work") %></p><% end %>
-    </div>
+
+  <%= render "work/attention_tasks", tasks: @attention_tasks, list_path: attention_path, return_to: root_path %>
+
+  <%= render layout: "usage_reports/summary_section", locals: {
+    title: t("management_console.usage_summary"), as_of: @as_of, scope_note: t("management_console.usage_scope"),
+    totals: @usage, requests_label: t("management_console.model_calls"), tokens_label: t("management_console.recorded_tokens"),
+    cost_label: t("management_console.known_cost"), cost: usage_cost_label(@usage.fetch("cost_amount"), cost_unit: Current.account.cost_unit),
+    cost_unit_missing: Current.account.cost_unit.blank?,
+  } do %>
+    <%= link_to t("usage_reports.title"), usage_path, class: "action-secondary" %>
+  <% end %>
+
+  <section aria-labelledby="recent-work-heading">
+    <h2 id="recent-work-heading" class="section-heading mb-4"><%= t("management_console.recent_work") %></h2>
+    <% if @recent_work.any? %>
+      <%= render "work/recent_table", items: @recent_work %>
+    <% else %>
+      <%= render "shared/empty_state", title: t("management_console.no_work"), description: t("management_console.no_work_help"), icon: "heroicons--clock" %>
+    <% end %>
   </section>
-  <div class="flex flex-wrap gap-3">
-    <%= link_to t("management_console.connect"), agent_connection_path, class: "btn btn-primary" %>
-    <%= link_to t("management_console.create_workspace"), new_workspace_path, class: "btn btn-outline" %>
-    <% if @needs_model_provider %><%= link_to t("management_console.configure_models"), admin_model_providers_path, class: "btn btn-outline" %><% end %>
-  </div>
+
+  <section aria-labelledby="resources-heading">
+    <h2 id="resources-heading" class="section-heading"><%= t("management_console.your_resources") %></h2>
+    <ul role="list" class="ruled-list mt-4">
+      <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+        <%= link_to agents_path, class: "text-link inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 font-medium" do %>
+          <%= t("layouts.application.agents") %> <span class="body-copy font-semibold tabular-nums text-zinc-950 dark:text-white"><%= number_with_delimiter(@agent_count) %></span>
+        <% end %>
+        <%= link_to t("management_console.connect"), agent_connection_path, class: "action-secondary" %>
+      </li>
+      <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+        <%= link_to workspaces_path, class: "text-link inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 font-medium" do %>
+          <%= t("layouts.application.workspaces") %> <span class="body-copy font-semibold tabular-nums text-zinc-950 dark:text-white"><%= number_with_delimiter(@workspace_count) %></span>
+        <% end %>
+        <%= link_to t("management_console.create_workspace"), new_workspace_path, class: "action-secondary" %>
+      </li>
+    </ul>
+  </section>
 </div>

@@ -31,7 +31,7 @@ module Executors
         # Paginate the lightweight facts before loading sealed payloads. An
         # operation-only page never reads bodies, and trace pages batch them.
         ActiveRecord::Associations::Preloader.new(records: observations,
-          associations: { observation_body: { content_body_entries: :content_fragment } }).call
+          associations: :observation_body).call
         page = events.map do |position, record|
           position == record.observed_position ? observation(record) : operation(record)
         end

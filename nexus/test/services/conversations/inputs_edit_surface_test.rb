@@ -98,7 +98,7 @@ class Conversations::InputsEditSurfaceTest < ActiveSupport::TestCase
 
     assert_equal 1, drain!
     request = @conversation.model_invocations.sole.content_bodies.find_by!(role: "request")
-    texts = request.content_body_entries.map { |e| e.content_fragment.payload }
+    texts = request.entry_payloads
       .flat_map { |p| Array(p["parts"]).map { |part| part["text"] } }.join("\n")
     assert_includes texts, "newest history"
     assert_not_includes texts, "older history", "materialization reads the EDITED intent"

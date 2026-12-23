@@ -115,7 +115,7 @@ class Runs::InputCompositionTest < ActiveJob::TestCase
   def request_shape(run, key)
     shape(ModelInvocation.find(node(run, key).selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |entry| entry.content_fragment.payload })
+      .entry_payloads)
   end
 
   def shape(payloads)
@@ -404,7 +404,7 @@ class Runs::InputCompositionTest < ActiveJob::TestCase
     # both a could-not-run member and an unanswered call carry it.
     results = ModelInvocation.find(node(run, "round2").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |entry| entry.content_fragment.payload }
+      .entry_payloads
       .select { |payload| payload["type"] == "tool_result_item" }.map { |payload| payload.fetch("payload") }
     assert_equal [true, true], results.last(2).map { |payload| payload["is_error"] },
       "an error the model must react to is a field where the wire has one"

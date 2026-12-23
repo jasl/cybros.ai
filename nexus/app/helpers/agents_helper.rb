@@ -12,7 +12,7 @@ module AgentsHelper
     return t("agent_resources.none") if bindings.empty?
 
     bindings.map do |binding|
-      t("agent_resources.configuration.memory_binding", scope: binding.scope,
+      t("agent_resources.configuration.memory_binding", memory_scope: binding.scope,
         access: t("agent_resources.configuration.memory_access.#{binding.access}"))
     end.join(", ")
   end

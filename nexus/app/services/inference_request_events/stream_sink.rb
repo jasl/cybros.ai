@@ -119,7 +119,7 @@ module InferenceRequestEvents
           status = invocation.status
           next unless yield(invocation)
 
-          Append.call(inference_request: @inference_request, items: items)
+          Event::Append.call(host: @inference_request, items: items)
           appended = true
         end
         appended ? @emitted_public_delta = true : report_dropped(items, status)

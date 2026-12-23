@@ -1,11 +1,10 @@
-<div class="grid min-w-0 gap-3 border-b border-base-300 px-4 py-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-  <div class="min-w-0">
-    <p class="text-sm"><%= title %></p>
-    <% if description.present? %>
-      <p class="text-xs text-base-content/60 wrap-anywhere"><%= description %></p>
-    <% end %>
+<%# locals: (title:, description: nil, heading: :p) %>
+<div class="flex min-w-0 flex-col gap-4 border-b border-zinc-950/5 py-6 last:border-0 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-6 sm:py-8 dark:border-white/5">
+  <div class="min-w-0 max-w-xl sm:flex-1 sm:basis-60">
+    <%= content_tag heading, title, class: "section-heading wrap-anywhere" %>
+    <% if description.present? %><p class="mt-1 description-text wrap-anywhere"><%= description %></p><% end %>
   </div>
-  <div class="flex justify-end">
+  <div class="min-w-0 max-w-full">
     <%= yield %>
   </div>
 </div>

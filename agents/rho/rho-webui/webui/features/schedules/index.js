@@ -1,6 +1,6 @@
 import { t } from "../../kernel/i18n.js";
 import { Submissions } from "../../kernel/submissions.js";
-import { iconButton, panelRow } from "../../primitives/index.js";
+import { iconButton } from "../../primitives/index.js";
 import { schedulesPanel } from "./schedules.js";
 import { jobsPage } from "./page.js";
 
@@ -23,12 +23,5 @@ export function register(ui, shell) {
   ui.slots.register("dock.tab", { key: "schedules", title: () => t("common.scheduled_jobs"), description: () => t("schedules.guide"), icon: "clock" },
     (props) => schedulesPanel(shell, props, { creates }));
   ui.slots.register("conversation.header.utilities", { id: "schedules", order: 20 }, (props) => scheduleButton(shell, props));
-  // The workspace overview: every conversation's jobs on one page, reached
-  // from the sidebar beside Plugins.
   ui.slots.register("main", { key: PANEL }, () => jobsPage(shell));
-  ui.slots.register("sidebar.panellist", { id: PANEL, order: 5 }, (props) => {
-    const row = panelRow({ key: PANEL, icon: "clock", label: t("common.scheduled_jobs"), navigate: ui.navigate });
-    row.update(props);
-    return row;
-  });
 }

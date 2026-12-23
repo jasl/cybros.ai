@@ -81,7 +81,8 @@ class Admin::ModelProvidersControllerTest < ActionDispatch::IntegrationTest
     model = "test_api/text"
     get overview
     assert_response :success
-    assert_select "button[aria-label=?][aria-pressed=true][disabled]", "Disable provider"
+    assert_select "button[role=switch][aria-label=?][aria-checked=false]:not([disabled])", "Provider availability"
+    assert_select "input[name=?][value=true]", "lane[enabled]"
     assert_select "section[aria-label=?] button:not([disabled])", "Provider models", count: 2
     assert_select "form[action=?]", admin_model_provider_api_key_path("test_api")
 
@@ -89,7 +90,8 @@ class Admin::ModelProvidersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to overview
     follow_redirect!
     policy = ModelProviderConfig.find_by!(account: @account, provider_id: "test_api")
-    assert_select "button[aria-label=?][aria-pressed=true][disabled]", "Enable provider"
+    assert_select "button[role=switch][aria-label=?][aria-checked=true]:not([disabled])", "Provider availability"
+    assert_select "input[name=?][value=false]", "lane[enabled]"
     versions = css_select("input[name='lane[expected_lock_version]'], input[name='model_visibility[expected_lock_version]']")
     assert_operator versions.length, :>, 2
     assert_equal [policy.lock_version.to_s], versions.map { |input| input["value"] }.uniq
@@ -99,7 +101,7 @@ class Admin::ModelProvidersControllerTest < ActionDispatch::IntegrationTest
     }
     assert_redirected_to overview
     follow_redirect!
-    assert_select "button[aria-label=?][aria-pressed=true][disabled]", "Hide #{model} from agents"
+    assert_select "button[role=switch][aria-label=?][aria-checked=false]:not([disabled])", "#{model} visibility"
     versions = css_select("input[name='lane[expected_lock_version]'], input[name='model_visibility[expected_lock_version]']")
     assert_equal [policy.reload.lock_version.to_s], versions.map { |input| input["value"] }.uniq
     assert_select "meta[name=turbo-refresh-scroll][content=preserve]"
@@ -110,11 +112,10 @@ class Admin::ModelProvidersControllerTest < ActionDispatch::IntegrationTest
       ModelProviders::EnableLane.call(account: @account, provider_id: "test_api", expected_lock_version: nil) if iteration == 1
       get admin_model_provider_path("test_api")
       assert_response :success
-      assert_select "button[aria-label=?][aria-pressed=true]", iteration.zero? ? "Disable provider" : "Enable provider"
+      assert_select "button[role=switch][aria-label=?][aria-checked=?]", "Provider availability", (iteration == 1).to_s
       assert_select "section[aria-label=?]", "Provider models" do |sections|
         refute_match(/Provider disabled|Credentials needed|Sign-in required|Enable this provider/, sections.first.text)
-        assert_select "button[aria-label=?][aria-pressed=true]", "Make test_api/text visible"
-        assert_select "button[aria-label=?]:not([disabled])", "Hide test_api/text from agents"
+        assert_select "button[role=switch][aria-label=?][aria-checked=true]:not([disabled])", "test_api/text visibility"
       end
     end
   end

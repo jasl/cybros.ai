@@ -33,16 +33,16 @@ or test in the development repository and synchronize that fix.
 
 ## Keep the public tree usable
 
-The public snapshot omits internal plans and archived development documents.
+The public snapshot omits internal planning, review and archived working notes.
 Retain the source, package metadata, licenses, installation files, tests, the
-public documentation site under `guides/`, the current internal manuals and
-other inputs needed to build, install and verify the published tree.
-Keep active requirements in their owning current manuals rather than depending
+public website and documentation site under `guides/`, the contributor manuals under `docs/`
+and other inputs needed to build, install and verify the published tree.
+Keep active public contracts in `guides/` rather than depending
 on a document omitted from the snapshot.
 
 Check the exported files and links after applying the exclusions. In particular:
 
-- The [first-use guide](getting-started.md) and [stack guide](../install/stack/README.md)
+- The [install guide](../guides/get-started/install.md) and [stack guide](../install/stack/README.md)
   must describe the commands and defaults that are actually available.
 - Installer clone instructions, package homepages, ACP registry links and image
   source labels use the public repository. Source and installer links follow `main`.

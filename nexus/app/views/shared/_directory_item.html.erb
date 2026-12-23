@@ -1,0 +1,25 @@
+<%# locals: (name:, path:, status:, status_label:, subtitle:, facts:, description: nil, identity_facts: [], action: nil, action_label: nil) %>
+<div class="relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-6 sm:items-center sm:gap-x-6">
+  <div class="min-w-0 space-y-1.5 max-sm:contents">
+    <h2 class="text-base/6 font-semibold wrap-anywhere">
+      <%= link_to name, path, class: "row-link hover:underline" %>
+    </h2>
+    <div class="col-span-full min-w-0 space-y-1.5">
+      <% if subtitle.present? %><p class="description-text wrap-anywhere"><%= subtitle %></p><% end %>
+      <%= render "shared/directory_facts", facts: identity_facts %>
+      <% if description.present? %><p class="body-copy max-w-prose wrap-anywhere"><%= description %></p><% end %>
+      <%= render "shared/directory_facts", facts: %>
+    </div>
+  </div>
+  <div class="col-start-2 row-start-1 flex items-center gap-1 sm:gap-4">
+    <span class="<%= status_badge_classes(status) %>"><%= status_label %></span>
+    <% if action %>
+      <details class="relative z-10 open:z-20" data-controller="dropdown" data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+        <summary class="action-quiet action-icon list-none [&::-webkit-details-marker]:hidden" aria-label="<%= action_label %>">
+          <span aria-hidden="true" class="iconify heroicons--ellipsis-vertical-16-solid size-5"></span>
+        </summary>
+        <div class="dropdown-panel end-0 w-max min-w-40 max-w-64"><%= action %></div>
+      </details>
+    <% end %>
+  </div>
+</div>

@@ -56,7 +56,6 @@ module Rho
     end
     def self.package_name: (untyped value) -> String
     def self.version: (untyped value) -> String
-    def self.import_legacy: (Home home, Hash[String, untyped] plugins) -> Hash[String, untyped]
     def initialize: (home: Home) -> void
     def sources: (?plugins: Hash[String, untyped]) -> Array[Source]
     def list: () -> Hash[Symbol, untyped]

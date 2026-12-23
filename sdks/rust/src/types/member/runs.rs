@@ -227,6 +227,8 @@ pub struct ThreadCall {
     pub is_error: Option<bool>,
     pub title: Option<String>,
     pub metadata: Option<JsonObject>,
+    pub tool_input: Option<JsonObject>,
+    pub output: Option<String>,
     pub output_preview: Option<String>,
     pub output_bytes: Option<i64>,
     pub started_at: Option<String>,

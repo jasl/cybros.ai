@@ -12,6 +12,9 @@ en:
     continue: "Confirm"
     recovery_title: "Recover your enterprise sign-in"
     recovery_help: "Sign in with an available provider to restore your account."
+    recovery_no_provider: No sign-in provider is available
+    recovery_no_provider_help: Contact your installation administrator for help recovering your account.
+    no_local_email: No email address available
     invalid: "This sign-in attempt is no longer valid. Start a new attempt."
     provider_error: "The sign-in provider could not verify this request."
     test_coverage_required: "Some members would lose their only sign-in method. Review the affected members on the provider page before publishing this change."

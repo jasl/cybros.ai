@@ -7,8 +7,15 @@ require "rubocop/rake_task"
 
 RuboCop::RakeTask.new
 
+desc "Verify TypeScript types and committed WebUI bundle freshness"
+task :check_bundle do
+  sh "bun", "install", "--frozen-lockfile" unless File.directory?("node_modules")
+  sh "bun", "run", "check:build"
+end
+
 desc "Run offline browser tests"
 task :test_js do
+  sh "bun", "install", "--frozen-lockfile" unless File.directory?("node_modules")
   # The whole directory, so a new test file cannot be silently skipped.
   sh "bun", "test", "test"
 end
@@ -18,4 +25,4 @@ task :rbs do
   sh "bundle", "exec", "rbs", "-I", "sig", "validate"
 end
 
-task default: %i[test test_js rubocop rbs]
+task default: %i[check_bundle test test_js rubocop rbs]

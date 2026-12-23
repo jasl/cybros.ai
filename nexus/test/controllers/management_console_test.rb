@@ -39,23 +39,27 @@ class ManagementConsoleTest < ActionDispatch::IntegrationTest
     standalone = Run.create!(workspace: @workspace, creating_user: @human, approval_mode: "bypass")
     get workspace_runs_path(@workspace)
     assert_response :success
-    assert_select "article[data-run-id=?]", standalone.public_id
-    assert_select "article[data-run-id=?]", @seam.run.public_id, count: 0
+    assert_select "tr[data-run-id=?]", standalone.public_id
+    assert_select "tr[data-run-id=?]", @seam.run.public_id, count: 0
     assert_select "option[value=standalone][selected]"
     get workspace_runs_path(@workspace, kind: "all")
     assert_response :success
-    assert_select "article[data-run-id=?]", standalone.public_id
-    assert_select "article[data-run-id=?]", @seam.run.public_id
+    assert_select "tr[data-run-id=?]", standalone.public_id
+    assert_select "tr[data-run-id=?]", @seam.run.public_id
     assert_select "select[name=workspace_public_id]", count: 0
   end
 
-  test "Workspace work pages share scoped navigation and cannot select an unauthorized scope" do
-    [workspace_conversations_path(@workspace), workspace_runs_path(@workspace), workspace_schedules_path(@workspace)].each do |path|
+  test "Workspace work pages and canonical conversation or run details keep contextual workspace navigation" do
+    [workspace_conversations_path(@workspace), workspace_runs_path(@workspace), workspace_schedules_path(@workspace),
+      conversation_path(@conversation), run_path(@seam.run), attention_path(workspace_public_id: @workspace.public_id)].each do |path|
       get path
       assert_response :success
-      assert_select "nav a[href=?]", workspace_data_path(@workspace)
-      assert_select "nav a[href=?]", workspace_settings_path(@workspace)
-      assert_select "select[name='workspace_public_id']", count: 0
+      assert_select "nav[aria-label='Primary'] a[href=?]", workspaces_path, text: "All workspaces"
+      assert_select "nav[aria-label='Primary'] a[href=?]", workspace_conversations_path(@workspace)
+      assert_select "nav[aria-label='Primary'] a[href=?]", workspace_data_path(@workspace)
+      assert_select "nav[aria-label='Primary'] a[href=?]", workspace_settings_path(@workspace)
+      assert_select "#desktop-sidebar header summary", text: /#{Regexp.escape(@workspace.name)}/
+      assert_select "select[name='workspace_public_id']", count: (path.start_with?("/attention") ? 1 : 0)
     end
     [workspace_conversations_path(workspaces(:personal)), workspace_runs_path(workspaces(:personal)),
       workspace_schedules_path(workspaces(:personal))].each do |path|

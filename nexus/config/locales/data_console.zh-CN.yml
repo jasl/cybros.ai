@@ -1,10 +1,12 @@
 zh-CN:
   pagination:
     nouns:
-      store_entries: Store 条目
+      store_entries:
+        one: Store 条目
+        other: Store 条目
   data_console:
     title: 工作区数据
-    description: 管理此工作区自己的 Memory、character 和 Store。个人、Agent 和 Conversation 数据各有独立作用域。
+    description: 管理此工作区自己的记忆、character 和 Store。个人、Agent 和会话数据各有独立作用域。
     back: 返回工作区数据
     read_only: 此工作区当前可读，但不可写入。
     edit: 编辑
@@ -12,9 +14,16 @@ zh-CN:
     filter: 筛选
     clear: 清除
     read_saved: 阅读已保存的值
+    details: 详情
+    actions: 更多操作
+    identifier: ID
+    version: 版本
+    updated_at: 最近更新
+    size: 大小
+    size_in_bytes: "%{bytes} 字节"
     memory:
       title: 记忆集合
-      description: 此工作区拥有的命名集合。会话绑定决定后续回合读取哪些集合。
+      description: 此工作区拥有的命名集合。会话绑定决定后续轮次读取哪些集合。
       new: 新建记忆文档
       open: 打开文档
       edit: 编辑记忆文档
@@ -25,13 +34,12 @@ zh-CN:
       skill_description: Skill 描述
       description_help: 仅 skills/<name> 需要描述。普通记忆文档请留空。
       content: 记忆内容
-      metadata: "版本 %{version} · %{bytes} 字节 · 写入于 %{time}"
       save: 保存记忆文档
       saved: 记忆文档已保存。
       deleted: 记忆文档已删除。
       retention: 保存会替换当前内容。没有版本历史或回收站。
       delete_confirmation: 删除此记忆文档？没有回收站。
-      override_help: 工具提供方接管此工作区的记忆时，普通 kernel Memory 管理不可用。精确的 skills/ 路径保留既有的 kernel 访问能力。
+      override_help: 工具提供方接管此工作区的记忆时，普通内核记忆管理不可用。精确的 skills/ 路径仍保留原有的内核访问能力。
     character:
       title: 工作区 character
       description: 工作区的提示词文档，供包含 character 槽位的提示词模板使用。
@@ -39,7 +47,6 @@ zh-CN:
       back: 返回工作区 character
       content: Character 内容
       empty: 此工作区还没有 character 文档。
-      metadata: "版本 %{version} · %{bytes} 字节 · 角色：%{role}"
       replace_help: 保存会替换当前 character，包括其他编辑者刚保存的内容。空文本也是已保存的文档；删除才会移除它。版本号记录写入次数，不用于编辑冲突检查。
       save: 保存 character
       saved: Character 已保存。
@@ -58,7 +65,6 @@ zh-CN:
       value: JSON 值
       value_help: 输入任意合法 JSON 值，包括 null、false 或数组。JSON null 是一个值，不代表删除。
       identity_help: 创建后不能修改命名空间和键。
-      metadata: "版本 %{version} · 更新于 %{time}"
       pages: Store 分页
       save: 保存 Store 条目
       saved: Store 条目已保存。
@@ -66,18 +72,18 @@ zh-CN:
       delete_confirmation: 删除此 Store 条目？应用可能依赖它，且没有回收站。
     attachments:
       title: 保留内容中的附件
-      description: 附件属于保留的消息和结果。进入 Conversation 预览或下载附件，或检查 Run 和 Task 内容。工作区没有独立文件目录。
-      conversations: 浏览 Conversations
-      runs: 浏览 Runs
+      description: 附件属于保留的消息和结果。打开会话预览或下载附件，或检查运行与任务内容。工作区没有独立文件目录。
+      conversations: 浏览会话
+      runs: 浏览运行
     errors:
       not_authorized: 此工作区当前不可写入。草稿已保留。
       workspace_not_active: 此工作区当前不可写入。草稿已保留。
       workspace_agent_identifier_mismatch: 此工作区不允许该 Agent 写入。
       stale_object: 已保存的值发生变化或已删除。草稿及其原版本已保留。请先阅读已保存的值，再重新开始编辑；本次提交无法覆盖它。
       invalid_precondition: 缺少有效的文档标识或版本。请重新读取文档后再开始编辑。
-      memory_overridden: "Memory 由 %{detail} 提供。普通 kernel Memory 管理不可用。"
+      memory_overridden: "记忆由 %{detail} 提供，普通内核记忆管理不可用。"
       memory_path_invalid: 请使用有效的相对文档名。
-      memory_scope_unavailable: 此集合或其拥有者已不可用。
+      memory_scope_unavailable: 此集合或其所有者已不可用。
       memory_read_only: 此集合只读。
       memory_not_found: 记忆文档已不存在。
       memory_content_invalid: 请输入记忆文档文本。

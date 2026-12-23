@@ -1,0 +1,8 @@
+<%# locals: (title:, description: nil, back: nil) %>
+<header class="min-w-0 space-y-2">
+  <% if back %><div class="mb-4"><%= render "shared/back_navigation", **back %></div><% end %>
+  <h1 class="page-title text-pretty"><%= title %></h1>
+  <% if description.present? %>
+    <p class="max-w-prose description-text text-pretty wrap-anywhere"><%= description %></p>
+  <% end %>
+</header>

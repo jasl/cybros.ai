@@ -204,8 +204,8 @@ class Conversations::Inputs::WakeDueTest < ActiveSupport::TestCase
     end
 
     schedule = recurring_schedule
-    assert_equal "Conversations::Inputs::WakeDueJob", schedule.dig("wake_due_inputs", "class")
-    assert_equal "every minute", schedule.dig("wake_due_inputs", "schedule")
+    assert_equal "Sweeps::RecoveryJob", schedule.dig("kernel_recovery_sweep", "class")
+    assert_equal "every minute", schedule.dig("kernel_recovery_sweep", "schedule")
   end
 
   private

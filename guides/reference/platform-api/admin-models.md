@@ -191,7 +191,7 @@ Model definitions use the same defaults in the deployment YAML and this API.
 Author only fields that differ. `input_modalities` defaults to `[]`, meaning
 no media input beyond text. `output_modalities` follows the adapted wire:
 `[text]` for text generation and transcription, `[image]` for image generation,
-`[audio]` for speech, and `[embedding]` for embeddings. `tool_calls`, `streaming`,
+`[audio]` for speech, `[embedding]` for embeddings, and `[decision]` for decisions. `tool_calls`, `streaming`,
 and `prompt_caching` inherit the wire's capabilities; a model can explicitly
 disable a capability with `false`. Reasoning support still requires a declaration.
 
@@ -565,10 +565,19 @@ with Human-owned start/resume, explicit restart and local clear.
 
 ```http
 GET /api/v1/admin/account/cost_unit
+PUT /api/v1/admin/account/cost_unit
 ```
 
-Reads `200 {"account":{"cost_unit":"USD"}}` for an ordinary browser-founded
-Account, or its configured alternative. An advanced Account that has not
-configured a unit returns `null`. It uses the same
-Human owner/admin boundary as the configure-once PUT. Read before configuring:
-an existing unit cannot be replaced.
+`GET /api/v1/admin/account/cost_unit` reads `200 {"account":{"cost_unit":"USD"}}`
+for an ordinary browser-founded Account, or its configured alternative. An
+advanced Account that has not configured a unit returns `null`. Read before
+configuring: an existing unit cannot be replaced.
+
+`PUT /api/v1/admin/account/cost_unit` with `{"account": {"cost_unit": "USD"}}`
+is configure-once under the same Human owner/admin boundary: the first setting
+wins, a same-value replay reads as already configured (`200`), and a different
+value is `409 cost_unit_conflict` — nothing rewrites a unit money was already
+counted in. Ordinary browser setup configures USD, with an advanced alternative
+at owner creation. Model calls still run with unknown cost when the unit is
+unset, and a pricing unit that differs from the Account unit likewise leaves
+cost unknown rather than converting it. This API supplies no default.

@@ -49,7 +49,7 @@ The kernel tool groups an application declares by capability already ship (`Cybr
 
 ## Chinese
 
-Documentation, Nexus and rho will be available in Chinese. The documentation site adds a `zh` locale after the English reference settles. Nexus's pages use Rails I18n with a `zh-CN` catalog. rho and every plugin — including third-party plugins, whose authors may write in any language — follow one convention: optional static catalogs per plugin and one lookup API that never fails. A plugin without catalogs is shown as its code writes it; a plugin with one language is shown in that language; a plugin with several follows the person's preference and falls back to English.
+Nexus already ships a Simplified Chinese (`zh-CN`) interface selectable per browser under **Settings → Profile**, and the public website and documentation site now provide complete Simplified Chinese coverage under `/zh/`. Localization catalogs across `rho` and its plugins remain in progress: rho and every plugin — including third-party plugins, whose authors may write in any language — follow one convention with optional static catalogs per plugin and one lookup API that never fails. A plugin without catalogs is shown as its code writes it; a plugin with one language is shown in that language; a plugin with several follows the person's preference and falls back to English.
 
 ## Stable release
 

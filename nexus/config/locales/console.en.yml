@@ -72,7 +72,6 @@ en:
       email: Email
       kind: Kind
       role: Role
-      status: Status
       joined: Joined
       steward: Steward
     kinds:
@@ -109,8 +108,17 @@ en:
       agent_program: Agent program
       expires_from_now: "%{time} from now"
   pagination:
+    navigation: Pagination
+    previous: Previous
+    next: Next
     summary: Showing %{from}–%{to} of %{total} %{noun}
     nouns:
+      attempts:
+        one: attempt
+        other: attempts
+      models:
+        one: model
+        other: models
       api_keys:
         one: API key
         other: API keys
@@ -147,9 +155,6 @@ en:
   model_counts:
     one: "%{count} model"
     other: "%{count} models"
-  provider_counts:
-    one: "%{count} provider"
-    other: "%{count} providers"
   model_workloads:
     text_generation: Text generation
     image_generation: Image generation

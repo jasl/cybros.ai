@@ -25,7 +25,6 @@ class InputStepsLockOrderTest < ActiveSupport::TestCase
 
     locks = sequences.flatten
     assert_operator locks.index("runs"), :<, locks.index("content_uploads")
-    assert_operator locks.index("content_uploads"), :<, locks.index("content_fragments")
     run = @conversation.turns.sole.active_variant.run
     assert_equal [upload.id], loop_node(run, "review").input_body.content_uploads.pluck(:id)
     assert_equal @human, run.creating_user

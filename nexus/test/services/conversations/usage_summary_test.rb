@@ -92,7 +92,6 @@ class Conversations::UsageSummaryTest < ActiveJob::TestCase
       raise ActiveRecord::Rollback
     end
     assert_empty receipts
-    assert_equal "pending", attempt.reload.settlement_state
     assert_equal 0, summary.fetch("request_count")
 
     first = UsageRecords::Record.call(attempt: attempt, outcome: outcome, status: "succeeded")
@@ -232,7 +231,7 @@ class Conversations::UsageSummaryTest < ActiveJob::TestCase
     Conversations::Turns::Converge.call
     assert_equal "canceled", turn.reload.status
     assert_equal "canceled", run.reload.status
-    assert_equal "pending", attempt.reload.settlement_state
+    assert_equal "running", attempt.reload.status
     assert_equal 0, summary.fetch("request_count")
 
     deleted = Conversations::Turns::HardDelete.call(Conversations::Turns::HardDelete::Command.new(

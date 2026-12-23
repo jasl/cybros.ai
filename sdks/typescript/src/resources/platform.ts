@@ -1,12 +1,10 @@
 import { Resource } from './base.js';
-import { BudgetReads } from './budgets.js';
 import { object, segment } from '../json.js';
 import { MalformedResponse } from '../errors.js';
-import type { RequestOptions, MutationOptions, Transport } from '../http.js';
-import type { ListOptions, PlatformRunnerList, Version, ModelUsageAnalysisQuery } from '../requests.js';
+import type { RequestOptions, Transport } from '../http.js';
+import type { CostLimitInput, ListOptions, PlatformRunnerList, Version, ModelUsageAnalysisQuery } from '../requests.js';
 export class PlatformProfile extends Resource {
   fetch(options: RequestOptions = {}) { return this.one('PlatformProfile', '', undefined, options); }
-  get budgets() { return new BudgetReads(this.transport, this.path + '/budgets'); }
 }
 export class Session extends Resource {
   fetch(options: RequestOptions = {}) { return this.one('PlatformSession', '', 'session', options); }
@@ -33,13 +31,18 @@ export class PlatformAgents extends Resource {
 export class PlatformAgentScope extends Resource {
   fetch(options: RequestOptions = {}) { return this.one('PlatformAgentDetail', '', 'agent', options); }
   configuration(options: RequestOptions = {}) { return this.one('PlatformAgentConfiguration', '/configuration', undefined, options); }
+  setCostLimit(input: CostLimitInput, options: RequestOptions = {}) { return this.one('PlatformUserQuota', '/cost_limit', 'user', { ...options, method: 'PUT', body: { cost_limit: input } }); }
   revokeConnection(options: RequestOptions = {}) { return this.transition('connection_revocation', options); }
   remove(options: RequestOptions = {}) { return this.transition('removal', options); }
   restore(options: RequestOptions = {}) { return this.transition('restoration', options); }
   get apiKeys() { return new APIKeys(this.transport, this.path + '/api_keys', 'member'); }
   get executorApiKeys() { return new APIKeys(this.transport, this.path + '/executor/api_keys', 'executor_transport'); }
-  get budgets() { return new Budgets(this.transport, this.path + '/budgets'); }
   private transition(verb: string, options: RequestOptions) { return this.one('PlatformAgent', `/${verb}`, 'agent', { ...options, method: 'POST' }); }
+}
+export class PlatformUsers extends Resource {
+  list(query: ListOptions = {}, options: RequestOptions = {}) { return this.paged('PlatformUserQuota', 'users', { ...options, query }); }
+  fetch(id: string, options: RequestOptions = {}) { return this.one('PlatformUserQuota', `/${segment(id)}`, 'user', options); }
+  setCostLimit(id: string, input: CostLimitInput, options: RequestOptions = {}) { return this.one('PlatformUserQuota', `/${segment(id)}/cost_limit`, 'user', { ...options, method: 'PUT', body: { cost_limit: input } }); }
 }
 export class PlatformRunners extends Resource {
   list(query: PlatformRunnerList = {}, options: RequestOptions = {}) { return this.one('PlatformRunnerPage', '', undefined, { ...options, query }); }
@@ -51,12 +54,6 @@ export class APIKeys extends Resource {
   async create(input: { name: string; note?: string | null }, options: RequestOptions = {}) { const result = await this.one('PlatformAPIKeyGrant', '', undefined, { ...options, method: 'POST', body: { api_key: input }, success: [201] }); this.validatePlane(result.api_key.plane); return result; }
   revoke(id: string, options: RequestOptions = {}) { return this.empty(`/${segment(id)}/revocation`, { ...options, method: 'POST', success: [204] }); }
   private validatePlane(value: string) { if (value !== this.plane) throw new MalformedResponse('Unexpected API key plane'); }
-}
-export interface OpenBudget { amount: string; starts_at: string; expires_at?: string | null; reason?: string; }
-export class Budgets extends BudgetReads {
-  open(input: OpenBudget, options: MutationOptions) { return this.receipt('PlatformBudget', 'budget', { ...options, method: 'POST', body: { budget: input }, success: [201] }); }
-  adjust(id: string, input: { kind: 'credit' | 'debit'; amount: string; reason?: string }, options: MutationOptions) { return this.one('PlatformBudgetAdjustment', `/${segment(id)}`, undefined, { ...options, method: 'PATCH', body: { budget: input } }); }
-  revoke(id: string, input: { reason?: string }, options: MutationOptions) { return this.one('PlatformBudget', `/${segment(id)}/revocation`, 'budget', { ...options, method: 'POST', body: { revocation: input } }); }
 }
 export interface UsageQuery { from: string; to: string; unit?: 'hour' | 'day' | 'month'; provider_id?: string; catalog_model_ref?: string; workload?: string; status?: string; }
 export class ModelUsage extends Resource {

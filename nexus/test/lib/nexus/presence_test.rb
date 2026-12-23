@@ -43,7 +43,7 @@ class Nexus::PresenceTest < ActiveSupport::TestCase
   # `\b` keeps `refresh_last_seen_at`, the one WRITER in services (rotate.rb), outside the net;
   # String#presence never matches. The one pruner is allowed by path: it is presence's own
   # housekeeping, not a reader of it.
-  PRESENCE_HOUSEKEEPING = %w[app/jobs/nexus_servers/reap_job.rb].freeze
+  PRESENCE_HOUSEKEEPING = %w[app/services/sweeps/maintenance.rb].freeze
 
   test "no correctness path reads presence, the marks, the server rows or the contact sample" do
     pattern = /\blast_seen_at\b|\bpresence_connection_id\b|\bpresence_server_id\b|\bconnected_at\b|

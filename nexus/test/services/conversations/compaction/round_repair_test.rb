@@ -334,7 +334,7 @@ class Conversations::Compaction::RoundRepairTest < ActiveJob::TestCase
 
     request = ModelInvocation.find(node(run, "round2").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
     texts = request.map { |p| [p["role"], p.dig("parts", 0, "text")] }
 
     assert_equal [

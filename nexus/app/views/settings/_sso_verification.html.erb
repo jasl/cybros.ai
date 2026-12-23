@@ -1,5 +1,9 @@
+<%# locals: (action_name:, verified:) %>
 <% if verified %>
-  <p class="my-2 text-sm" role="status"><%= t("sso_identity.verified") %></p>
+  <p class="flex items-start gap-2 body-copy font-medium" role="status">
+    <span class="iconify heroicons--check-circle-20-solid mt-0.5 size-5 shrink-0 text-green-600 dark:text-green-400" aria-hidden="true"></span>
+    <%= t("sso_identity.verified") %>
+  </p>
 <% else %>
   <%= render "sso/verify_sources", providers: Current.identity.sso_connections.available.includes(:sso_provider).map(&:sso_provider),
     action_name: action_name, target: Current.user.public_id, return_to: request.path %>

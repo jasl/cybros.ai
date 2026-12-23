@@ -3,81 +3,83 @@
 <% actor = Current.user %>
 <% administrable = @member.administrable_by?(actor) %>
 
-<div class="space-y-8">
-  <header class="space-y-4">
-    <%= render "shared/back_navigation", path: admin_users_path, label: t("admin.users.index.users") %>
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div class="space-y-1">
-        <h1 class="text-xl font-medium tracking-tight wrap-anywhere"><%= member_name %></h1>
-        <p class="text-sm text-base-content/60"><%= t("admin.users.show.description") %></p>
-      </div>
-      <%= link_to t("budget_console.balance"), admin_user_budgets_path(@member), class: "btn btn-ghost btn-sm" %>
-    </div>
-  </header>
+<div class="space-y-8 sm:space-y-10">
+  <%= render "shared/detail_header", title: member_name, back: { path: admin_users_path, label: t("admin.users.index.users") },
+    badges: tag.span(t("members.statuses.#{@member.status}"), class: status_badge_classes(@member.status)) %>
 
-  <section>
-    <h2 class="mb-2 text-xs font-medium text-base-content/60"><%= t("admin.users.show.details") %></h2>
+  <% if @member.removed? %>
+    <%= render layout: "shared/alert", locals: { tone: :warning, icon: "heroicons--exclamation-triangle-20-solid" } do %>
+      <p><%= t("admin.users.show.removed_description") %></p>
+    <% end %>
+  <% end %>
+
+  <section aria-labelledby="user-details-heading">
+    <h2 id="user-details-heading" class="section-heading mb-3"><%= t("admin.users.show.details") %></h2>
     <%= render "shared/facts_panel", facts: user_facts(@member) %>
   </section>
 
-  <% if @member.removed? %>
-    <p class="text-sm text-base-content/60"><%= t("admin.users.show.removed_description") %></p>
-  <% elsif !administrable %>
-    <p class="text-sm text-base-content/60"><%= t(@member.owner? ? "admin.users.show.owner_protected" : "admin.users.show.self_protected") %></p>
-    <%= link_to t("admin.users.show.profile_settings"), settings_profile_path, class: "btn btn-ghost btn-sm" if @member == actor %>
-  <% end %>
-
-  <% if administrable && @member.removed? %>
-    <section class="rounded-box border border-base-300 bg-base-200">
-      <%= render layout: "shared/action_row", locals: { title: t("admin.users.show.restore"), description: t("admin.users.show.restore_description") } do %>
+  <section aria-labelledby="user-access-heading">
+    <h2 id="user-access-heading" class="section-heading mb-3"><%= t("admin.users.show.access") %></h2>
+    <% if administrable %>
+      <% if @member.removed? || @member.suspended? %>
+        <% removed = @member.removed? %>
+        <% action = removed ? :restore : :reactivate %>
         <% reconnect = !@member.identity.login_path_configured?(Current.account) %>
-        <%= button_to (reconnect ? t("sso_identity.reconnect") : t("admin.users.show.restore")), admin_user_restoration_path(@member), method: :post, params: { reconnect: (1 if reconnect) }, class: "btn btn-primary btn-sm" %>
-      <% end %>
-    </section>
-  <% end %>
-
-  <% if administrable && !@member.removed? %>
-    <section>
-      <h2 class="mb-2 text-xs font-medium text-base-content/60"><%= t("admin.users.show.role") %></h2>
-      <%= form_with url: admin_user_role_path(@member), method: :patch, scope: :role do |form| %>
-        <div class="rounded-box border border-base-300 bg-base-200">
-          <%= render layout: "shared/form_row", locals: { form:, attribute: :role, label: t("admin.users.show.role"), description: t("admin.users.show.role_description") } do %>
-            <%= form.select :role, User::Role::ASSIGNABLE_ROLES.map { |role| [t("members.role_options.#{role}"), role] }, { selected: @member.role }, class: "select select-sm w-full" %>
+        <div class="ruled-section">
+          <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("admin.users.show.#{action}"),
+            description: t("admin.users.show.#{action}_description") } do %>
+            <%= button_to t(reconnect ? "sso_identity.reconnect" : "admin.users.show.#{action}"),
+              removed ? admin_user_restoration_path(@member) : admin_user_activation_path(@member),
+              method: :post, params: { reconnect: (1 if reconnect) }, class: "action-primary" %>
           <% end %>
         </div>
-        <div class="mt-3 flex justify-end"><%= form.submit t("admin.users.show.update_role"), class: "btn btn-primary btn-sm" %></div>
       <% end %>
-    </section>
 
-    <section>
-      <h2 class="mb-2 text-xs font-medium text-base-content/60"><%= t("admin.users.show.access") %></h2>
-      <div class="rounded-box border border-base-300 bg-base-200">
-        <% if @member.active? %>
-          <%= render layout: "shared/action_row", locals: { title: t("admin.users.show.suspend"), description: t("admin.users.show.suspend_description") } do %>
-            <%= button_to t("admin.users.show.suspend"), admin_user_suspension_path(@member), method: :post, class: "btn btn-ghost btn-sm", data: { turbo_confirm: t("admin.users.show.suspend_confirm", name: member_name) } %>
-          <% end %>
-        <% elsif @member.suspended? %>
-          <%= render layout: "shared/action_row", locals: { title: t("admin.users.show.reactivate"), description: t("admin.users.show.reactivate_description") } do %>
-            <% reconnect = !@member.identity.login_path_configured?(Current.account) %>
-            <%= button_to (reconnect ? t("sso_identity.reconnect") : t("admin.users.show.reactivate")), admin_user_activation_path(@member), method: :post, params: { reconnect: (1 if reconnect) }, class: "btn btn-ghost btn-sm" %>
+      <% unless @member.removed? %>
+        <%= form_with url: admin_user_role_path(@member), method: :patch, scope: :role, class: "@container/form" do |form| %>
+          <%= render layout: "shared/form_row", locals: {
+            form:, attribute: :role, label: t("admin.users.show.role"), description: t("admin.users.show.role_description"),
+          } do %>
+            <div class="flex min-w-0 flex-wrap items-start gap-3">
+              <%= form.select :role, User::Role::ASSIGNABLE_ROLES.map { |role| [t("members.role_options.#{role}"), role] }, { selected: @member.role },
+                class: "form-select min-w-0 grow basis-40", aria: { describedby: form.field_id(:role, :description) } %>
+              <%= form.submit t("admin.users.show.update_role"), class: "action-primary" %>
+            </div>
           <% end %>
         <% end %>
-        <%= render layout: "shared/action_row", locals: { title: t("admin.users.show.remove"), description: t("admin.users.show.remove_description") } do %>
-          <%= button_to t("admin.users.show.remove"), admin_user_removal_path(@member), method: :post, class: "btn btn-error btn-soft btn-sm", data: { turbo_confirm: t("admin.users.show.remove_confirm", name: member_name) } %>
-        <% end %>
+
+        <div class="ruled-section">
+          <% if @member.active? %>
+            <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("admin.users.show.suspend"), description: t("admin.users.show.suspend_description") } do %>
+              <%= button_to t("admin.users.show.suspend"), admin_user_suspension_path(@member), method: :post, class: "action-quiet action-small", data: { turbo_confirm: t("admin.users.show.suspend_confirm", name: member_name) } %>
+            <% end %>
+          <% end %>
+          <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("admin.users.show.remove"), description: t("admin.users.show.remove_description") } do %>
+            <%= button_to t("admin.users.show.remove"), admin_user_removal_path(@member), method: :post, class: "action-danger action-small", data: { turbo_confirm: t("admin.users.show.remove_confirm", name: member_name), turbo_confirm_tone: "error" } %>
+          <% end %>
+          <% if actor.owner? && @member.admin? && @member.active? %>
+            <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("admin.users.show.transfer_ownership"), description: t("admin.users.show.transfer_description", name: member_name) } do %>
+              <% if @member.eligible_for_ownership?(Current.account) %>
+                <%= button_to t("admin.users.show.transfer_ownership"), admin_user_ownership_transfer_path(@member), method: :post, class: "action-danger action-small", data: { turbo_confirm: t("admin.users.show.transfer_confirm", name: member_name), turbo_confirm_tone: "warning" } %>
+              <% else %>
+                <p class="body-copy"><%= t("sso_identity.owner_login_required") %></p>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="ruled-section flex flex-wrap items-start justify-between gap-4 pt-4">
+        <p class="description-text"><%= t(@member.owner? ? "admin.users.show.owner_protected" : "admin.users.show.self_protected") %></p>
+        <%= link_to t("admin.users.show.profile_settings"), settings_profile_path, class: "action-secondary" if @member == actor %>
       </div>
-    </section>
-
-    <% if actor.owner? && @member.admin? && @member.active? %>
-      <section class="rounded-box border border-base-300 bg-base-200">
-        <%= render layout: "shared/action_row", locals: { title: t("admin.users.show.transfer_ownership"), description: t("admin.users.show.transfer_description", name: member_name) } do %>
-          <% if @member.eligible_for_ownership?(Current.account) %>
-            <%= button_to t("admin.users.show.transfer_ownership"), admin_user_ownership_transfer_path(@member), method: :post, class: "btn btn-error btn-soft btn-sm", data: { turbo_confirm: t("admin.users.show.transfer_confirm", name: member_name) } %>
-          <% else %>
-            <p class="text-sm"><%= t("sso_identity.owner_login_required") %></p>
-          <% end %>
-        <% end %>
-      </section>
     <% end %>
-  <% end %>
+  </section>
+
+  <%= render "shared/usage_and_cost_limit",
+    title: t("admin.users.cost_limits.section_title"),
+    target: @member,
+    usage: @usage,
+    editable: !@member.removed? && (!@member.owner? || actor.owner?),
+    form_url: admin_user_cost_limit_path(@member) %>
 </div>

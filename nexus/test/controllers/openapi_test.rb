@@ -47,8 +47,7 @@ class OpenapiTest < ActionDispatch::IntegrationTest
     assert_equal [{ "MemberBearer" => [] }], paths.fetch("/agent_api/v1/profile").fetch("get").fetch("security")
     assert_equal [{ "ExecutorBearer" => [] }], paths.fetch("/agent_api/v1/executor/inbox").fetch("get").fetch("security")
     assert_equal [{ "PlatformBearer" => [] }], paths.fetch("/api/v1/session").fetch("delete").fetch("security")
-    assert_includes paths.fetch("/api/v1/profile/budgets").fetch("get").fetch("security"), { "BrowserSession" => [] }
-    assert_equal [{ "MemberBearer" => [] }], paths.fetch("/agent_api/v1/profile/budgets").fetch("get").fetch("security")
+    assert_includes paths.fetch("/api/v1/profile").fetch("get").fetch("security"), { "BrowserSession" => [] }
   end
 
   test "response validation detects a missing required field" do
@@ -86,6 +85,14 @@ class OpenapiTest < ActionDispatch::IntegrationTest
       assert_openapi_request Nexus::Contract.pack.fetch(pack).fetch(key), path: path, method: verb
     end
     assert_openapi_request({ "email" => "operator@example.com", "password" => "example-password" }, path: "/api/v1/session", method: "post")
+  end
+
+  test "the workspace PATCH describes rename and accepts a name-only request" do
+    path = "/agent_api/v1/workspaces/{public_id}"
+    operation = openapi_document.fetch("paths").fetch(path).fetch("patch")
+    assert_match(/rename/i, operation.fetch("summary"))
+    assert_equal [{ "MemberBearer" => [] }], operation.fetch("security")
+    assert_openapi_request({ "workspace" => { "name" => "Renamed", "lock_version" => 3 } }, path: path, method: "patch")
   end
 
   test "uploads downloads and progress streams declare their media and headers" do

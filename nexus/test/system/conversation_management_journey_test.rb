@@ -18,6 +18,10 @@ module ConversationManagementJourney
 
   private
 
+    def open_management_menu
+      find("main summary", exact_text: I18n.t("resource_management.management")).send_keys(:enter)
+    end
+
     def assert_management_page_fits
       viewport = page.evaluate_script("document.documentElement.clientWidth")
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, viewport + 1
@@ -30,6 +34,7 @@ module ConversationManagementJourney
     end
 
     def archive_and_restore_conversation
+      open_management_menu
       click_link I18n.t("conversation_management.archive.title"), exact: true
       assert_current_path new_conversation_archive_path(@conversation), ignore_query: true
       assert_text I18n.t("conversation_management.archive.side_effect")
@@ -40,6 +45,7 @@ module ConversationManagementJourney
       assert_current_path @reader_path
       assert_text I18n.t("conversation_management.archive.saved")
       assert_predicate @conversation.reload, :archived?
+      open_management_menu
       assert_no_link I18n.t("conversation_management.title.edit"), exact: true
       assert_management_back_link @return_to
 
@@ -52,6 +58,7 @@ module ConversationManagementJourney
       assert_current_path @reader_path
       assert_text I18n.t("conversation_management.unarchive.saved")
       assert_not @conversation.reload.archived?
+      open_management_menu
       assert_link I18n.t("conversation_management.title.edit"), exact: true
       assert_management_back_link @return_to
     end
@@ -62,6 +69,7 @@ class ConversationManagementJourneyTest < ApplicationSystemTestCase
 
   test "a desktop title conflict requires explicit review before archive and restore" do
     visit @reader_path
+    open_management_menu
     click_link I18n.t("conversation_management.title.edit"), exact: true
     assert_current_path edit_conversation_title_path(@conversation), ignore_query: true
     assert_management_back_link @reader_path
@@ -102,6 +110,7 @@ class MobileConversationManagementJourneyTest < MobileSystemTestCase
     page.save_screenshot(Rails.root.join("tmp/screenshots/conversation-management-archive-mobile.png"))
     within("nav[aria-label='#{I18n.t("shared.back_navigation.back")}']") { click_link }
     assert_current_path @reader_path
+    open_management_menu
     click_link I18n.t("conversation_management.title.edit"), exact: true
     assert_field I18n.t("conversation_management.title.label"), with: "A" * 255
     assert_management_page_fits

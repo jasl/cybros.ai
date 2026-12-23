@@ -84,7 +84,7 @@ class RhoExtensionsTest < Minitest::Test
     assert_predicate loaded, :ok?
     # Runner tools include operator-only reads and environment binding;
     # application tools manage this installation's extensions.
-    assert_equal %w[bash checkpoint_restore checkpoints edit file_import file_publish files_bytes find git_review grep list_extensions list_processes ls manage_extension process_log read read_process skill start_process stop_process write],
+    assert_equal %w[bash channel_dispatch checkpoint_restore checkpoints edit file_import file_publish files_bytes find git_review grep list_extensions list_processes ls manage_extension process_log propose_skill read read_process skill start_process stop_process write],
       loaded.registry.names.sort
     # Every route that is not the core's lifecycle or one of its three verbs, by its owner
     # (the standalone author and followed-set reads belong to Ops).
@@ -112,6 +112,7 @@ class RhoExtensionsTest < Minitest::Test
                     "GET /conversations/turns", "POST /terminals", "GET /terminals",
                     "GET /runs/events", "GET /conversations/input_materialization",
                     "GET /skills", "POST /skills/push", "GET /skills/show", "POST /skills/rm",
+                    "GET /skills/drafts", "POST /skills/drafts", "POST /skills/drafts/approve", "POST /skills/drafts/dismiss",
                     "POST /inference_requests", "GET /inference_requests", "POST /inference_requests/subscribe", "POST /inference_requests/unsubscribe", "GET /uploads/bytes",
                     "GET /files/bytes", "GET /conversations/review", "POST /conversations/review/feedback", "GET /models", "GET /conversations", "GET /conversations/links", "POST /conversations/links/close", "GET /conversations/detail", "GET /conversations/artifacts", "GET /conversations/modes", "PATCH /conversations/modes",
                     "POST /conversations/prepare-input-policy", "PATCH /conversations", "POST /conversations/archive", "POST /conversations/unarchive",
@@ -127,7 +128,13 @@ class RhoExtensionsTest < Minitest::Test
                     "POST /conversations/schedules/create",
                     "POST /conversations/schedules/update", "POST /conversations/schedules/pause",
                     "POST /conversations/schedules/resume", "POST /conversations/schedules/cancel",
-                    "POST /conversations/schedules/run"],
+                    "POST /conversations/schedules/run",
+                    "POST /personal_desk", "GET /inbox", "POST /inbox/snooze", "POST /inbox/done", "POST /inbox/read",
+                    "GET /channels", "PUT /channels/sources", "POST /channels/sources/rm", "PUT /channels/attention",
+                    "POST /channels/webhooks/ingest", "POST /channels/outbox/enqueue", "POST /channels/outbox/drain",
+                    "GET /conversations/subscriptions", "POST /conversations/subscriptions", "POST /conversations/subscriptions/rm",
+                    "POST /triggers/handback",
+                    "GET /routines", "POST /routines/create", "POST /routines/update", "POST /routines/toggle", "POST /routines/rm"],
       # Bot identities and reusable Presets have separate management routes.
       "rho.agents" => ["GET /agents", "PUT /agents", "PUT /agents/settings", "POST /agents/rm", "POST /agents/duplicate",
                        "GET /presets", "GET /presets/tools", "POST /presets", "PUT /presets", "POST /presets/duplicate", "POST /presets/rm",
@@ -585,8 +592,10 @@ class ExtensionsRolesTest < Minitest::Test
                     start_process stop_process write],
       runner.map { |entry| entry.fetch("name") }
     refute(runner.any? { |entry| entry.key?("timeout_ms") })
-    assert_equal [["list_extensions", nil], ["manage_extension", 120_000]],
-      agent.map { |entry| entry.values_at("name", "timeout_ms") }, "the application extension management tools"
+    dispatch = agent.find { |entry| entry.fetch("name") == "channel_dispatch" }
+    assert_equal "none", dispatch.fetch("effect_profile").fetch("idempotency")
+    assert_equal [["channel_dispatch", nil], ["list_extensions", nil], ["manage_extension", 120_000], ["propose_skill", nil]],
+      agent.map { |entry| entry.values_at("name", "timeout_ms") }, "the application extension and skill draft tools"
     assert_equal Rho::RunDeclaration.tool_entries(Rho::RunDeclaration.announcement(registry: registry)),
       Rho::RunDeclaration.tool_entries(runner + agent),
       "the declaration reads the whole registry: both addresses' announcements are one set"

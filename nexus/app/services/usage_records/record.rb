@@ -20,34 +20,16 @@ module UsageRecords
     def call
       record = nil
       UsageRecord.transaction(requires_new: true) do
-        # A late real result and the closer both write this attempt; the
-        # invocation lock is their arbiter, the unique receipt alone is not.
         lock_invocation unless @invocation_locked
         @attempt.reload
 
-        if @attempt.settlement_state == "pending"
-          record = UsageRecord.create_or_find_by!(receipt_identity) do |receipt|
-            receipt.assign_attributes(attributes)
-          end
-          # Only for the row that actually inserted, so two writers
-          # converging on one attempt increment exactly once.
-          if record.previously_new_record?
-            ModelUsageSummary.increment_for_usage_record(
-              record, subject_id: inference_request&.id
-            )
-          end
-          # The persisted winner decides the Attempt edge: a late writer
-          # never relabels an abandoned receipt, and the closer repairs rather than overwrites.
-          @attempt.update!(settlement_state: settlement_state_for(record))
-        else
-          # A replay after either terminal settlement returns the immutable
-          # winner. A state claiming completion without its receipt is durable
-          # corruption and stays loud rather than manufacturing new evidence.
-          record = UsageRecord.find_by!(receipt_identity)
-          expected_state = settlement_state_for(record)
-          if @attempt.settlement_state != expected_state
-            @attempt.update!(settlement_state: expected_state)
-          end
+        record = UsageRecord.create_or_find_by!(receipt_identity) do |receipt|
+          receipt.assign_attributes(attributes)
+        end
+        if record.previously_new_record?
+          ModelUsageSummary.increment_for_usage_record(
+            record, subject_id: inference_request&.id
+          )
         end
         record
       end
@@ -82,7 +64,6 @@ module UsageRecords
           # Receipts are immutable, so a purpose this reader has not learned
           # loses its attribution forever.
           billing_subject_key: billing_owner&.billing_subject_key,
-          billing_subject_public_id: billing_owner&.billing_subject_public_id,
           **tokens.slice(:input_tokens, :output_tokens, :reasoning_tokens,
                          :cache_read_tokens, :cache_creation_tokens, :total_tokens),
           **money,
@@ -116,10 +97,6 @@ module UsageRecords
 
       def billing_owner
         inference_request || @invocation.conversation || @invocation.run
-      end
-
-      def settlement_state_for(record)
-        record.status == UsageRecord::ABANDONED ? "abandoned" : "settled"
       end
 
       # ---- money ------------------------------------------------------------

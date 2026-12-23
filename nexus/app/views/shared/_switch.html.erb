@@ -1,0 +1,6 @@
+<%# locals: (url:, params:, label:, checked:, state_label:, disabled: false) %>
+<%= button_to url, method: :patch, params:, role: "switch", disabled:, class: "form-switch",
+  aria: { label:, checked: checked.to_s } do %>
+  <span><%= state_label %></span>
+  <span class="switch-track" aria-hidden="true"></span>
+<% end %>

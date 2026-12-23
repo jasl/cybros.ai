@@ -1,6 +1,7 @@
 export type * from "./models/identity.js";
 export type * from "./models/execution.js";
 export type * from "./models/conversation.js";
+export type * from "./models/channel.js";
 export type * from "./models/work.js";
 export type * from "./models/analysis.js";
 

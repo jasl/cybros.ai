@@ -79,6 +79,8 @@ module CybrosAgent
 
       def links = ConversationLinksContext.new(dispatch: @dispatch, path: "#{path}/links")
 
+      def thread_subscriptions = ThreadSubscriptionsContext.new(dispatch: @dispatch, path: "#{path}/thread_subscriptions")
+
       def schedules = SchedulesContext.new(dispatch: @dispatch, path: "#{path}/schedules")
 
       # Durable memory through the conversation's resolved named bindings.

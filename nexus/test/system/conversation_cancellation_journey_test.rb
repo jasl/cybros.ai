@@ -31,7 +31,7 @@ module ConversationCancellationJourney
       visit reader_path
       assert_no_link I18n.t("conversation_console.current_execution"), exact: true
       within("[data-variant-id='#{original.public_id}']") do
-        assert_selector ".badge", text: "Running", exact_text: true
+        assert_selector "span", text: "Running", exact_text: true
         assert_no_link I18n.t("conversation_console.view_run"), exact: true
       end
       open_stop_confirmation(reader_path)
@@ -55,21 +55,25 @@ module ConversationCancellationJourney
       click_button "Refresh", exact: true
       assert_current_path reader_path
       within("[data-variant-id='#{original.public_id}']") do
-        assert_selector ".badge", text: "Canceled", exact_text: true
+        assert_selector "span", text: "Canceled", exact_text: true
         assert_no_link I18n.t("conversation_console.view_run"), exact: true
       end
       assert_equal 1, @conversation.turns.count
       assert_stop_page_fits
       page.save_screenshot(Rails.root.join("tmp/screenshots/#{self.class.name.underscore}-direct-canceled.png"))
 
-      click_link "Pending inputs", exact: true
+      within("nav[aria-label='Conversation']") do
+        find("nav[aria-label=Conversation] summary", exact_text: "Conversation history").click if has_selector?("nav[aria-label=Conversation] summary", wait: 0)
+        click_link "Pending inputs", exact: true
+      end
       pending_path = conversation_inputs_path(@conversation, return_to: reader_path)
       assert_current_path pending_path
+      follow_path = conversation_input_path(@conversation, queued.public_id, return_to: pending_path)
       within("[data-input-id='#{queued.public_id}']") do
         assert_text "Keep this next independent request"
-        click_link "Follow this input", exact: true
+        click_link I18n.t("conversation_inputs.participants", author: queued.authoring_user.display_name, answerer: queued.answering_user.display_name),
+          href: follow_path, exact: true
       end
-      follow_path = conversation_input_path(@conversation, queued.public_id, return_to: pending_path)
       assert_current_path follow_path
       assert_link "Back", href: pending_path
       Conversations::Inputs::ApplyNext.drain(conversation_id: @conversation.id)
@@ -122,12 +126,15 @@ module ConversationCancellationJourney
       assert_equal "completed", original.reload.status
       assert_equal published, original.content_bodies.find_by!(role: "content").effective_text
       within("[data-variant-id='#{original.public_id}']") do
-        assert_selector ".badge", text: "Completed", exact_text: true
+        assert_selector "span", text: "Completed", exact_text: true
         click_link I18n.t("conversation_console.view_run"), exact: true
       end
       assert_current_path run_path(run, return_to: reader_path)
       assert_text run.public_id
-      assert_selector "main header p", text: "Canceled · #{@workspace.name}", exact_text: true
+      within("main header") do
+        assert_selector "span", text: "Canceled", exact_text: true
+        assert_text @workspace.name
+      end
       assert_stop_page_fits
       page.save_screenshot(Rails.root.join("tmp/screenshots/#{self.class.name.underscore}-background-canceled.png"))
       within("main nav[aria-label='Back']") { click_link I18n.t("runs_console.back"), exact: true }

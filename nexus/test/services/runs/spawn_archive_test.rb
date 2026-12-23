@@ -31,7 +31,7 @@ class Runs::SpawnArchiveTest < ActiveJob::TestCase
     end
     if @root && (root = Conversation.find_by(id: @root.id))
       members = Conversations::SubagentTree.members(root)
-      ConversationCommandReceipt.where(host_type: "Conversation", host_id: members.select(:id)).delete_all
+      IdempotencyReceipt.where(host_type: "Conversation", host_id: members.select(:id)).delete_all
       members.order(id: :desc).each do |conversation|
         conversation.memory_collections.delete_all
         conversation.destroy!

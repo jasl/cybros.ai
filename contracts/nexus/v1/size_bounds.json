@@ -36,6 +36,10 @@
       "unit": "bytes",
       "value": 1048576
     },
+    "composed_body_bound": {
+      "unit": "bytes",
+      "value": 8388608
+    },
     "upload_bound": {
       "unit": "bytes",
       "value": 104857600
@@ -74,11 +78,11 @@
     },
     "body_entry_count_bound": {
       "unit": "items",
-      "value": 32768
+      "value": 262144
     },
     "body_upload_count_bound": {
       "unit": "items",
-      "value": 32768
+      "value": 262144
     }
   },
   "rejection_code": "content_too_large",

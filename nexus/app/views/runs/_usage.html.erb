@@ -1,6 +1,17 @@
-<section class="space-y-2">
-  <h3 class="text-sm font-medium"><%= t("runs_console.recorded_usage") %></h3>
+<%# locals: (usage:, heading: true) %>
+<div class="space-y-3">
+  <% if heading %><h3 class="section-heading"><%= t("runs_console.recorded_usage") %></h3><% end %>
   <% if usage.present? %>
-    <dl class="flex flex-wrap gap-x-6 gap-y-2 text-sm"><% usage.each do |key, value| %><div><dt class="text-base-content/60"><%= t("runs_console.tokens.#{key}") %></dt><dd class="tabular-nums"><%= number_with_delimiter(value) %></dd></div><% end %></dl>
-  <% else %><p class="text-sm text-base-content/60"><%= t("runs_console.no_usage") %></p><% end %>
-</section>
+    <dl class="ruled-list body-copy">
+      <% usage.each do |key, value| %>
+        <div class="flex items-baseline justify-between gap-4 py-2.5">
+          <dt class="min-w-0 text-zinc-500 wrap-anywhere dark:text-zinc-400"><%= t("runs_console.tokens.#{key}") %></dt>
+          <dd class="text-end font-medium tabular-nums"><%= number_with_delimiter(value) %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% else %>
+    <p class="ruled-section pt-3 description-text"><%= t("runs_console.no_usage") %></p>
+  <% end %>
+  <%= yield if block_given? %>
+</div>

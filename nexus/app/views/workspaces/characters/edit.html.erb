@@ -1,16 +1,19 @@
-<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.character.edit") } do %>
-  <%= link_to t("data_console.character.back"), workspace_character_path(@workspace), class: "link link-hover text-sm" %>
-  <p class="text-sm text-base-content/70"><%= t("data_console.character.replace_help") %></p>
-  <%= form_with url: workspace_character_path(@workspace), method: :put, scope: :prompt_document, class: "space-y-4" do |form| %>
+<% back = { path: workspace_character_path(@workspace), label: t("data_console.character.back") } %>
+<%= render layout: "workspaces/data/shell", locals: { form_page: true, workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.character.edit"), description: t("data_console.character.replace_help"), back: } do %>
+  <%= form_with url: workspace_character_path(@workspace), method: :put, scope: :prompt_document, class: "space-y-6 ruled-section pt-6" do |form| %>
     <div>
-      <%= form.label :role, t("personas.role"), class: "mb-1 block text-sm font-medium" %>
-      <%= form.select :role, PromptDocument::ROLES.map { |role| [t("personas.roles.#{role}"), role] }, { selected: @role }, disabled: !@data_writable, class: "select w-full sm:max-w-xs" %>
+      <%= form.label :role, t("personas.role"), class: "form-label" %>
+      <%= form.select :role, PromptDocument::ROLES.map { |role| [t("personas.roles.#{role}"), role] }, { selected: @role }, disabled: !@data_writable, class: "form-select w-full sm:max-w-xs" %>
     </div>
     <div>
-      <%= form.label :content, t("data_console.character.content"), class: "mb-1 block text-sm font-medium" %>
-      <%= form.text_area :content, value: @content, rows: 16, readonly: !@data_writable, class: "textarea w-full font-mono text-sm", aria: { describedby: "character-content-help", invalid: @error.present?.to_s } %>
-      <p id="character-content-help" class="mt-2 text-xs text-base-content/60"><%= t("personas.content_help", macros: Nexus::PromptMacros::REGISTRY.map { |name| "{{#{name}}}" }.join(", ")) %></p>
+      <%= form.label :content, t("data_console.character.content"), class: "form-label" %>
+      <%= form.text_area :content, value: @content, rows: 16, readonly: !@data_writable, class: class_names("form-textarea w-full font-mono text-sm", "form-input-invalid": @error.present?), aria: { describedby: "character-content-help", invalid: @error.present?.to_s } %>
+      <p id="character-content-help" class="description-text mt-3"><%= t("personas.content_help", macros: Nexus::PromptMacros::REGISTRY.map { |name| "{{#{name}}}" }.join(", ")) %></p>
     </div>
-    <% if @data_writable %><%= form.submit t("data_console.character.save"), class: "btn btn-primary btn-sm" %><% end %>
+    <% if @data_writable %>
+      <%= render layout: "shared/card_footer" do %>
+        <%= form.submit t("data_console.character.save"), class: "action-primary" %>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>

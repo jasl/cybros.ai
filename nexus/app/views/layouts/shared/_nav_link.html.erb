@@ -1,0 +1,5 @@
+<%# locals: (label:, path:, icon:, active:) %>
+<%= link_to path, aria: { current: ("page" if active) }, class: class_names("sidebar-item group/link", "is-current": active) do %>
+  <span class="iconify <%= icon %> size-6 shrink-0 sm:size-5 <%= active ? "text-zinc-950 dark:text-white" : "text-zinc-500 group-hover/link:text-zinc-950 dark:text-zinc-400 dark:group-hover/link:text-white" %>" aria-hidden="true"></span>
+  <span class="min-w-0 wrap-anywhere"><%= label %></span>
+<% end %>

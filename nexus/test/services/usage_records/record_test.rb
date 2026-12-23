@@ -78,7 +78,6 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     assert_equal "priced", record.admission_shape
     assert_equal "req_1", record.provider_request_id
     assert_not_nil record.duration_ms
-    assert_equal "settled", attempt.reload.settlement_state
   end
 
   test "replay converges on the first receipt" do
@@ -86,15 +85,12 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
 
     first = UsageRecords::Record.call(attempt: attempt, outcome: outcome, status: "succeeded")
     summary = ModelUsageSummary.find_by!(subject_kind: "inference_request", subject_id: attempt.model_invocation.inference_request_id)
-    attempt.update_columns(settlement_state: "pending")
     replay = UsageRecords::Record.call(attempt: attempt, outcome: outcome, status: "discarded")
 
     assert_equal first.id, replay.id
     assert_equal "succeeded", replay.status, "the first disposition stands"
     assert_equal 1, UsageRecord.where(model_invocation_public_id: first.model_invocation_public_id).count
     assert_equal 1, summary.reload.request_count, "replay never increments the summary twice"
-    assert_equal "settled", attempt.reload.settlement_state,
-      "a replay repairs a historical receipt-with-pending-settlement gap"
   end
 
   test "a late real result preserves an admitted-free abandoned winner" do
@@ -105,7 +101,6 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
       attempt: attempt, outcome: nil,
       status: UsageRecord::ABANDONED, error_code: "settlement_abandoned"
     )
-    ModelInvocationAttempt.where(id: attempt.id).update_all(settlement_state: "settled")
     late = UsageRecords::Record.call(
       attempt: attempt, outcome: outcome, status: "discarded"
     )
@@ -115,16 +110,14 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     assert_equal BigDecimal(0), late.cost_amount
     assert_nil late.cost_unit
     assert_nil late.provider_request_id
-    assert_equal "abandoned", attempt.reload.settlement_state
   end
 
-  test "a settlement write failure rolls back the receipt and summary together" do
+  test "a rollup write failure rolls back the receipt and summary together" do
     attempt, outcome = dispatched(behaviour: sse_success("hi"))
     subject_id = attempt.model_invocation.inference_request_id
-    invalid = ActiveRecord::RecordInvalid.new(attempt)
 
-    assert_raises(ActiveRecord::RecordInvalid) do
-      attempt.stub(:update!, ->(**) { raise invalid }) do
+    assert_raises(RuntimeError) do
+      ModelUsageSummary.stub(:increment_for_usage_record, ->(*, **) { raise "summary write failed" }) do
         UsageRecords::Record.call(attempt: attempt, outcome: outcome, status: "succeeded")
       end
     end
@@ -134,7 +127,6 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
       attempt_ordinal: attempt.ordinal
     )
     assert_not ModelUsageSummary.exists?(subject_kind: "inference_request", subject_id: subject_id)
-    assert_equal "pending", attempt.reload.settlement_state
   end
 
   test "the subject summary increments once per receipt, replay-proof (item 7)" do
@@ -406,7 +398,7 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
 
     assert_nil record.cache_creation_tokens
     assert_equal 100, record.input_tokens
-    assert_equal "settled", attempt.reload.settlement_state, "the receipt landed"
+    assert_predicate record, :persisted?
   end
 
   test "a negative wire duration prices nothing and the receipt still lands" do
@@ -651,7 +643,7 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
 
     assert_nil record.input_tokens
     assert_equal 10, record.output_tokens
-    assert_equal "settled", attempt.reload.settlement_state, "the receipt landed"
+    assert_predicate record, :persisted?
   end
 
   test "an oversized breakdown member is dropped and the receipt lands" do
@@ -663,7 +655,7 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     record = UsageRecords::Record.call(attempt: attempt, outcome: outcome, status: "succeeded")
 
     assert_equal 7, record.cache_creation_tokens
-    assert_equal "settled", attempt.reload.settlement_state
+    assert_predicate record, :persisted?
   end
 
   test "a radix-prefixed string count reads as decimal, agreeing with the native boundary" do
@@ -852,7 +844,7 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     pricing = priced_projection("per_mchar" => BigDecimal("15"))
     content_queries = []
     content_tables = %w[
-      content_bodies content_body_entries content_fragments
+      content_bodies
       content_body_uploads content_uploads active_storage_attachments active_storage_blobs
     ]
     subscriber = lambda do |*, payload|
@@ -878,9 +870,7 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     assert_equal 1, content_queries.length,
       "pricing plucks the accepted entry payloads in one query; uploads are not an input"
     query = content_queries.sole
-    assert_includes query, 'FROM "content_body_entries"'
-    assert_includes query, 'JOIN "content_fragments"'
-    assert_includes query, 'FROM "content_bodies"'
+    assert_includes query, 'SELECT "content_bodies"."entries" FROM "content_bodies"'
   end
 
   # The predecessor's schema comment pinned the semantics: milliseconds to
@@ -957,13 +947,8 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     assert_equal BigDecimal("0.06"), record.cost_amount
   end
 
-  test "shipped OpenRouter cost is authoritative through budget settlement" do
+  test "shipped OpenRouter native cost is authoritative on the receipt" do
     Accounts::ConfigureCostUnit.call(account: @account, cost_unit: "USD")
-    budget = UsageBudget.create!(
-      account: @account, user: @human, user_public_id: @human.public_id,
-      user_kind: @human.kind, starts_at: 1.minute.ago,
-      credited_amount: BigDecimal("10"), last_entry_sequence: 0
-    )
     attempt, outcome = dispatched(
       model: DevModelLane::PRICED_TEXT_MODEL,
       behaviour: sse_success("placeholder", usage: {
@@ -979,11 +964,9 @@ class UsageRecords::RecordTest < ActiveJob::TestCase
     record = UsageRecords::Record.call(
       attempt: attempt, outcome: outcome, status: "succeeded"
     )
-    UsageRecords::SettleSpend.call
 
     assert_equal BigDecimal("0.123456789012345684"), record.cost_amount
-    assert_equal record.cost_amount, budget.reload.debited_amount,
-      "the exact provider amount is the amount charged to the payer"
+    assert_equal "USD", record.cost_unit
   end
 
   test "shipped OpenRouter requires strict non-BYOK evidence for native cost" do

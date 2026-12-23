@@ -337,10 +337,7 @@ module Conversations
       def branch_root_billing
         root = @source.conversation_ancestries.order(depth: :desc).first
           &.ancestor_conversation || @source
-        {
-          billing_subject_key: root.billing_subject_key,
-          billing_subject_public_id: root.billing_subject_public_id,
-        }
+        { billing_subject_key: root.billing_subject_key }
       end
 
       def write_closure(child, closure)

@@ -23,12 +23,11 @@ class ModelProviderAuthorizationTest < ApplicationSystemTestCase
     click_link "Configure model providers"
     click_link "OpenAI Codex"
     assert_button "Connect", disabled: false
-    assert_button "Enable provider", disabled: false
-    assert_button "Disable provider", disabled: true
+    assert_selector "button[role=switch][aria-label='Provider availability'][aria-checked=false]:enabled"
     assert_current_path admin_model_provider_path(AUTH::PROVIDER_ID)
     assert_models_omit_provider_status
     within "section[aria-label='Subscription']" do
-      assert_text "No subscription connected"
+      assert_selector "[role=status]", exact_text: "No subscription connected"
       assert_button "Connect"
       assert_no_button "Disconnect"
     end
@@ -71,7 +70,7 @@ class ModelProviderAuthorizationTest < ApplicationSystemTestCase
       id_token: id_token, expires_in: 86_400)
 
     within "turbo-frame#provider_authorization" do
-      assert_text "Subscription connected"
+      assert_selector "[role=status]", exact_text: "Subscription connected"
       assert_no_field "Authorization code"
       assert_no_link "Open authorization page"
       assert_no_link "Back to dashboard"
@@ -79,7 +78,7 @@ class ModelProviderAuthorizationTest < ApplicationSystemTestCase
     assert_current_path admin_model_provider_path(AUTH::PROVIDER_ID)
     assert_models_omit_provider_status
     within "turbo-frame#provider_authorization" do
-      assert_no_selector "h2", text: "Sign-in status"
+      assert_no_text "Sign-in status"
       assert_no_text "This sign-in finished."
       assert_no_link "Manage models"
       assert_button "Disconnect"
@@ -89,22 +88,20 @@ class ModelProviderAuthorizationTest < ApplicationSystemTestCase
     end
     assert_predicate session.reload, :completed?
     assert_predicate policy.reload, :enabled?
-    assert_button "Enable provider", disabled: true
-    assert_button "Disable provider", disabled: false
+    assert_selector "button[role=switch][aria-label='Provider availability'][aria-checked=true]:enabled"
     assert_equal "synthetic-access", ModelProviderCredential.find_by!(
       account: accounts(:cybros), provider_id: AUTH::PROVIDER_ID).secret
     refute_includes page.html, "synthetic-access"
     refute_includes page.html, "synthetic-refresh"
     within "section[aria-label='Subscription']" do
-      assert_text "Subscription connected"
+      assert_selector "[role=status]", exact_text: "Subscription connected"
       assert_button "Disconnect"
     end
     capture_authorization_layout("complete")
     confirm_through_dialog { click_button "Disconnect" }
-    assert_text "No subscription connected"
+    assert_selector "[role=status]", exact_text: "No subscription connected"
     assert_current_path admin_model_provider_path(AUTH::PROVIDER_ID)
-    assert_button "Enable provider", disabled: true
-    assert_button "Disable provider", disabled: false
+    assert_selector "button[role=switch][aria-label='Provider availability'][aria-checked=true]:enabled"
     assert_models_omit_provider_status
     assert_nil ModelProviderCredential.find_by(account: accounts(:cybros), provider_id: AUTH::PROVIDER_ID)
     assert_button "Connect"
@@ -124,13 +121,13 @@ class ModelProviderAuthorizationTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
         width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
       assert_equal 390, page.evaluate_script("window.innerWidth")
-      assert_matches_style find(".drawer-side", visible: :all), opacity: "0"
+      assert_no_selector "nav[aria-label='Primary']"
       assert_no_horizontal_overflow
       find("section[aria-label='Subscription']").scroll_to(:center)
       save_model_settings_screenshot("subscription-#{state}-mobile-390", full_page: true)
     ensure
       page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-      assert_matches_style find(".drawer-side", visible: :all), opacity: "1"
+      assert_selector "nav[aria-label='Primary']"
     end
 
     def advance_authorization(session, **body)

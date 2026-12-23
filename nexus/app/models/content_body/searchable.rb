@@ -19,40 +19,27 @@ class ContentBody
       return unless variant_id && ROLES.include?(role)
 
       if role == "steers"
-        each_search_entry do |entry|
-          search_entry_parts(entry).each { |part| yield part }
+        entries.each_with_index do |payload, position|
+          search_entry_parts(payload, position: position).each { |part| yield part }
         end
       elsif readable_text
         yield({ text: readable_text, entry_position: nil, part_index: 0 })
       end
     end
 
-    def search_entry_parts(entry)
-      return enum_for(__method__, entry) unless block_given?
+    def search_entry_parts(payload, position:)
+      return enum_for(__method__, payload, position: position) unless block_given?
 
-      payload = entry.content_fragment.payload
       if payload.key?("parts")
         payload.fetch("parts").each_with_index do |part, index|
-          yield({ text: part.fetch("text"), entry_position: entry.position, part_index: index }) if part["type"] == "text"
+          yield({ text: part.fetch("text"), entry_position: position, part_index: index }) if part["type"] == "text"
         end
       elsif payload.key?("text")
-        yield({ text: payload.fetch("text"), entry_position: entry.position, part_index: 0 })
+        yield({ text: payload.fetch("text"), entry_position: position, part_index: 0 })
       end
     end
 
     private
-
-      def each_search_entry
-        position = -1
-        loop do
-          entries = content_body_entries.where("position > ?", position)
-            .reorder(:position).limit(50).includes(:content_fragment).to_a
-          break if entries.empty?
-
-          entries.each { |entry| yield entry }
-          position = entries.last.position
-        end
-      end
 
       def search_sealing?
         variant_id && ROLES.include?(role) &&

@@ -29,7 +29,7 @@ Member plane only; a transport credential is refused with `401`.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `workload` | string | Only models serving this workload (`text_generation`, `image_generation`, `speech_generation`, `transcription`, `embedding`). |
+| `workload` | string | Only models serving this workload (`text_generation`, `image_generation`, `speech_generation`, `transcription`, `embedding`, `decision`). |
 
 This endpoint always returns only available models. There is no query option
 to include unavailable models; administrators use `GET /api/v1/admin/models`

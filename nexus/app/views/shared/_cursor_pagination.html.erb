@@ -1,0 +1,9 @@
+<%# locals: (next_path: nil, next_label: t("pagination.next"), previous_path: nil, previous_label: t("pagination.previous"), aria_label: t("pagination.navigation")) %>
+<nav class="pagination-footer cursor-pagination" aria-label="<%= aria_label %>">
+  <% if previous_path %>
+    <%= pagination_direction(previous_label, previous_path, rel: "prev") %>
+  <% end %>
+  <% if next_path %>
+    <%= pagination_direction(next_label, next_path, rel: "next") %>
+  <% end %>
+</nav>

@@ -74,7 +74,9 @@ class ConversationsConsoleTest < ActionDispatch::IntegrationTest
 
     get reader_path
     assert_response :success
-    assert_select "a[href=?]", execution_path, count: 2
+    assert_select "main header a[href=?]", execution_path,
+      text: I18n.t("conversation_console.current_execution"), count: 1
+    assert_select "article[data-turn-id=?] a[href=?]", seam.turn.public_id, execution_path, count: 1
     get execution_path
     assert_response :success
     assert_back_link reader_path
@@ -247,7 +249,11 @@ class ConversationsConsoleTest < ActionDispatch::IntegrationTest
     get conversation_path(@conversation)
     assert_response :success
     assert_select "article[data-turn-id='#{ordinary.public_id}'] summary", text: I18n.t("conversation_console.background_input"), count: 0
-    assert_select "article[data-turn-id='#{callback.public_id}'] details:not([open]) summary", text: I18n.t("conversation_console.background_input")
+    assert_select "article[data-turn-id='#{callback.public_id}']" do
+      assert_select "header time"
+      assert_select "header span", text: I18n.t("conversation_console.variant_status.completed")
+      assert_select "details:not([open]) summary", text: I18n.t("conversation_console.background_input")
+    end
     assert_select "article[data-turn-id='#{callback.public_id}'] > div > [data-controller='work-content'] .prose", text: /Here is the finished report/
 
     get conversation_turn_variants_path(@conversation, callback.public_id)

@@ -7,17 +7,10 @@ export function compileContracts(client: Client, executor: ExecutorClient, platf
   void variantRead;
   void client.work.analysis({ workspace_public_id: 'workspace', group_by: 'status', rank_by: 'cost_amount' });
   void platform.modelUsage.analysis({ status: 'abandoned', limit: 5 });
-  void platform.agents.agent('agent').budgets.open({ amount: '0.000000000000000001', starts_at: '2026-10-15T00:00:00Z' }, { idempotencyKey: 'allowance' });
   // @ts-expect-error Analysis windows are exact and have no time bucket unit.
   void client.work.analysis({ unit: 'day' });
   // @ts-expect-error Administrator analysis cannot select a consumer identity.
   void platform.modelUsage.analysis({ agent_public_id: 'agent' });
-  // @ts-expect-error Human profile budgets expose reads only.
-  void client.profile.budgets.open({ amount: '1', starts_at: '2026-10-15T00:00:00Z' }, { idempotencyKey: 'budget' });
-  // @ts-expect-error Human platform profile budgets expose reads only.
-  void platform.profile.budgets.adjust('budget', { kind: 'credit', amount: '1' }, { idempotencyKey: 'budget' });
-  // @ts-expect-error Precise budget amounts must remain decimal strings.
-  void platform.agents.agent('agent').budgets.adjust('budget', { kind: 'credit', amount: 1 }, { idempotencyKey: 'budget' });
   void chat.update({ lock_version: 1, cost_limit: null });
   // @ts-expect-error Cost limits preserve exact decimal strings, never floating-point numbers.
   void chat.update({ lock_version: 1, cost_limit: 1.25 });

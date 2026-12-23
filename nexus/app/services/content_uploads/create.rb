@@ -33,7 +33,7 @@ module ContentUploads
 
       content_type = detected_content_type
       # Blob first, row second, no transaction: an interrupted ingest leaves
-      # an unattached blob, which `SweepUnattachedBlobsJob` already reclaims.
+      # an unattached blob, which `Sweeps::Maintenance` reclaims after grace.
       blob = ActiveStorage::Blob.create_and_upload!(
         io: rewound, filename: derived_filename(content_type),
         content_type: content_type, identify: false

@@ -9,6 +9,7 @@ module Executors
   module Nudge
     WORK_AVAILABLE = "work_available".freeze
     WORK_CANCELED = "work_canceled".freeze
+    OPERATION_READY = "operation_ready".freeze
 
     module_function
 
@@ -40,6 +41,17 @@ module Executors
 
       executor_public_id = node.claimed_by_executor_public_id
       event = { type: WORK_CANCELED, run_public_id: node.run.public_id,
+                task_key: node.node_key }
+      ApplicationRecord.current_transaction.after_commit { publish(executor_public_id, event) }
+    end
+
+    def operation_ready(node)
+      return if node.claimed_at.blank?
+
+      executor_public_id = node.claimed_by_executor_public_id
+      return if executor_public_id.blank?
+
+      event = { type: OPERATION_READY, run_public_id: node.run.public_id,
                 task_key: node.node_key }
       ApplicationRecord.current_transaction.after_commit { publish(executor_public_id, event) }
     end

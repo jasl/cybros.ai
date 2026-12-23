@@ -153,15 +153,6 @@
       "unknown_fixture": "platform_agents.json#/unknown_key_plane_fixture",
       "unknown_behavior": "reject_response"
     },
-    "platform.budget.entry_kind": {
-      "consumers": [
-        "nexus",
-        "sdk"
-      ],
-      "valid_fixture": "platform_budgets.json#/valid_adjust_fixture/entry/kind",
-      "unknown_fixture": "platform_budgets.json#/unknown_entry_kind_fixture",
-      "unknown_behavior": "carry_unknown"
-    },
     "platform.deployment.status": {
       "consumers": [
         "nexus",

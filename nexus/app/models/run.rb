@@ -39,7 +39,7 @@ class Run < ApplicationRecord
   # `approval_mode` and `approval_rules` are FROZEN per turn: the
   # scheduler reads the Run row, never the Agent's newer configuration.
   attr_readonly :account_id, :workspace_id, :creating_user_id,
-    :billing_subject_key, :billing_subject_public_id, :variant_id, :conversation_public_id,
+    :billing_subject_key, :variant_id, :conversation_public_id,
     :prompt_mechanism, :approval_mode, :approval_rules, :lifecycle_hooks, :conversation_reach, :memory_context,
     :agent_configuration, :model_selection, :fallback_models
 
@@ -59,8 +59,10 @@ class Run < ApplicationRecord
 
   has_many :tasks, dependent: :restrict_with_exception, inverse_of: :run
   has_many :run_edges, dependent: :restrict_with_exception, inverse_of: :run
-  has_many :run_append_receipts, dependent: :delete_all, inverse_of: :run
-  has_many :run_create_receipts, dependent: :delete_all, inverse_of: :run
+  has_many :run_append_receipts, -> { where(operation: "run_append") },
+    class_name: "IdempotencyReceipt", as: :host, dependent: :delete_all
+  has_many :run_create_receipts, -> { where(operation: "run_create") },
+    class_name: "IdempotencyReceipt", as: :host, dependent: :delete_all
   # No dependent teardown: the reaper drains the invocations leaves-first
   # (`ModelInvocations::DrainSettled`) and a destroy path that forgot to
   # fails loudly here instead of leaking.
@@ -90,9 +92,8 @@ class Run < ApplicationRecord
   validates :approval_mode, inclusion: { in: User::Configurable::APPROVAL_MODES }
   validates :approval_rules, bounded_json: { bound: :envelope_bound, shape: Array },
     approval_rules: true, allow_nil: true
-  # The FROZEN attribution pair, verified at create through
-  # BillingSubjects::CreateOrVerify — never the raw submitted string; the
-  # usage-receipt writer copies it per step.
+  # Normalized billing attribution key frozen at creation; the usage-receipt
+  # writer copies it onto each step's receipt.
   validates :billing_subject_key, length: { maximum: 128 }, allow_nil: true
   validate :variant_is_run_backed
 

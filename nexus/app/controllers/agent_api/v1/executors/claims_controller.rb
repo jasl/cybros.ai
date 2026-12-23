@@ -70,9 +70,15 @@ class AgentAPI::V1::Executors::ClaimsController < AgentAPI::V1::Executors::BaseC
       # The executable row the inbox lists, not the trace projection:
       # claiming is the fetch, so no runner pages the inbox for the arguments.
       node = result.value.reload
+      now = Time.current
+      deadline_at = node.wall_deadline_at(now)
       render json: {
-        task: Executors::Inbox.row(node),
-        claim: { claim_token: node.claim_token, deadline_at: node.wall_deadline_at },
+        task: Executors::Inbox.row(node, deadline_at: deadline_at, executor: current_executor),
+        claim: {
+          claim_token: node.claim_token,
+          deadline_at: deadline_at,
+          remaining_ms: deadline_at && [((deadline_at - now) * 1000).floor, 0].max,
+        },
       }
     when :not_found
       render_error(:not_found, "Not found", status: :not_found)

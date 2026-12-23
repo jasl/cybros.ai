@@ -181,11 +181,11 @@ class DaemonConfigurationTest < Minitest::Test
     # Only extension management declares its own execution timeout.
     # Application announcements carry no Runner environment document.
     agent = agent_announced(api)
-    assert_equal [["code", nil], ["list_extensions", nil], ["manage_extension", 120_000]],
+    assert_equal [["channel_dispatch", nil], ["code", nil], ["list_extensions", nil], ["manage_extension", 120_000], ["propose_skill", nil]],
       agent.fetch("tools").map { |entry| entry.values_at("name", "timeout_ms") }
     agent.fetch("tools").each do |entry|
       keys = %w[name effect_profile description input_schema]
-      keys << "timeout_ms" unless %w[code list_extensions].include?(entry.fetch("name"))
+      keys << "timeout_ms" unless %w[channel_dispatch code list_extensions propose_skill].include?(entry.fetch("name"))
       assert_equal keys.sort, entry.keys.sort
     end
     assert_empty agent.fetch("environment"), "the environment document is the runner address's"
@@ -195,8 +195,8 @@ class DaemonConfigurationTest < Minitest::Test
       paths.index("/agent_api/v1/profile/configuration"), "the announcements land before the declaration"
     document = JSON.parse(request(daemon, :get, "/runner", token: token).body)
     assert_equal tools.length, document.fetch("runner").fetch("announced"), "the snapshot says what the runner address announced"
-    assert_equal 3, document.fetch("agent").fetch("announced")
-    assert_equal %w[list_extensions manage_extension code], document.fetch("agent").fetch("tools")
+    assert_equal 5, document.fetch("agent").fetch("announced")
+    assert_equal %w[propose_skill channel_dispatch list_extensions manage_extension code], document.fetch("agent").fetch("tools")
   end
 
   # `rho env` rebuilds the runners on the new root through the same site, so
@@ -306,7 +306,7 @@ class DaemonConfigurationTest < Minitest::Test
     daemon.send(:place_runners, about, NexusDoubles::MEMBER_TOKEN, "ws-1")
 
     refute_nil daemon.lineage.runner
-    assert_equal %w[list_extensions manage_extension code], daemon.context.runner_snapshot.fetch(:agent).fetch(:tools)
+    assert_equal %w[propose_skill channel_dispatch list_extensions manage_extension code], daemon.context.runner_snapshot.fetch(:agent).fetch(:tools)
     assert_includes daemon.context.runner_snapshot.fetch(:runner).fetch(:tools), "bash"
     assert_equal %w[agent runner], api.announcements.last.fetch("services").keys
     assert_empty api.runner_announcements
@@ -338,7 +338,7 @@ class DaemonConfigurationTest < Minitest::Test
 
     configuration = declared(api)
     names = configuration.fetch("tool_definitions").map { |entry| entry.dig("function", "name") }
-    assert_equal %w[code list_extensions manage_extension skill spawn], names
+    assert_equal %w[channel_dispatch code list_extensions manage_extension propose_skill skill spawn], names
     assert_equal CATALOG.map { |entry| entry.fetch("canonical_name") } - %w[nexus.conversation.spawn nexus.image.generate], configuration.fetch("kernel_tools")
     assert_equal ["0199-executor"], configuration.fetch("runner_executor_public_ids")
     assert_nil configuration.fetch("runner_tool_names")
@@ -478,7 +478,7 @@ class DaemonConfigurationTest < Minitest::Test
 
     definitions = declared(api).fetch("tool_definitions")
     names = definitions.map { |entry| entry.dig("function", "name") }
-    assert_equal %w[Agent AskUserQuestion Skill code list_extensions manage_extension spawn], names
+    assert_equal %w[Agent AskUserQuestion Skill channel_dispatch code list_extensions manage_extension propose_skill spawn], names
     assert_equal CATALOG.map { |entry| entry.fetch("canonical_name") } -
       %w[nexus.graph.delegate_task nexus.human.ask nexus.skill.load nexus.conversation.spawn nexus.image.generate], declared(api).fetch("kernel_tools"),
       "the alias styles suppress only their superseded plain exports"

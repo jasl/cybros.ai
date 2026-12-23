@@ -97,6 +97,7 @@ test('native ActionCable handshake, confirmation, bearer and unknown event', asy
   const host = await server((_request, response) => { response.writeHead(404); response.end(); });
   const wss = new WebSocketServer({ server: host.http, handleProtocols: protocols => protocols.has('actioncable-v1-json') ? 'actioncable-v1-json' : false });
   let connected = 0;
+  const inference = [];
   let acknowledgeUnsubscribe; const unsubscribed = new Promise(resolve => { acknowledgeUnsubscribe = resolve; });
   wss.on('connection', (socket, request) => {
     connected++; assert.equal(request.headers.authorization, 'Bearer cable-secret'); assert.equal(request.headers.origin, host.url); assert.equal(request.url, '/agent_api/v1/cable');
@@ -105,7 +106,13 @@ test('native ActionCable handshake, confirmation, bearer and unknown event', asy
       const frame = JSON.parse(bytes.toString());
       if (frame.command === 'unsubscribe') { acknowledgeUnsubscribe(); return; }
       if (frame.command !== 'subscribe') return;
-      const identity = JSON.parse(frame.identifier); assert.equal(identity.channel, 'AgentAPI::V1::ConversationEventsChannel'); assert.ok(identity._cybros_sdk_subscription_id);
+      const identity = JSON.parse(frame.identifier); assert.ok(identity._cybros_sdk_subscription_id);
+      if (identity.channel === 'AgentAPI::V1::InferenceRequestEventsChannel') {
+        inference.push([identity.workspace_id, identity.inference_request_id, identity.items]);
+        socket.send(JSON.stringify({ identifier: frame.identifier, type: 'confirm_subscription' }));
+        return;
+      }
+      assert.equal(identity.channel, 'AgentAPI::V1::ConversationEventsChannel');
       socket.send(JSON.stringify({ identifier: frame.identifier, type: 'confirm_subscription' }));
       socket.send(JSON.stringify({ identifier: frame.identifier, message: { event: { public_id: 'event', sequence: 1, cursor: 'opaque', type: 'future_event', resource: { type: 'conversation', public_id: 'conversation' }, occurred_at: '2026-10-15T00:00:00Z', payload: { nested_snake_case: 'kept' } } } }));
     });
@@ -115,6 +122,9 @@ test('native ActionCable handshake, confirmation, bearer and unknown event', asy
     const sub = await realtime.conversationEvents('workspace', 'conversation');
     for await (const event of sub) { assert.equal(event.type, 'future_event'); assert.deepEqual(event.payload, { nested_snake_case: 'kept' }); break; }
     await Promise.race([unsubscribed, new Promise((_resolve, reject) => setTimeout(() => reject(new Error("unsubscribe not received")), 1000))]);
+    await (await realtime.inferenceEvents('workspace', 'request')).close();
+    await (await realtime.inferenceEvents('workspace', 'request', { items: 'lifecycle' })).close();
+    assert.deepEqual(inference, [['workspace', 'request', undefined], ['workspace', 'request', 'lifecycle']]);
     await realtime.close(); assert.equal(connected, 1);
   } finally { await realtime.close(); await new Promise(resolve => wss.close(resolve)); await host.close(); }
 });

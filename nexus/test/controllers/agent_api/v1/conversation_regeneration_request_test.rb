@@ -132,7 +132,7 @@ class AgentAPI::V1::ConversationRegenerationRequestTest < ActionDispatch::Integr
     post path, headers: auth(key), as: :json, params: { regeneration: {} }
     assert_response :accepted
     accepted = response.parsed_body
-    receipt = ConversationCommandReceipt.find_by!(host: conversation, operation: "regeneration", idempotency_key: key)
+    receipt = IdempotencyReceipt.find_by!(host: conversation, operation: "regeneration", idempotency_key: key)
     receipt_path = "#{conversation_path(conversation)}/regeneration_receipt"
     clear_enqueued_jobs
     assert_no_changes -> { [receipt.reload.attributes, turn.reload.attributes, turn.variants.count] } do
@@ -151,7 +151,7 @@ class AgentAPI::V1::ConversationRegenerationRequestTest < ActionDispatch::Integr
     assert_response :not_found
 
     receipt.update_columns(created_at: 25.hours.ago)
-    assert_no_difference "ConversationCommandReceipt.count" do
+    assert_no_difference "IdempotencyReceipt.count" do
       get receipt_path, headers: auth, params: { idempotency_key: key }
       assert_response :not_found
     end

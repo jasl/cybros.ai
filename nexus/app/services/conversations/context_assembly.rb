@@ -186,7 +186,7 @@ module Conversations
         ANSWER_ROOM_FRACTION = 0.125
         # The request's seal refuses what it cannot store: history's bytes
         # are fitted to what the floors leave of it, as its tokens are.
-        SEAL_BYTES = Nexus::SizeBounds.fetch(:snapshot_bound)
+        SEAL_BYTES = Nexus::SizeBounds.fetch(:composed_body_bound)
         # With ONE optional child no strategy is distinguishable: the
         # allocator's own default, no grammar word.
         STRATEGY = "proportional".freeze

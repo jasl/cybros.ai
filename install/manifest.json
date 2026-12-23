@@ -26,7 +26,6 @@
       "agents/rho/rho-ingress-telegram",
       "agents/rho/rho-acp",
       "agents/rho/rho-acp-client",
-      "agents/rho/rho-t3",
       "agents/rho/rho"
     ],
     "entry": "agents/rho/rho/exe/rho",
@@ -38,7 +37,7 @@
     "version": "4.0.10",
     "ruby": "4.0.10",
     "provenance": "Homebrew portable-ruby: Homebrew/brew Library/Homebrew/vendor/portable-ruby-version and the four vendor/portable-ruby-<arch>-<os> files; homebrew-core Formula/p/portable-ruby.rb bottle block",
-    "bundler": "4.1.0",
+    "bundler": "4.1.2",
     "bundler_provenance": "agents/rho/rho/Gemfile.lock BUNDLED WITH (the lock's version is installed into the portable Ruby always)",
     "headers": {
       "Authorization": "Bearer QQ=="
@@ -282,21 +281,21 @@
       }
     },
     "playwright-core": {
-      "version": "1.64.0",
+      "version": "1.65.1",
       "profiles": [
         "dev"
       ],
       "into": "lib/playwright/package",
       "unpack": "tree",
       "derived_from": {
-        "value": "1.64.0",
-        "provenance": "playwright-ruby-client 1.64.x Playwright::COMPATIBLE_PLAYWRIGHT_VERSION (agents/rho/rho-browser); the gem and the driver move in lock-step, upstream latest is not followed"
+        "value": "1.65.1",
+        "provenance": "playwright-ruby-client 1.65.x Playwright::COMPATIBLE_PLAYWRIGHT_VERSION (agents/rho/rho-browser); the gem and the driver move in lock-step, upstream latest is not followed"
       },
       "verification": "computed-sha256 (the registry document carries only a sha1 shasum and a sha512 integrity; `rake install:bump` hashes the tarball)",
       "artifacts": {
         "all": {
-          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.0.tgz",
-          "sha256": "90c8b6b19da0a1b1e9a004cd6ff3e49e82668a0856e01efcc0e2d9c2b4466bb6",
+          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+          "sha256": "6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e",
           "members": []
         }
       }
@@ -402,7 +401,7 @@
       ]
     },
     "chromium": {
-      "provenance": "playwright-core 1.64.0 lib/coreBundle.js native dependency table, the `chromium` list per distro, read at bump",
+      "provenance": "playwright-core 1.65.1 lib/coreBundle.js native dependency table, the `chromium` list per distro, read at bump",
       "ubuntu26.04": [
         "libasound2t64",
         "libatk-bridge2.0-0t64",
@@ -593,7 +592,6 @@
     "cowork_python": "3.15",
     "native_coding": {
       "packages": [
-        "t3@0.1.2",
         "@openai/codex@0.164.0",
         "@anthropic-ai/claude-code@2.1.309"
       ],
@@ -601,7 +599,7 @@
         "@anthropic-ai/claude-code"
       ],
       "verification": "npm registry integrity, exact package versions; native platform packages are selected by npm",
-      "note": "T3 0.1.2 uses orchestration protocol 2. Update this group only after rho-t3 protocol validation."
+      "note": "Pinned CLI coding harnesses available inside the toolchains container image."
     }
   }
 }

@@ -117,6 +117,7 @@ class Executor < ApplicationRecord
     with_lock do
       unless revoked?
         update!(status: :revoked, presence_connection_id: nil, presence_server_id: nil, connected_at: nil)
+        revoke_transport_tokens_now
       end
     end
     self.class.current_transaction.after_commit do
@@ -130,13 +131,16 @@ class Executor < ApplicationRecord
   # as a pairing marker, so a repeat is a no-op.
   def revoke_credentials
     with_lock do
-      update!(
-        credential_epoch: credential_epoch + 1,
-        last_seen_at: nil,
-        presence_connection_id: nil,
-        presence_server_id: nil,
-        connected_at: nil
-      ) unless revoked?
+      unless revoked?
+        update!(
+          credential_epoch: credential_epoch + 1,
+          last_seen_at: nil,
+          presence_connection_id: nil,
+          presence_server_id: nil,
+          connected_at: nil
+        )
+        revoke_transport_tokens_now
+      end
     end
     :revoked
   end
@@ -176,6 +180,7 @@ class Executor < ApplicationRecord
             presence_server_id: nil,
             connected_at: nil
           )
+          revoke_transport_tokens_now
           :converged
         end
       end
@@ -195,6 +200,12 @@ class Executor < ApplicationRecord
   end
 
   private
+
+    def revoke_transport_tokens_now
+      now = Time.current
+      AccessToken.where(executor_id: id, revoked_at: nil).update_all(revoked_at: now, updated_at: now)
+      RefreshTokenFamily.where(executor_id: id, revoked_at: nil).update_all(revoked_at: now, updated_at: now)
+    end
 
     def runner_identity_key_changed?
       new_record? || will_save_change_to_manager_id?

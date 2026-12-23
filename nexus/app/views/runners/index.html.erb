@@ -1,76 +1,48 @@
 <% content_for :title, t("runners.index.my_runners") %>
 
-<div class="space-y-8">
-  <%= render layout: "shared/page_header", locals: { title: t("runners.index.my_runners"), description: t("runners.index.machines_you_manage_as_execution_capacity_runners_and_tools") } do %>
-    <%= link_to t("runners.index.connect_runner"), runner_connection_path, class: "btn btn-primary btn-sm" %>
+<% filtered = @kind.present? || @status != "active" %>
+<div class="space-y-10">
+  <% filters = capture do %>
+    <%= form_with url: runners_path, method: :get, class: "inventory-filters" do |form| %>
+      <div>
+        <%= form.label :kind, t("runner_resources.kind"), class: "form-label" %>
+        <%= form.select :kind, [[t("runner_resources.all_kinds"), ""], *Executor::MACHINE_KINDS.map { |kind| [machine_kind_label(kind), kind] }], { selected: @kind }, class: "form-select" %>
+      </div>
+      <div>
+        <%= form.label :status, t("runner_resources.status"), class: "form-label" %>
+        <%= form.select :status, [[t("runner_resources.statuses.active"), "active"], [t("runner_resources.statuses.revoked"), "revoked"], [t("runner_resources.all_statuses"), "all"]], { selected: @status }, class: "form-select" %>
+      </div>
+      <%= form.submit t("runner_resources.filter"), class: "action-secondary" %>
+      <%= link_to t("agent_resources.clear"), runners_path, class: "action-quiet action-small" if filtered %>
+    <% end %>
   <% end %>
-
-  <%= form_with url: runners_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
-    <div>
-      <%= form.label :kind, t("runner_resources.kind"), class: "mb-1 block text-sm" %>
-      <%= form.select :kind, [[t("runner_resources.all_kinds"), ""], *Executor::MACHINE_KINDS.map { |kind| [machine_kind_label(kind), kind] }], { selected: @kind }, class: "select select-sm" %>
+  <%= render layout: "shared/page_header", locals: { filters:, title: t("runners.index.my_runners"), description: t("runners.index.machines_you_manage_as_execution_capacity_runners_and_tools") } do %>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= link_to t("runner_resources.mcp_connections"), settings_mcp_connections_path, class: "action-quiet action-small" %>
+      <%= link_to t("runners.index.connect_runner"), runner_connection_path, class: "action-primary" %>
     </div>
-    <div>
-      <%= form.label :status, t("runner_resources.status"), class: "mb-1 block text-sm" %>
-      <%= form.select :status, [[t("runner_resources.statuses.active"), "active"], [t("runner_resources.statuses.revoked"), "revoked"], [t("runner_resources.all_statuses"), "all"]], { selected: @status }, class: "select select-sm" %>
-    </div>
-    <%= form.submit t("runner_resources.filter"), class: "btn btn-sm" %>
-    <%= link_to t("runner_resources.mcp_connections"), settings_mcp_connections_path, class: "btn btn-ghost btn-sm" %>
   <% end %>
 
   <% if @runners.any? %>
-    <section class="max-w-full overflow-x-auto rounded-box border border-base-300 bg-base-200">
-      <table class="table">
-        <thead>
-          <tr>
-            <th><%= t("runners.index.machine") %></th>
-            <th><%= t("runners.index.scope") %></th>
-            <th><%= t("runners.index.credential_readiness") %></th>
-            <th><%= t("runners.index.registered") %></th>
-            <th><%= t("runners.index.presence") %></th>
-            <th class="text-end"><%= t("runners.index.actions") %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @runners.each do |runner| %>
-            <% readiness = @runner_credential_readiness.fetch(runner.id) %>
-            <tr data-runner-id="<%= runner.public_id %>">
-              <td>
-                <%= link_to runner.display_name, runner_path(runner), class: "link link-hover block font-medium wrap-anywhere" %>
-                <span class="block text-xs text-base-content/60" data-executor-kind="<%= runner.executor_kind %>"><%= machine_kind_label(runner.executor_kind) %></span>
-                <% if runner.revoked? %>
-                  <span class="badge badge-ghost badge-sm"><%= t("runner_resources.statuses.revoked") %></span>
-                <% end %>
-              </td>
-              <td>
-                <span class="<%= badge_classes(runner.account_wide?, tone: :info, extra: "whitespace-nowrap") %>">
-                  <%= t("runners.assignment_scopes.#{runner.assignment_scope}") %>
-                </span>
-              </td>
-              <td>
-                <span class="<%= badge_classes(readiness == :ready, tone: :success, extra: "whitespace-nowrap") %>">
-                  <%= t("executors.credential_readiness.#{readiness}") %>
-                </span>
-              </td>
-              <td class="text-base-content/60 whitespace-nowrap" title="<%= runner.created_at.iso8601 %>">
-                <%= t("runners.index.elapsed_ago", elapsed: (time_ago_in_words(runner.created_at))) %>
-              </td>
-              <td class="text-base-content/60 whitespace-nowrap" title="<%= runner.last_seen_at&.iso8601 %>">
-                <%= presence_label(runner) %>
-              </td>
-              <td class="text-end">
-                <%= link_to t("agents.index.manage"), runner_path(runner), class: "btn btn-ghost btn-sm", aria: { label: t("agents.index.manage_member", member: runner.display_name) } %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </section>
-
-    <%= render "shared/pagination_footer", pagy: @runners_pagy, noun: "runners", aria_label: t("runners.index.runner_pages") %>
+    <div>
+      <ul role="list" class="ruled-list">
+        <% @runners.each do |runner| %>
+          <li data-runner-id="<%= runner.public_id %>">
+            <%= render "shared/directory_item", name: runner.display_name, path: runner_path(runner),
+              status: runner.status, status_label: t("runner_resources.statuses.#{runner.status}"), subtitle: tag.span(machine_kind_label(runner.executor_kind), data: { executor_kind: runner.executor_kind }), facts: [
+                [t("runners.index.scope"), t("runners.assignment_scopes.#{runner.assignment_scope}")],
+                [t("runners.index.credential_readiness"), t("executors.credential_readiness.#{@runner_credential_readiness.fetch(runner.id)}")],
+                [t("runners.index.presence"), tag.span(presence_label(runner), title: runner.last_seen_at&.iso8601)],
+                [t("runners.index.registered"), tag.time(t("runners.index.elapsed_ago", elapsed: time_ago_in_words(runner.created_at)), datetime: runner.created_at.iso8601, title: runner.created_at.iso8601)],
+              ] %>
+          </li>
+        <% end %>
+      </ul>
+      <%= render "shared/pagination_footer", pagy: @runners_pagy, noun: "runners", aria_label: t("runners.index.runner_pages") %>
+    </div>
   <% else %>
-    <%= render "shared/empty_state",
-      title: t(@kind || @status != "active" ? "runner_resources.no_matches" : "runners.index.no_runners_connected"),
-      description: t("runners.index.a_runner_connects_itself_start_it_on_the_machine") %>
+    <%= render "shared/empty_state", standalone: true,
+      title: t(filtered ? "runner_resources.no_matches" : "runners.index.no_runners_connected"),
+      description: (t("runners.index.a_runner_connects_itself_start_it_on_the_machine") unless filtered) %>
   <% end %>
 </div>

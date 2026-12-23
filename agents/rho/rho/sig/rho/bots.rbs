@@ -29,6 +29,8 @@ module Rho
         def bot_detail: (untyped request, untyped ctx) -> untyped
         def bot_history: (untyped request, untyped ctx) -> untyped
         def bot_command: (untyped request, untyped ctx, String action) -> untyped
+        def channel_bot_conversation: (untyped client, String target, String workspace) -> untyped
+        def personal_desk: (client: untyped, workspace_public_id: String, ?owner_speaker_public_id: String?, ?default_runner_executor_public_id: String?) -> untyped
         def bot_settings_gate: (untyped client, String agent_public_id) { () -> untyped } -> untyped
       end
       include Bots

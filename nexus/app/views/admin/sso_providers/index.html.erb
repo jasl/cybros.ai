@@ -1,49 +1,63 @@
 <% content_for :title, t("sso.authentication") %>
-<div class="max-w-4xl space-y-6">
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-semibold"><%= t("sso.authentication") %></h1>
-    <%= link_to t("sso.add"), new_admin_sso_provider_path, class: "btn btn-sm" %>
-  </header>
+<div class="space-y-10 sm:space-y-12">
+  <%= render layout: "shared/page_header", locals: { title: t("sso.authentication") } do %>
+    <%= link_to t("sso.add"), new_admin_sso_provider_path, class: "action-primary" %>
+  <% end %>
   <section class="space-y-3">
-    <h2 class="text-lg font-semibold"><%= t("sso.providers") %></h2>
-    <% if @providers.empty? %><p><%= t("sso.no_providers") %></p><% end %>
-    <% @providers.each do |provider| %>
-      <div class="rounded-box border border-base-300 p-4">
-        <%= link_to provider.name, admin_sso_provider_path(provider), class: "link font-medium" %>
-        <p class="break-all text-sm"><%= provider.issuer %></p>
-        <small><%= t(provider.enabled? ? "sso.enabled" : "sso.disabled") %> · <%= t("sso.binding_count", count: @counts.fetch(provider.id, 0)) %></small>
-      </div>
-    <% end %>
-  </section>
-  <section class="space-y-2 rounded-box border border-base-300 p-4">
-    <h2 class="text-lg font-semibold"><%= t("sso.policy") %></h2>
-    <p><%= t(Current.account.sso_only? ? "sso.policy_sso" : "sso.policy_mixed") %></p>
-    <p><%= t("sso.coverage", ready: @active_count - @uncovered_pagy.count, total: @active_count) %></p>
-    <p><%= t("sso.admin_coverage", ready: @covered_admins, total: @admin_count) %></p>
-    <% if @password_count %><p><%= t("sso.password_count", count: @password_count) %></p><% end %>
-    <% if @uncovered.any? %>
-      <h3 class="font-medium"><%= t("sso.uncovered") %></h3>
-      <ul class="list-disc pl-5">
-        <% @uncovered.each do |user| %>
-          <li><%= link_to user.display_name, admin_user_path(user), class: "link" %> · <%= user.identity.email %> · <%= t("members.roles.#{user.role}") %></li>
+    <h2 class="section-heading"><%= t("sso.providers") %></h2>
+    <% if @providers.empty? %>
+      <%= render "shared/empty_state", title: t("sso.no_providers") %>
+    <% else %>
+      <ul role="list" class="ruled-list">
+        <% @providers.each do |provider| %>
+          <% status = provider.enabled? ? "enabled" : "disabled" %>
+          <li>
+            <%= render "shared/directory_item", name: provider.name, path: admin_sso_provider_path(provider),
+              status:, status_label: t("sso.#{status}"), subtitle: provider.issuer,
+              description: t("sso.binding_count", count: @counts.fetch(provider.id, 0)), facts: [] %>
+          </li>
         <% end %>
       </ul>
-      <%= render "shared/pagination_footer", pagy: @uncovered_pagy, noun: "users", aria_label: t("sso.uncovered") %>
     <% end %>
-    <% if @policy_verified %>
-      <p role="status"><%= t("sso_identity.verified") %></p>
-    <% else %>
-      <%= render "sso/verify_sources", providers: @proof_sources.map(&:sso_provider), action_name: "sso_policy", target: @policy_mode, return_to: admin_sso_providers_path %>
-    <% end %>
-    <%= form_with url: admin_sso_policy_path, method: :patch do |form| %>
-      <% if !@policy_verified && !Current.account.sso_only? && Current.identity.password_digest.present? %>
-        <%= form.label :current_password, t("sso.current_password"), class: "label" %>
-        <%= form.password_field :current_password, autocomplete: "current-password", class: "input input-sm" %>
+  </section>
+  <section class="@container space-y-5" aria-labelledby="sso-policy-heading">
+    <header>
+      <h2 id="sso-policy-heading" class="section-heading"><%= t("sso.policy") %></h2>
+      <p class="mt-1 description-text"><%= t(Current.account.sso_only? ? "sso.policy_sso" : "sso.policy_mixed") %></p>
+    </header>
+    <div class="ruled-section grid gap-x-8 gap-y-6 pt-6 @3xl:grid-cols-2">
+      <div class="min-w-0 space-y-3">
+        <h3 class="section-heading"><%= t("sso.readiness") %></h3>
+        <%= render "shared/facts_panel", facts: {
+          t("sso.coverage") => t("sso.ready_count", ready: @active_count - @uncovered_pagy.count, total: @active_count),
+          t("sso.admin_coverage") => t("sso.ready_count", ready: @covered_admins, total: @admin_count),
+        } %>
+      </div>
+      <div class="min-w-0 space-y-4">
+        <% if @password_count %><p class="description-text"><%= t("sso.password_count", count: @password_count) %></p><% end %>
+        <% if @policy_verified %>
+          <p class="body-copy" role="status"><%= t("sso_identity.verified") %></p>
+        <% else %>
+          <%= render "sso/verify_sources", providers: @proof_sources.map(&:sso_provider), action_name: "sso_policy", target: @policy_mode, return_to: admin_sso_providers_path %>
+        <% end %>
+        <%= form_with url: admin_sso_policy_path, method: :patch, class: "space-y-4", html: { aria: { describedby: "sso-existing-sessions" } } do |form| %>
+          <% if !@policy_verified && !Current.account.sso_only? && Current.identity.password_digest.present? %>
+            <div>
+              <%= form.label :current_password, t("sso.current_password"), class: "form-label" %>
+              <%= form.password_field :current_password, autocomplete: "current-password", class: "form-input w-full" %>
+            </div>
+          <% end %>
+          <%= form.hidden_field :mode, value: @policy_mode %>
+          <%= form.submit t(Current.account.sso_only? ? "sso.switch_mixed" : "sso.switch_only"), class: "action-primary",
+                disabled: !Current.account.sso_only? && @uncovered_pagy.count.positive? %>
+        <% end %>
+        <p id="sso-existing-sessions" class="description-text"><%= t("sso.existing_sessions") %></p>
+      </div>
+    </div>
+    <% if @uncovered.any? %>
+      <%= render layout: "admin/sso_providers/members", locals: { members: @uncovered, pagy: @uncovered_pagy, title: t("sso.uncovered"), heading: :h3 } do |member| %>
+        <span class="description-text"><%= t("members.roles.#{member.role}") %></span>
       <% end %>
-      <%= form.hidden_field :mode, value: @policy_mode %>
-      <%= form.submit t(Current.account.sso_only? ? "sso.switch_mixed" : "sso.switch_only"), class: "btn btn-sm",
-            disabled: !Current.account.sso_only? && @uncovered_pagy.count.positive? %>
     <% end %>
-    <small><%= t("sso.existing_sessions") %></small>
   </section>
 </div>

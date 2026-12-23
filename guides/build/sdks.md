@@ -58,8 +58,10 @@ Use the Member client's `work` resource for cross-Workspace queries:
 | Query | Ruby | TypeScript | Rust |
 | --- | --- | --- | --- |
 | Global Runs | `client.work.runs(...)` | `client.work.runs(...)` | `client.work().runs(&query)` |
+| Run candidates | `client.work.run_candidates(...)` | `client.work.runCandidates(...)` | `client.work().run_candidates(&query)` |
 | Attention | `client.work.attention(...)` | `client.work.attention(...)` | `client.work().attention(&query)` |
 | Work report | `client.work.report(...)` | `client.work.report(...)` | `client.work().report(&query)` |
+| Work analysis | `client.work.analysis(...)` | `client.work.analysis(...)` | `client.work().analysis(&query)` |
 
 These reads use the member's current access. They return typed Run pages,
 Task attention pages and work reports; commands remain on the existing scoped

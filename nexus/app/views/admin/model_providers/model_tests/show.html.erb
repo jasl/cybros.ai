@@ -1,23 +1,19 @@
 <% content_for :title, t("admin.model_providers.model_tests.show.test_model_connection") %>
-<div class="space-y-8">
+<div class="mx-auto max-w-4xl space-y-8">
   <%= render "admin/model_providers/header", provider: @provider, title: t("admin.model_providers.model_tests.show.test_model_connection"), current: :test, description: t("admin.model_providers.model_tests.show.test_a_model_using_the_saved_provider_connection") %>
-  <%= turbo_frame_tag "model-connection-test" do %>
-  <section class="space-y-4" aria-label="<%= t("admin.model_providers.model_tests.show.model_connection_test") %>">
-    <p class="text-sm font-medium wrap-anywhere"><%= @model.fetch(:ref) %></p>
-    <p class="max-w-prose text-sm leading-relaxed text-base-content/60"><%= t("admin.model_providers.model_tests.show.this_sends_one_small_request_for_this_model_s") %></p>
-    <p class="max-w-prose text-sm leading-relaxed text-base-content/60"><%= t("admin.model_providers.model_tests.show.a_definite_model_not_found_response_marks_this_model") %></p>
-    <%= form_with url: admin_model_provider_model_test_path(@provider.fetch(:id)), scope: :model_test do |form| %>
-      <%= form.hidden_field :model, value: @model.fetch(:ref) %>
-      <%= form.hidden_field :expected_lock_version, value: @provider.fetch(:lock_version) %>
-      <%= form.submit t("admin.model_providers.model_tests.show.run_connection_test"), class: "btn btn-primary btn-sm", data: { turbo_submits_with: t("admin.model_providers.model_tests.show.testing") } %>
-    <% end %>
+  <%= turbo_frame_tag "model-connection-test", class: "block space-y-6" do %>
+    <%= render "shared/facts_panel", facts: {
+      t("admin.model_providers.model_tests.show.model") => tag.code(@model.fetch(:ref), class: "font-mono"),
+    } %>
+
     <% if @rate_limited %>
-      <p class="text-sm text-error" role="alert"><%= t("admin.model_providers.test_rate_limited") %></p>
+      <%= render layout: "shared/alert", locals: { tone: :error, icon: "heroicons--x-circle-20-solid text-red-400" } do %>
+        <p><%= t("admin.model_providers.test_rate_limited") %></p>
+      <% end %>
     <% end %>
     <% if @test_result %>
-      <div class="rounded-box border border-base-300 bg-base-200 p-4 space-y-2 text-sm" role="status">
-        <p><%= model_connection_test_message(@test_result.outcome) %></p>
-        <p class="text-base-content/60"><%= t("admin.model_providers.model_tests.show.duration_ms", duration: (@test_result.duration_ms)) %><% if @test_result.http_status %> <%= t("admin.model_providers.model_tests.show.http_status", status: (@test_result.http_status)) %><% end %></p>
+      <div class="body-copy space-y-3" role="status">
+        <p class="font-semibold"><%= model_connection_test_message(@test_result.outcome) %></p>
         <% if @test_result.availability_update == :stale %>
           <p><%= t("admin.model_providers.model_tests.show.settings_changed_during_this_test_the_result_was_not") %></p>
         <% elsif %i[invalid not_found].include?(@test_result.availability_update) %>
@@ -25,8 +21,24 @@
         <% elsif @test_result.outcome == :model_not_found %>
           <p><%= t("admin.model_providers.model_tests.show.this_model_is_now_marked_invalid_and_hidden_from") %></p>
         <% end %>
+        <% facts = {
+          t("admin.model_providers.model_tests.show.duration") => (t("admin.model_providers.model_tests.show.duration_ms", duration: @test_result.duration_ms) unless @test_result.duration_ms.nil?),
+          t("admin.model_providers.model_tests.show.http_status") => @test_result.http_status,
+        }.compact %>
+        <%= render "shared/facts_panel", facts: facts if facts.any? %>
       </div>
     <% end %>
-  </section>
+
+    <%= form_with url: admin_model_provider_model_test_path(@provider.fetch(:id)), scope: :model_test,
+      class: "ruled-section flex flex-wrap items-start justify-between gap-4 pt-5" do |form| %>
+      <div id="model-test-effects" class="min-w-0 max-w-prose flex-1 basis-72 space-y-2 description-text">
+        <p><%= t("admin.model_providers.model_tests.show.this_sends_one_small_request_for_this_model_s") %></p>
+        <p><%= t("admin.model_providers.model_tests.show.a_definite_model_not_found_response_marks_this_model") %></p>
+      </div>
+      <%= form.hidden_field :model, value: @model.fetch(:ref) %>
+      <%= form.hidden_field :expected_lock_version, value: @provider.fetch(:lock_version) %>
+      <%= form.submit t("admin.model_providers.model_tests.show.run_connection_test"), class: "action-primary",
+        aria: { describedby: "model-test-effects" }, data: { turbo_submits_with: t("admin.model_providers.model_tests.show.testing") } %>
+    <% end %>
   <% end %>
 </div>

@@ -13,7 +13,8 @@ module ContentBodies
   module Measure
     module_function
 
-    BOUND = :snapshot_bound
+    ENTRY_BOUND = :snapshot_bound
+    BOUND = :composed_body_bound
 
     Measured = Data.define(:bytes, :bound, :refusal) do
       def within_bound? = refusal.nil?
@@ -24,14 +25,17 @@ module ContentBodies
       of_sizes(entries.map { |payload| Nexus::CanonicalJson.bytesize(payload) })
     end
 
-    # The same rule over sizes a caller already has (the seal addresses
-    # every entry for its digest and holds the byte count beside it).
+    # Each individual entry must fit `snapshot_bound` (1 MiB), while the
+    # multi-entry aggregate fits `composed_body_bound` (8 MiB, covering 1M+ token windows).
     def of_sizes(sizes)
-      bound = Nexus::SizeBounds.fetch(BOUND)
+      entry_bound = Nexus::SizeBounds.fetch(ENTRY_BOUND)
+      agg_bound = Nexus::SizeBounds.fetch(BOUND)
       bytes = sizes.sum
-      within = sizes.all? { |size| Nexus::SizeBounds.bytes_within?(BOUND, size) } &&
-        Nexus::SizeBounds.bytes_within?(BOUND, bytes)
-      Measured.new(bytes: bytes, bound: bound, refusal: within ? nil : Nexus::SizeBounds::REJECTION)
+      entry_ok = sizes.all? { |size| size <= entry_bound }
+      agg_ok = bytes <= agg_bound
+      within = entry_ok && agg_ok
+      effective_bound = !entry_ok ? entry_bound : agg_bound
+      Measured.new(bytes: bytes, bound: effective_bound, refusal: within ? nil : Nexus::SizeBounds::REJECTION)
     end
   end
 end

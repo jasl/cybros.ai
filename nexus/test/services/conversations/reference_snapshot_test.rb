@@ -269,10 +269,10 @@ class Conversations::ReferenceSnapshotTest < ActiveJob::TestCase
   end
 
   test "retained work can exceed one request body while the ordinary history fit bounds what is sent" do
-    _turn, run = running!("keep both results")
-    tools!(run, %w[first second])
-    settle!(run, "first", "A" * 600_000)
-    settle!(run, "second", "B" * 600_000)
+    _turn, run = running!("keep all results")
+    names = (1..9).map { |i| "part_#{i}" }
+    tools!(run, names)
+    names.each_with_index { |name, idx| settle!(run, name, (idx.even? ? "A" : "B") * 950_000) }
 
     side = fork!
     reference = side.turns.sole.active_variant.content_bodies.find_by!(role: "reference")
@@ -280,9 +280,9 @@ class Conversations::ReferenceSnapshotTest < ActiveJob::TestCase
     # byte_size is the body's readable-text projection, not storage size.
     # The same canonical measure the request seal uses must exceed its wall.
     storage = ContentBodies::Measure.call(reference.entry_payloads)
-    assert_operator storage.bytes, :>, Nexus::SizeBounds::BOUNDS.fetch(:snapshot_bound).fetch(:value)
+    assert_operator storage.bytes, :>, Nexus::SizeBounds::BOUNDS.fetch(:composed_body_bound).fetch(:value)
     assert_not_predicate storage, :within_bound?
-    assert_equal [600_000, 600_000], entries(side).select { |entry| entry["type"] == "tool_result_item" }
+    assert_equal Array.new(9, 950_000), entries(side).select { |entry| entry["type"] == "tool_result_item" }
       .map { |entry| entry.dig("payload", "output").bytesize }
     fitted = Conversations::ContextAssembly::ChatHistory.call(conversation: side,
       answerer: @agent, byte_budget: 4096)

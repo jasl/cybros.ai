@@ -625,6 +625,23 @@ class MemoryReviewTest < Minitest::Test
     assert_operator JSON.generate(input).bytesize, :<, 64 * 1024
   end
 
+  def test_every_turns_cadence_waits_for_the_configured_turn_span
+    cadence = Rho::MemoryReview::Defaults.from_configuration(
+      { "auto_enable" => true, "path" => PATH, "model" => "test/reviewer", "every_turns" => 5 }
+    )
+    assert_equal 5, cadence.every_turns
+
+    (0..3).each do |pos|
+      review(defaults: cadence).settled(settlement(source(position: pos)))
+      assert_empty @workspace.forks
+    end
+
+    fifth = source(position: 4)
+    review(defaults: cadence).settled(settlement(fifth))
+    assert_equal 1, @workspace.forks.length
+    assert_equal fifth.active_variant.prompt_text, input.fetch("prompt")
+  end
+
   private
 
     def review(defaults: Rho::MemoryReview::Defaults.none)

@@ -1,44 +1,47 @@
 <% content_for :title, t("agents.api_keys.kinds.#{key_kind}") %>
 
 <div class="space-y-6">
-  <%= render "shared/back_navigation", path: agent_path(@agent), label: @agent.display_name %>
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div class="space-y-1">
-      <h1 class="text-xl font-medium tracking-tight"><%= t("agents.api_keys.kinds.#{key_kind}") %></h1>
-      <p class="text-sm text-base-content/60"><%= @agent.display_name %></p>
-      <p class="text-sm text-base-content/60"><%= t("agents.api_keys.purposes.#{key_kind}") %></p>
-    </div>
-    <%= link_to t("agents.api_keys.create"), new_key_path, class: "btn btn-primary btn-sm" %>
-  </header>
+  <%= render layout: "shared/page_header", locals: {
+    title: t("agents.api_keys.kinds.#{key_kind}"),
+    description: t("agents.api_keys.purposes.#{key_kind}"),
+    back: { path: agent_path(@agent), label: @agent.display_name },
+  } do %>
+    <%= link_to t("agents.api_keys.create"), new_key_path, class: "action-primary" if @agent.active? %>
+  <% end %>
   <% if @keys.any? %>
-    <div class="overflow-x-auto rounded-box border border-base-300 bg-base-200">
-      <table class="table">
+    <%= render layout: "shared/table_panel", locals: { pagy: @keys_pagy, noun: "api_keys", aria_label: t("agents.api_keys.pages") } do %>
+      <table class="data-table">
         <thead><tr>
-          <th><%= t("agents.api_keys.name") %></th>
-          <th><%= t("agents.api_keys.status") %></th>
-          <th><%= t("agents.api_keys.last_used") %></th>
-          <th class="text-end"><%= t("agents.api_keys.action") %></th>
+          <th scope="col"><%= t("agents.api_keys.name") %></th>
+          <th scope="col" class="hidden @3xl:table-cell"><%= t("agents.api_keys.status") %></th>
+          <th scope="col" class="hidden @3xl:table-cell"><%= t("agents.api_keys.last_used") %></th>
+          <th scope="col" class="text-end"><%= t("agents.api_keys.action") %></th>
         </tr></thead>
         <tbody>
           <% @keys.each do |key, projection| %>
             <tr data-api-key-id="<%= key.public_id %>">
-              <td><span class="block font-medium"><%= key.name %></span><span class="block text-xs text-base-content/60"><%= key.note %></span></td>
-              <td><%= t(projection.fetch(:usable) ? "agents.api_keys.active" : "agents.api_keys.inactive") %></td>
-              <td><%= key.last_used_at ? l(key.last_used_at, format: :short) : t("agents.show.never") %></td>
-              <td class="text-end">
+              <% status_label = t(projection.fetch(:usable) ? "agents.api_keys.active" : "agents.api_keys.inactive") %>
+              <% details = [
+                [t("agents.api_keys.status"), tag.span(status_label, class: badge_classes(projection.fetch(:usable), tone: :success))],
+                [t("agents.api_keys.last_used"), key.last_used_at ? local_time_tag(key.last_used_at) : t("agents.show.never")],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <span class="block font-medium"><%= key.name %></span>
+                <span class="block text-sm font-normal text-zinc-500 wrap-anywhere dark:text-zinc-400"><%= key.note %></span>
+              <% end %>
+              <td class="text-end align-middle">
                 <% unless key.revoked? %>
                   <%= button_to t("agents.api_keys.revoke"), key_revocation_path(key), method: :post,
-                    class: "btn btn-ghost btn-sm", aria: { label: t("agents.api_keys.revoke_named", name: key.name) },
-                    data: { turbo_confirm: t("agents.api_keys.revoke_confirm", name: key.name) } %>
+                    class: "action-quiet action-small whitespace-nowrap", aria: { label: t("agents.api_keys.revoke_named", name: key.name) },
+                    data: { turbo_confirm_tone: "error", turbo_confirm: t("agents.api_keys.revoke_confirm", name: key.name) } %>
                 <% end %>
               </td>
             </tr>
           <% end %>
         </tbody>
       </table>
-    </div>
-    <%= render "shared/pagination_footer", pagy: @keys_pagy, noun: "api_keys", aria_label: t("agents.api_keys.pages") %>
+    <% end %>
   <% else %>
-    <p class="text-sm text-base-content/60"><%= t("agents.api_keys.empty") %></p>
+    <%= render "shared/empty_state", title: t("agents.api_keys.empty"), icon: "heroicons--key", standalone: true %>
   <% end %>
 </div>

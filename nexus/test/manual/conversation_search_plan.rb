@@ -1,5 +1,5 @@
 # Run only after test workers stop. Uses the normal application schema, real
-# Conversation/Turn/Variant/Body/Fragment owners and production Search SQL.
+# Conversation/Turn/Variant/ContentBody owners and production Search SQL.
 # Bulk synthetic fixture creation is a query-plan diagnostic, not writer or
 # throughput measurement. All synthetic rows roll back; physical index
 # maintenance performed by the diagnostic need not roll back.
@@ -33,12 +33,6 @@ ApplicationRecord.transaction do
   projections = ApplicationRecord.with_connection do |connection|
     texts.to_h { |text| [text, Nexus::SearchTerms.for([text], connection: connection)] }
   end
-  fragments = texts.to_h do |text|
-    payload = { "text" => text }
-    address = Nexus::ContentAddress.for(account_id: account.id, payload: payload)
-    fragment = ContentFragment.find_or_create_by!(account: account, digest: address.digest) { |row| row.payload = payload }
-    [text, fragment.id]
-  end
 
   turns = Turn.insert_all!(conversations.flat_map do |conversation|
     125.times.map do |position|
@@ -65,15 +59,11 @@ ApplicationRecord.transaction do
   body_rows = variants.map do |variant|
     text = text_for.call(positions.fetch(variant.fetch("turn_id")))
     { account_id: account.id, variant_id: variant.fetch("id"), role: "content",
+      entries: [{ "text" => text }],
       readable_text: text, byte_size: text.bytesize, search_terms: projections.fetch(text),
       sealed_at: now, created_at: now, updated_at: now }
   end
-  bodies = ContentBody.insert_all!(body_rows, returning: %w[id readable_text]).to_a
-  ContentBodyEntry.insert_all!(bodies.map do |body|
-    { account_id: account.id, content_body_id: body.fetch("id"),
-      content_fragment_id: fragments.fetch(body.fetch("readable_text")), position: 0,
-      created_at: now, updated_at: now }
-  end)
+  bodies = ContentBody.insert_all!(body_rows, returning: %w[id]).to_a
 
   # Three genuine forks share their prefix, then one inherited hit is concealed.
   forks = [4, 6, 8].map do |index|
@@ -90,7 +80,7 @@ ApplicationRecord.transaction do
   override.update!(visibility: "visible", deleted_at: now)
 
   ApplicationRecord.with_connection do |connection|
-    %w[conversations turns variants content_bodies content_body_entries
+    %w[conversations turns variants content_bodies
        conversation_ancestries turn_overrides conversation_access_entries].each do |table|
       connection.execute("ANALYZE #{table}")
     end

@@ -12,7 +12,7 @@ module E2E
       8 => %w[rho_telegram rho_telegram_history rho_telegram_memory rho_telegram_commands],
       9 => %w[rho_telegram_workspace nexus_mcp],
       10 => %w[rho_telegram_media rho_telegram_delivery rho_acp_client],
-      11 => %w[rho_telegram_participation rho_memory_review rho_household rho_t3],
+      11 => %w[rho_telegram_participation rho_memory_review rho_household],
       12 => %w[application_login api_key_connection rho_webui rho_structured_questions rho_settings rho_packages],
     }.freeze
     # The split groups have no measured timing yet; retain numeric scheduling order.

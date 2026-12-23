@@ -9,12 +9,14 @@ export default class extends Controller {
     for (const code of this.bodyTarget.querySelectorAll("pre > code")) {
       const pre = code.parentElement
       if (pre.dataset.controller === "clipboard") continue
+      // Markdown preformatted blocks use a dark background in both appearances.
+      pre.dataset.theme = "dark"
       pre.dataset.controller = "clipboard"
       pre.dataset.clipboardCopiedValue = this.copiedValue
       code.dataset.clipboardTarget = "source"
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn-ghost btn-xs mb-2 block"
+      button.className = "action-quiet action-compact mb-2 flex w-fit font-sans"
       button.textContent = this.copyValue
       button.dataset.clipboardTarget = "button"
       button.dataset.action = "clipboard#copy"

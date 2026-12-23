@@ -3,6 +3,12 @@ module AgentAPI
   # responses, input acceptance and timeline entries. No row ids or head counter;
   # `context` is provider truth (newest succeeded usage record), never a local re-count.
   class ConversationPresenter
+    BASIC_COLUMNS = %i[
+      id public_id workspace_id title lock_version answering_user_id archived_at billing_subject_key
+      parent_conversation_public_id spawn_node_id spawn_label taken_over_at taken_over_by_public_id
+      forked_from_turn_public_id forked_from_variant_public_id side active_turn_id context_revision
+      last_activity_at created_at updated_at
+    ].freeze
     RunBlock = Conversations::TurnProjection::RunBlock
 
     class << self

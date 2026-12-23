@@ -1,0 +1,6 @@
+module Rho
+  module TelegramText
+    LIMIT: Integer
+    def self.units: (String text) -> Integer
+  end
+end

@@ -54,7 +54,7 @@ module Rho
 
             workspace_public_id = (parent_row || side_row).workspace
             workspace = client.workspace(workspace_public_id)
-            if source.host.context(workspace).fetch.metadata[BotSettings::CONVERSATION_METADATA_KEY]
+            if BotSettings.channel_bot_id(source.host.context(workspace).fetch.metadata)
               next Refusal.new(status: 409, code: "bot_conversation_required",
                 message: "Side is unavailable for Bots; fork through the Bot's history to select a new current conversation")
             end

@@ -46,7 +46,7 @@ module MemoryCollectionExecutionTestHelper
 
     def seed_text(run)
       run.tasks.find_by!(node_key: "r1").content_bodies.find_by!(role: "input")
-        .content_body_entries.map { |entry| entry.content_fragment.payload.to_json }.join
+        .entry_payloads.map(&:to_json).join
     end
 
     def memory_call(run, name, arguments, execute: true)

@@ -69,7 +69,7 @@ channel:
 | `items` | Envelope | Carries |
 | --- | --- | --- |
 | `events` (the default) | `{event}` | Every projected durable item |
-| `lifecycle` | `{event}` | `turn_status`, `attention_required`, `conversation_ended` |
+| `lifecycle` | `{event}` | `turn_status`, `attention_required`, `conversation_ended`, `conversation_taken_over` |
 | `transcript` | `{type, …}` | Deltas and settled snapshots, below |
 | `progress` | `{frame}` | Ephemeral frames, below |
 
@@ -87,7 +87,7 @@ durable replay and REST enforce current access independently.
 
 ## Event payloads
 
-The closed vocabulary of 25 types is listed in [Events](../events.md).
+The closed vocabulary of 27 types is listed in [Events](../events.md).
 What each item carries on a conversation host:
 
 **`input_accepted`** carries `origin`, `authored_by: {kind, handle,
@@ -173,6 +173,14 @@ extended its own park, `{task_key, deadline_at, by, timeout_ms}`, with
 `{default, entries: [{user_public_id, level}], by, kind}`, with `by` the
 caller's public id and `kind` its kind, `human` or `agent`. An unchanged
 set is never narrated.
+
+**`conversation_link_changed`** is narrated on each endpoint conversation
+when a [Conversation link](conversation-links.md) opens or closes,
+carrying `{link_public_id, state, close_reason?}`.
+
+**`conversation_taken_over`** is a host item narrated when a Human detaches
+a spawned conversation's subtree in place ([Human takeover](conversations.md#human-takeover)),
+carrying `{conversation_public_id, parent_conversation_public_id, taken_over_by_public_id, taken_over_at}`.
 
 **`conversation_ended`** is a host item, and the end is a persisted event:
 the row and its event are committed together, so followers can recover the

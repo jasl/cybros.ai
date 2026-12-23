@@ -4,6 +4,69 @@ require_relative "../test_helpers/deployment_test_helper"
 class LocalizedConsoleTest < ActionDispatch::IntegrationTest
   include DeploymentTestHelper
 
+  test "a member can switch the browser language in settings and keep it across pages" do
+    sign_in_as users(:member)
+    get settings_path
+
+    assert_select "html[lang=en]"
+    assert_select "label[for=locale]", text: "Display language"
+    assert_select "form#language[aria-label=?]", I18n.t("settings.language.title")
+    assert_select "select#locale option[value=en][selected]", text: "English"
+    assert_select "select#locale option[value=zh-CN]", text: "简体中文"
+    language_path = css_select("select#locale").first.ancestors("form").first["action"]
+
+    patch language_path, params: { locale: "zh-CN" }
+
+    assert_response :see_other
+    follow_redirect!
+    assert_select "html[lang=zh-CN]"
+    assert_select "h1", text: "设置"
+    assert_select "select#locale option[value=zh-CN][selected]", text: "简体中文"
+
+    get settings_password_path
+    assert_response :success
+    assert_select "html[lang=zh-CN]"
+    assert_select "label", text: "新密码"
+
+    patch language_path, params: { locale: "en" }
+    follow_redirect!
+    assert_select "html[lang=en]"
+    assert_select "h1", text: "Settings"
+  end
+
+  test "an unsupported language cannot replace the preference and an invalid cookie falls back to English" do
+    sign_in_as users(:member)
+    patch settings_language_path, params: { locale: "zh-CN" }
+    patch settings_language_path, params: { locale: "fr" }
+
+    assert_response :unprocessable_entity
+    get settings_path
+    assert_select "html[lang=zh-CN]"
+
+    cookies[:locale] = "fr"
+    get settings_path
+    assert_response :success
+    assert_select "html[lang=en]"
+  end
+
+  test "Accept-Language selects Simplified Chinese until an explicit locale cookie is saved, including on public pages" do
+    get new_session_path, headers: { "Accept-Language" => "zh-CN,zh;q=0.9,en;q=0.8" }
+    assert_response :success
+    assert_select "html[lang=zh-CN]"
+
+    patch settings_language_path, params: { locale: "en", return_to: new_session_path }
+    assert_redirected_to new_session_path
+    follow_redirect!
+    assert_select "html[lang=en]"
+
+    sign_in_as users(:member)
+    patch settings_language_path, params: { locale: "zh-CN", return_to: settings_sessions_path }
+    assert_redirected_to settings_sessions_path
+    follow_redirect!
+    assert_select "html[lang=zh-CN]"
+    assert_select "a[aria-current='page']", text: "登录会话"
+  end
+
   test "brand and nested settings labels resolve from their owning translations at render time" do
     sign_in_as users(:owner)
 

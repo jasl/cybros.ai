@@ -11,9 +11,7 @@ module McpConnectionSettingsJourney
       assert_selector "main h1", text: "Overview"
 
       visit settings_url
-      within "main" do
-        click_link "MCP connections"
-      end
+      choose_settings_section "MCP connections"
       click_link "New connection"
       fill_in "Name", with: "Research notes"
       fill_in "External account label", with: "My research account"
@@ -27,11 +25,14 @@ module McpConnectionSettingsJourney
       fill_in "Bearer token", with: "synthetic-mcp-browser-secret"
       click_button "Create connection"
       assert_text "Connection saved."
-      assert_selector "h2", text: "Research notes"
+      assert_selector "h1", text: "Research notes", exact_text: true
+      assert_selector "dd", text: "Static Bearer token"
+      assert_selector "dd", text: "My research account", exact_text: true
       assert_no_text "synthetic-mcp-browser-secret"
       refute_includes page.html, "synthetic-mcp-browser-secret"
 
-      tools = mcp_connections(:notes).tools_catalog
+      tools = mcp_connections(:notes).tools_catalog.dup
+      tools.concat((1..12).map { |number| tools.first.merge("name" => "search_#{number}") })
       client = Object.new
       client.define_singleton_method(:list_tools) { tools }
       Mcp::Client.stub(:open, ->(**, &block) { block.call(client) }) do
@@ -55,6 +56,7 @@ module McpConnectionSettingsJourney
       assert_text "Add a Bearer token before discovering or calling tools."
       assert_button "Discover tools", disabled: true
 
+      find("#connection-settings > summary", text: "Connection settings").click
       uncheck "Enabled"
       click_button "Save connection"
       assert_unchecked_field "Enabled"
@@ -69,6 +71,16 @@ module McpConnectionSettingsJourney
       assert_equal tools, connection.tools_catalog
       assert_nil connection.bearer_token
       assert_not connection.enabled?
+
+      assert_selector "#connection-settings[open] ~ section[aria-labelledby='connection-tools-heading']", text: "search_12"
+      check "Enabled"
+      click_button "Save connection"
+      assert_selector "details#connection-settings:not([open])"
+      assert_text "Connection saved."
+      assert_text "Add a Bearer token before discovering or calling tools."
+      assert_button "Discover tools", disabled: true
+      assert_predicate connection.reload, :enabled?
+      assert_equal tools, connection.tools_catalog
     end
 end
 

@@ -68,6 +68,7 @@ class ProcessRunnerTest < Minitest::Test
   def test_signal_exit_drains_two_stuck_process_groups_within_one_sweep_budget
     Dir.mktmpdir do |root|
       pid_file = File.join(root, "pids")
+      shutdown_started_file = File.join(root, "shutdown-started")
       support_root = File.expand_path("../../support", __dir__)
       script = <<~RUBY
         $LOAD_PATH.unshift(ARGV.fetch(0))
@@ -85,18 +86,19 @@ class ProcessRunnerTest < Minitest::Test
         end
         File.write(ARGV.fetch(1), children.join("\\n"))
         sleep 0.01 until 2.times.all? { |index| File.exist?("\#{ARGV.fetch(1)}.\#{index}.ready") }
+        File.write(ARGV.fetch(2), Process.clock_gettime(Process::CLOCK_MONOTONIC))
         Process.kill("TERM", Process.pid)
       RUBY
 
-      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      # Leave room for interpreter startup and measure shutdown from SIGTERM.
       status = E2E::ProcessRunner.run(
-        RbConfig.ruby, "-e", script, support_root, pid_file, timeout: 4
+        RbConfig.ruby, "-e", script, support_root, pid_file, shutdown_started_file, timeout: 10
       )
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+      shutdown_elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - Float(File.read(shutdown_started_file))
       pids = File.readlines(pid_file, chomp: true).map { |pid| Integer(pid) }
 
       assert_predicate status, :signaled?
-      assert_operator elapsed, :<, 3.5
+      assert_operator shutdown_elapsed, :<, 3.5
       pids.each { |pid| assert_process_group_exits(pid) }
     ensure
       pids&.each { |pid| terminate_process_group(pid) }

@@ -353,13 +353,15 @@ class ManagedResourceShutdownConvergenceTest < ActiveSupport::TestCase
       profile.reload.applied_steward_shutdown_generation
   end
 
-  test "runner lineages reach the permanent fence like every other lineage" do
-    connection = connect_runner(manager: @owner, registration_identifier: "fenced")
-    runner = @owner.managed_executors.find_by!(registration_identifier: "fenced")
+  test "runner lineages are synchronously revoked when shutdown converges" do
+    connection = connect_runner(manager: @member, registration_identifier: "fenced")
     family = connection.executor_access_token.refresh_token_family
-    advance_credential_epoch(runner)
 
-    assert_equal 1, RefreshTokenFamily.mark_permanently_fenced.last
+    assert_equal :removed, @member.remove
+    Executor.converge
+
     assert_predicate family.reload, :revoked?
+    assert_predicate connection.executor_access_token.reload, :revoked?
+    assert_not_nil connection.refresh_token.reload.revoked_at
   end
 end

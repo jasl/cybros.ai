@@ -413,14 +413,14 @@ class Conversations::InputsApplyReplyTest < ActiveSupport::TestCase
   test "a reply turn's variant carries the input's body as prompt, sealed, zero bytes, on both engines" do
     answered_by!(@agent)
     input = reply!
-    fragment_ids = input.content_body.content_body_entries.pluck(:content_fragment_id)
+    input_payloads = input.content_body.entry_payloads
     assert_equal 1, drain!
     assert_equal "inference", reply_variant.source
     prompt = reply_variant.content_bodies.find_by!(role: "prompt")
     assert_predicate prompt, :sealed?
     assert_equal "what is up", prompt.readable_text
-    assert_equal fragment_ids, prompt.content_body_entries.pluck(:content_fragment_id),
-      "seal-then-clone: the same fragments, zero content bytes"
+    assert_equal input_payloads, prompt.entry_payloads,
+      "seal-then-clone preserves the exact entry payloads"
     assert_not Input.exists?(input.id)
 
     ModelInvocations::AdmitQueuedWork.call

@@ -110,6 +110,20 @@ test("clearing the draft releases the pending refresh", () => {
   expect(received).toBe(true)
 })
 
+test("morphs keep a reader disclosure open while updating its other attributes", () => {
+  const subject = controller()
+  const target = { matches: selector => selector === "details[data-preserve-disclosure]" }
+  const open = { target, detail: { attributeName: "open" }, preventDefault: mock() }
+  const content = { target, detail: { attributeName: "class" }, preventDefault: mock() }
+  const menu = { ...open, target: { matches: () => false }, preventDefault: mock() }
+  subject.preserveDisclosure(open)
+  subject.preserveDisclosure(content)
+  subject.preserveDisclosure(menu)
+  expect(open.preventDefault).toHaveBeenCalledTimes(1)
+  expect(content.preventDefault).not.toHaveBeenCalled()
+  expect(menu.preventDefault).not.toHaveBeenCalled()
+})
+
 test("navigation cancels queued refreshes and suppresses new refreshes until its response loads", async () => {
   const originalSetTimeout = globalThis.setTimeout
   const originalClearTimeout = globalThis.clearTimeout

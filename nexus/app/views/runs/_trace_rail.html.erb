@@ -1,0 +1,29 @@
+<%# locals: (run:, tasks:, active_key: nil, return_to:) %>
+<section id="run-execution-trace" tabindex="-1" aria-label="<%= t("runs_console.trace") %>" class="min-w-0 scroll-mt-4">
+  <div class="flex items-center justify-between gap-x-3 pb-3">
+    <h2 class="section-heading"><%= t("runs_console.trace") %></h2>
+    <span class="text-xs tabular-nums text-zinc-500 dark:text-zinc-400"><%= tasks.size %></span>
+  </div>
+  <% if tasks.empty? %>
+    <p class="ruled-section py-4 description-text"><%= t("runs_console.no_tasks") %></p>
+  <% else %>
+    <ol role="list" class="ruled-list max-h-128 overflow-y-auto scrollbar-auto-hide">
+      <% tasks.each do |item| %>
+        <% selected = item.node_key == active_key %>
+        <li>
+          <%= link_to run_task_path(run, item.node_key, return_to: return_to),
+                class: class_names("relative flex min-w-0 items-start justify-between gap-3 px-3 py-3 text-sm/6 hover:bg-zinc-950/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/5",
+                  "bg-zinc-950/5 before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-current dark:bg-white/5": selected),
+                aria: { current: ("page" if selected) },
+                data: { turbo_frame: "task_inspector", turbo_action: "advance" } do %>
+            <div class="min-w-0">
+              <span class="block font-mono font-semibold wrap-anywhere text-zinc-900 dark:text-white"><%= item.node_key %></span>
+              <span class="block description-text wrap-anywhere"><%= item.tool_name.presence || t("runs_console.task_kinds.#{item.task_kind}") %></span>
+            </div>
+            <%= work_status_badge(item.status) %>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>

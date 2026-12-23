@@ -131,8 +131,8 @@ class Runs::SteerRetryTest < ActiveJob::TestCase
     def round(run) = run.tasks.find_by!(node_key: "main")
 
     def request_texts(node)
-      node.invocation_body("request").content_body_entries.map do |entry|
-        entry.content_fragment.payload.dig("parts", 0, "text")
+      node.invocation_body("request").entry_payloads.map do |payload|
+        payload.dig("parts", 0, "text")
       end
     end
 

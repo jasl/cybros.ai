@@ -1,15 +1,32 @@
+<% content_for :title, t("sso.confirm.#{@attempt.purpose}") %>
+<% content_for :wide_public_content, "sso" %>
 <% turbo_page_requires_reload %>
-<%= render "layouts/shared/flash" %>
-<h1 class="text-xl font-semibold"><%= t("sso.confirm.#{@attempt.purpose}") %></h1>
-<dl class="my-4 space-y-2">
-  <dt><%= t("sso.source") %></dt><dd><%= @attempt.sso_provider.name %></dd>
-  <dt><%= t("sso.external_account") %></dt><dd><%= @attempt.display_name.presence || @attempt.subject %> (<%= @attempt.subject %>)</dd>
-  <dt><%= t("sso.nexus_account") %></dt><dd><%= @local_email %></dd>
-</dl>
-<%= form_with url: sso_confirmation_path(@attempt.public_id), data: { turbo: false } do |form| %>
-  <% if %w[login invitation].include?(@attempt.purpose) %>
-    <%= form.label :display_name, t("sso.display_name") %>
-    <%= form.text_field :display_name, value: @attempt.display_name, required: true, maxlength: User::DISPLAY_NAME_MAX_LENGTH, class: "input" %>
+<div class="space-y-6">
+  <%= render "layouts/shared/public_heading", title: content_for(:title) %>
+  <%= render "layouts/shared/flash" %>
+  <% external_account = capture do %>
+    <% if @attempt.display_name.present? && @attempt.display_name != @attempt.subject %>
+      <p class="font-medium wrap-anywhere"><%= @attempt.display_name %></p>
+      <p class="description-text wrap-anywhere"><%= @attempt.subject %></p>
+    <% else %>
+      <%= @attempt.subject %>
+    <% end %>
   <% end %>
-  <%= form.submit t("sso.continue"), class: "btn btn-primary" %>
-<% end %>
+  <%= render "shared/facts_panel", facts: {
+    t("sso.source") => @attempt.sso_provider.name,
+    t("sso.external_account") => external_account,
+    t("sso.nexus_account") => @local_email.presence || t("sso.no_local_email"),
+  } %>
+
+  <%= form_with url: sso_confirmation_path(@attempt.public_id), class: "space-y-6", data: { turbo: false } do |form| %>
+    <% if %w[login invitation].include?(@attempt.purpose) %>
+      <div class="max-w-sm">
+        <%= form.label :display_name, t("sso.display_name"), class: "form-label" %>
+        <%= form.text_field :display_name, value: @attempt.display_name, required: true, maxlength: User::DISPLAY_NAME_MAX_LENGTH, class: "form-input w-full" %>
+      </div>
+    <% end %>
+    <%= render layout: "shared/card_footer" do %>
+      <%= form.submit t("sso.continue"), class: "action-primary w-full sm:w-auto" %>
+    <% end %>
+  <% end %>
+</div>

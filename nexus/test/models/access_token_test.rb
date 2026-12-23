@@ -20,6 +20,17 @@ class AccessTokenTest < ActiveSupport::TestCase
     assert_equal token, AccessToken.authenticate_token(credential.secret)
   end
 
+  test "Agent authentication preloads the steward liveness check" do
+    connection = connect_agent_session(steward: @owner, agent_identifier: "authentication-preload")
+    connection.access_token.update!(last_used_at: Time.current)
+
+    ActiveRecord::Base.uncached do
+      assert_queries_count(1, include_schema: false) do
+        assert_equal connection.access_token, AccessToken.authenticate_token(connection.access_secret)
+      end
+    end
+  end
+
   test "an unbound credential never authenticates the executor transport plane" do
     # The transport predicate deliberately performs no member/steward/ generation check, so the
     # binding clause is the only thing keeping an ordinary member credential off that plane.

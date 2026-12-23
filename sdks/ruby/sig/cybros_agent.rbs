@@ -71,12 +71,15 @@ module CybrosAgent
 
   class HttpTransport
     DEFAULT_OPERATION_TIMEOUT: Integer
+    DEFAULT_KEEP_ALIVE_TIMEOUT: Integer
+    MAX_IDLE_SESSIONS: Integer
     TOTAL_TIMEOUT_MULTIPLIER: Integer
     METHODS: Array[Symbol]
     REQUEST_NOT_SENT_ERRORS: Array[untyped]
     RAW_TRANSPORT_ERRORS: Array[untyped]
 
-    def initialize: (base_url: String, ?timeout: Numeric) -> void
+    def initialize: (base_url: String, ?timeout: Numeric, ?keep_alive_timeout: Numeric) -> void
+    def close: () -> nil
     def call: (
       String path,
       ?method: Symbol,
@@ -89,6 +92,11 @@ module CybrosAgent
       ?accept: String,
       ?sink: _Sink?
     ) -> Response
+  end
+
+  module HttpKeepAlive
+    module PoolMethods
+    end
   end
 
   module HttpDeadline

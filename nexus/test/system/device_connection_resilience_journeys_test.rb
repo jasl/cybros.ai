@@ -131,12 +131,12 @@ class MobileDeviceConnectionConnectionJourneyTest < MobileSystemTestCase
       "elements beyond the viewport: #{overflowing_elements.inspect}"
 
     click_button "Connect"
+    assert_control_within_viewport(find_link("Back to code entry", href: oauth_device_path))
     within "section[aria-label='Connection status']" do
       assert_text "Connection ready", count: 1
       assert_no_selector "[role=alert]"
       assert_matches_style find("p", text: "Nothing is saved"), hyphens: "none"
       assert_control_within_viewport(find_button("Cancel connection"))
-      assert_control_within_viewport(find_link("Back to code entry"))
       click_button "Cancel connection"
     end
 

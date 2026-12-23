@@ -1,19 +1,14 @@
 require "test_helper"
 
-# The sweep shells stay level-triggered and bounded: an idle pass sleeps
-# until the next recurring wake, while a full scanned window schedules
-# exactly one continuation carrying the walk's cursor. A recurring run
-# starts cursor-less and revisits everything a window ever stepped past.
+# The cursor-carrying convergence shells stay level-triggered and bounded: an
+# idle pass sleeps until the next consolidated hygiene wake, while a full
+# scanned window schedules exactly one continuation carrying the walk's cursor.
+# Credential/session/recovery/device storage reaps run directly inside
+# `Sweeps::HygieneJob` without per-table job wrappers.
 class BoundedSweepJobsTest < ActiveJob::TestCase
   include ActiveSupport::Testing::ConstantStubbing
 
   ALL_JOBS = [
-    Sessions::ReapJob,
-    MemberRecoveryAuthorizations::ReapJob,
-    DeviceAuthorizations::ReapJob,
-    RefreshTokenFamilies::ConvergeJob,
-    AccessTokens::ConvergeJob,
-    RefreshTokens::ConvergeJob,
     Users::ConvergeJob,
     Executors::ConvergeJob,
   ].freeze
@@ -24,47 +19,9 @@ class BoundedSweepJobsTest < ActiveJob::TestCase
         job_class.perform_now
       end
     end
-  end
 
-  test "a full session window enqueues one continuation carrying the fenced cursor" do
-    identity = identities(:member)
-    sessions = 2.times.map { create_browser_session(identity) }
-
-    stub_const(Sessions::ReapJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: Sessions::ReapJob do
-        assert_enqueued_with(job: Sessions::ReapJob, args: [sessions.first.id]) do
-          Sessions::ReapJob.perform_now
-        end
-      end
-    end
-  end
-
-  test "a full marker window enqueues one continuation carrying its cursor" do
-    member = create_agent_member(
-      steward: users(:member), agent_identifier: "sweep-job-probe"
-    )
-    executor = member.executors.create!(
-      account: member.account, executor_kind: :agent,
-      display_name: "Sweep probe"
-    )
-    family = RefreshTokenFamily.create!(
-      account: member.account, user: member, access_token_name: "Probe",
-      executor: executor, credential_epoch: executor.credential_epoch,
-      user_authority_generation: member.authority_generation,
-      last_used_at: Time.current
-    )
-
-    assert_operator family.id, :>, 0
-    first_window_id = RefreshTokenFamily.order(:id).first.id
-    stub_const(RefreshTokenFamilies::ConvergeJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: RefreshTokenFamilies::ConvergeJob do
-        assert_enqueued_with(
-          job: RefreshTokenFamilies::ConvergeJob,
-          args: [first_window_id, nil]
-        ) do
-          RefreshTokenFamilies::ConvergeJob.perform_now
-        end
-      end
+    assert_no_enqueued_jobs(only: ALL_JOBS) do
+      Sweeps::HygieneJob.perform_now
     end
   end
 
@@ -79,92 +36,6 @@ class BoundedSweepJobsTest < ActiveJob::TestCase
       assert_enqueued_jobs 1, only: Users::ConvergeJob do
         assert_enqueued_with(job: Users::ConvergeJob, args: [first_window_id]) do
           Users::ConvergeJob.perform_now
-        end
-      end
-    end
-  end
-
-  test "a full recovery batch enqueues one continuation" do
-    identity = identities(:member)
-    2.times do |index|
-      MemberRecoveryAuthorization.create!(
-        account: identity.user.account, identity: identity, user: identity.user,
-        generation: identity.credential_recovery_generation,
-        lookup_id: SecureRandom.base58(24), secret_digest: "probe",
-        expires_at: 1.day.from_now, consumed_at: 31.days.ago + index.minutes
-      )
-    end
-
-    stub_const(MemberRecoveryAuthorizations::ReapJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: MemberRecoveryAuthorizations::ReapJob do
-        assert_enqueued_with(job: MemberRecoveryAuthorizations::ReapJob, args: []) do
-          MemberRecoveryAuthorizations::ReapJob.perform_now
-        end
-      end
-    end
-  end
-
-  test "a full access-token window enqueues one continuation carrying its cursor" do
-    parts = AccessToken::DIGESTED.mint_parts
-    token = users(:member).access_tokens.create!(
-      credential_plane: :member, name: "Sweep probe", source: :personal,
-      lookup_id: parts.lookup_id, secret_digest: parts.digest,
-      expires_at: AccessToken::OAUTH_TTL.from_now,
-      user_authority_generation: users(:member).authority_generation
-    )
-    first_window_id = AccessToken.order(:id).first.id
-    assert_operator token.id, :>=, first_window_id
-
-    stub_const(AccessTokens::ConvergeJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: AccessTokens::ConvergeJob do
-        assert_enqueued_with(job: AccessTokens::ConvergeJob, args: [first_window_id]) do
-          AccessTokens::ConvergeJob.perform_now
-        end
-      end
-    end
-  end
-
-  test "access-token continuation carries a parked marker cursor explicitly" do
-    result = Sweeps::Pass.new(counts: { marked: 0, reaped: 1, scanned: 1 }, cursor: nil, more: true)
-
-    AccessToken.stub(:converge, result) do
-      assert_enqueued_with(
-        job: AccessTokens::ConvergeJob,
-        args: [nil]
-      ) do
-        AccessTokens::ConvergeJob.perform_now
-      end
-    end
-  end
-
-  test "a full refresh-token reap window enqueues one continuation carrying the lapse cursor" do
-    member = create_agent_member(
-      steward: users(:member), agent_identifier: "rt-sweep-probe"
-    )
-    executor = member.executors.create!(
-      account: member.account, executor_kind: :agent,
-      display_name: "RT probe"
-    )
-    lapsed_at = (RefreshTokenFamily::INACTIVITY_WINDOW +
-      RefreshToken::POST_LAPSE_RETENTION + 1.day).ago
-    2.times do |index|
-      RefreshTokenFamily.create!(
-        account: member.account, user: member, access_token_name: "Lapsed #{index}",
-        executor: executor, credential_epoch: executor.credential_epoch + index,
-        user_authority_generation: member.authority_generation,
-        last_used_at: lapsed_at + index.minutes
-      )
-    end
-    expected = RefreshTokenFamily.where(last_used_at: ..lapsed_at + 2.minutes)
-      .order(:last_used_at, :id).first
-
-    stub_const(RefreshTokens::ConvergeJob, :BATCH, 1) do
-      assert_enqueued_jobs 1, only: RefreshTokens::ConvergeJob do
-        assert_enqueued_with(
-          job: RefreshTokens::ConvergeJob,
-          args: [[expected.last_used_at.iso8601(6), expected.id]]
-        ) do
-          RefreshTokens::ConvergeJob.perform_now
         end
       end
     end
@@ -185,20 +56,66 @@ class BoundedSweepJobsTest < ActiveJob::TestCase
     end
   end
 
-  test "every sweep entry is wired through its job class" do
+  test "hygiene reap runs direct storage reaps and schedules continuations for multi-batch convergence" do
+    identity = identities(:member)
+    expired_session = create_browser_session(identity)
+    expired_session.update_column(:expires_at, 1.hour.ago)
+    sso_provider = accounts(:cybros).sso_providers.create!(
+      protocol: "oidc", name: "Hygiene IdP", issuer: "https://idp.example.test",
+      client_id: "hygiene-client", client_secret: "hygiene-secret"
+    )
+    expired_sso = sso_provider.sso_attempts.create!(
+      purpose: "login", nonce: "hygiene-nonce",
+      state_digest: SsoAttempt.digest("s"), browser_digest: SsoAttempt.digest("b"),
+      provider_version: 1, redirect_uri: "https://nexus.example.test/sso/callback",
+      expires_at: 1.minute.ago
+    )
+
+    Sweeps::HygieneJob.perform_now
+
+    assert_not Session.exists?(expired_session.id)
+    assert_not SsoAttempt.exists?(expired_sso.id)
+  end
+
+  test "every sweep entry is wired through the consolidated hygiene job" do
     production = recurring_schedule
 
-    {
-      "reap_dead_sessions" => Sessions::ReapJob,
-      "reap_member_recovery_authorizations" => MemberRecoveryAuthorizations::ReapJob,
-      "reap_expired_device_authorizations" => DeviceAuthorizations::ReapJob,
-      "converge_refresh_token_families" => RefreshTokenFamilies::ConvergeJob,
-      "converge_access_tokens" => AccessTokens::ConvergeJob,
-      "converge_refresh_tokens" => RefreshTokens::ConvergeJob,
-      "converge_users" => Users::ConvergeJob,
-      "converge_executors" => Executors::ConvergeJob,
-    }.each do |entry, job_class|
-      assert_equal job_class.name, production.dig(entry, "class"), entry
+    assert_equal "Sweeps::RecoveryJob", production.dig("kernel_recovery_sweep", "class")
+    assert_equal "Sweeps::HygieneJob", production.dig("kernel_hygiene_reap", "class")
+  end
+
+  test "consolidated recovery and hygiene sweeps execute every step without reported errors and purge only aged unattached blobs" do
+    orphan = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("stranded"), filename: "stranded.bin"
+    )
+    orphan.update_column(:created_at, 3.days.ago)
+
+    fresh = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("staging"), filename: "staging.bin"
+    )
+
+    account = accounts(:cybros)
+    DevModelLane.ensure_enabled!(account)
+    inference_request = InferenceRequest.create!(
+      account: account, workspace: workspaces(:shared), creating_user: users(:member),
+      workload: "text_generation"
+    )
+    invocation = DevModelLane.create_invocation!(inference_request: inference_request)
+    invocation.output_files.attach(
+      io: StringIO.new("owned-output"), filename: "owned.png", content_type: "image/png"
+    )
+    owned = invocation.output_files.sole.blob
+    owned.update_column(:created_at, 3.days.ago)
+
+    assert_no_error_reported do
+      perform_enqueued_jobs do
+        Sweeps::RecoveryJob.perform_now
+        Sweeps::HygieneJob.perform_now
+      end
     end
+
+    assert_not ActiveStorage::Blob.exists?(orphan.id)
+    assert ActiveStorage::Blob.exists?(fresh.id)
+    assert ActiveStorage::Blob.exists?(owned.id)
   end
 end

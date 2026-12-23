@@ -1,0 +1,49 @@
+<%# locals: (run:, actions:, current: nil) %>
+<%
+  return_target = work_return_path(workspace_runs_path(run.workspace))
+  navigation = [[t("runs_console.overview"), run_path(run, return_to: return_target), current == :overview]]
+  unless run.details_pruned_at
+    navigation.concat([
+      [t("runs_console.transcript"), run_transcript_path(run, return_to: return_target), current == :transcript],
+      [t("runs_console.graph"), run_graph_path(run, return_to: return_target), current == :graph],
+      [t("runs_console.tasks"), run_tasks_path(run, return_to: return_target), current == :tasks],
+    ])
+    if run.conversation && !run.conversation.side?
+      navigation << [t("run_steering.title"), run_steers_path(run, return_to: return_target), current == :steers]
+    end
+  end
+  if run.conversation
+    navigation << [t("runs_console.conversation"), conversation_path(run.conversation, return_to: request.fullpath)]
+  end
+%>
+<% metadata = capture do %>
+  <ul role="list" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <li class="flex min-w-0 max-w-full items-start gap-1.5">
+      <span class="iconify heroicons--folder-16-solid mt-1 size-4 shrink-0" aria-hidden="true"></span>
+      <span class="min-w-0 wrap-anywhere"><%= run.workspace.name %></span>
+    </li>
+    <li class="flex min-w-0 max-w-full items-start gap-1.5">
+      <span class="iconify heroicons--user-circle-16-solid mt-1 size-4 shrink-0" aria-hidden="true"></span>
+      <span class="min-w-0 wrap-anywhere"><span class="sr-only"><%= t("runs_console.actor") %> </span><%= run.creating_user.display_name %></span>
+    </li>
+    <li class="flex items-start gap-1.5">
+      <span class="iconify heroicons--calendar-days-16-solid mt-1 size-4 shrink-0" aria-hidden="true"></span>
+      <span><span class="sr-only"><%= t("runs_console.created") %> </span><%= local_time_tag(run.created_at, format: :short) %></span>
+    </li>
+  </ul>
+<% end %>
+<% controls = capture do %>
+  <% if actions.pause? %><%= button_to t("runs_console.pause"), run_pause_path(run, return_to: return_target), class: "action-secondary", form: { data: { turbo_frame: "_top" } } %><% end %>
+  <% if actions.resume? %><%= button_to t("runs_console.resume"), run_resume_path(run, return_to: return_target), class: "action-primary", form: { data: { turbo_frame: "_top" } } %><% end %>
+  <% if actions.stop? %><%= button_to t("runs_console.stop"), run_stop_path(run, return_to: return_target), class: "action-danger", form: { data: { turbo_confirm: t("runs_console.confirm_stop"), turbo_confirm_tone: "error", turbo_frame: "_top" } } %><% end %>
+<% end %>
+
+<%= tag.div class: "@container/inspector min-w-0 space-y-4 sm:space-y-6", data: run_refresh_data(run) do %>
+  <%= render "shared/detail_header", title: t("runs_console.title", id: run.public_id.first(8)),
+    back: { path: return_target, label: t("runs_console.back") },
+    navigation: { label: t("runs_console.views"), items: navigation, link_data: { turbo_frame: "_top" }, status: render("work/live_status"), compact: true },
+    badges: work_status_badge(run.status), metadata: metadata, actions: controls %>
+  <%= yield %>
+  <%= render "work/diagnostics", public_id: run.public_id, identifier: t("runs_console.identifier"),
+    export_path: run_export_path(run), export_label: t("usage_reports.diagnostics") %>
+<% end %>

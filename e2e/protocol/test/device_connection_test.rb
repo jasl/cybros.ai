@@ -204,7 +204,7 @@ class DeviceConnectionTest < Minitest::Test
     # revoking its credentials leaves the machine itself connected.
     @actor.visit("/runners")
     assert @page.has_text?("E2E workshop")
-    @page.find("tr", text: "E2E workshop").click_link("Manage")
+    @page.click_link("E2E workshop", exact: true)
     @page.click_button "Revoke credentials"
     # The console confirms through its own themed dialog, never a native confirm.
     @page.find("#turbo-confirm[open] button[value='confirm']").click
@@ -246,7 +246,7 @@ class DeviceConnectionTest < Minitest::Test
     assert_equal original.public_id, planes.executor_client.executor.executor.public_id
     assert_equal original.credential_epoch, planes.executor_client.executor.executor.credential_epoch
     @actor.visit("/runners")
-    assert @page.find("tr", text: "E2E shared workshop").has_text?("Account-wide")
+    assert @page.find("li[data-runner-id='#{original.public_id}']", text: "E2E shared workshop").has_text?("Account-wide")
   end
 
   private
@@ -353,12 +353,12 @@ class DeviceConnectionTest < Minitest::Test
 
     @page.click_button "Continue"
     assert @page.has_text?(runner ? "Connect runner" : "Connect agent program")
-    assert @page.has_text?(authorization.user_code)
+    assert @page.has_selector?("section[aria-labelledby='device-comparison-heading'] p", exact_text: authorization.user_code)
     subject_heading = runner ? "Runner" : "Agent program"
-    assert_equal [subject_heading], @page.all("section h2").map(&:text)
+    assert_equal ["Code shown by the #{subject_heading.downcase}", subject_heading],
+      @page.all("section h2").map(&:text)
     connection_facts = @page.find("h2", text: subject_heading, exact_text: true).ancestor("section")
-    assert_equal ["Type", "Expires"],
-      connection_facts.all("div.border-b > div:first-child > p").map(&:text)
+    assert_equal ["Type", "Expires"], connection_facts.all("dl dt").map(&:text)
     identifier = runner ? REGISTRATION_IDENTIFIER : AGENT_IDENTIFIER
     assert @page.has_no_text?(identifier)
     assert @page.has_no_text?("E2E helper")
@@ -382,8 +382,10 @@ class DeviceConnectionTest < Minitest::Test
     @actor.visit("/admin/agents")
     @page.click_link "E2E helper"
     assert @page.has_text?("Manage who is responsible for this Agent")
-    assert_equal "Active", fact_value("Status")
-    assert_equal "E2E Owner", fact_value("Managed by")
+    agent_heading = @page.find("h1", text: "E2E helper", exact_text: true)
+    assert_equal "Active", agent_heading.sibling("span").text
+    manager_label = @page.find("dl dt", text: "Managed by", exact_text: true)
+    assert_equal "E2E Owner", manager_label.sibling("dd").text
     # A "Receiving work" fact was asserted absent here for a long time and
     # named nothing this application has ever rendered — not at HEAD, not
     # before the console was unified, and not in the predecessor. A check that
@@ -391,13 +393,5 @@ class DeviceConnectionTest < Minitest::Test
     assert @page.has_no_selector?("h2", text: "Credentials", exact_text: true)
     assert @page.has_no_link?("Register an executor")
     assert @page.has_no_link?("Agents & executors")
-  end
-
-  # THE SHARED FACTS PANEL IS A DEFINITION LIST. It renders `dt`/`dd` inside
-  # one bordered row per fact (shared/_facts_panel.html.erb); this helper read
-  # `p` elements, which is what the console looked like before it was unified,
-  # and the change took the journey with it.
-  def fact_value(label)
-    @page.find("dt", text: label, exact_text: true).ancestor("div.border-b").find("dd").text
   end
 end

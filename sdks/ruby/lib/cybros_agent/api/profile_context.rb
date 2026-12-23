@@ -27,10 +27,6 @@ module CybrosAgent
 
       def fetch = shape(Profile, @dispatch.call(PATH))
 
-      def budgets
-        Platform::BudgetReads.new(dispatch: @dispatch, path: "#{PATH}/budgets")
-      end
-
       # Whole replacement — a merged tool SET is a different cached prefix, a merged RULE LIST
       # a different policy — so a field left nil clears, and every column is named in the
       # signature: `approval_rules` is required (nil = no rules) because an omission that

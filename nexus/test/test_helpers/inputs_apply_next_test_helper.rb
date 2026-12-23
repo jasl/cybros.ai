@@ -110,7 +110,7 @@ module InputsApplyNextTestHelper
   def input_entries(node)
     body = node.content_bodies.find_by!(role: "input")
     assert_predicate body, :sealed?, "round one's body is sealed at materialization"
-    body.content_body_entries.map { |entry| entry.content_fragment.payload }
+    body.entry_payloads
   end
   # ── the caller's clock at the drain ──
 

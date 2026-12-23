@@ -131,7 +131,6 @@ COPY --chown=1000:1000 agents/rho/rho-webui /rho/src/agents/rho/rho-webui
 COPY --chown=1000:1000 agents/rho/rho-ingress-telegram /rho/src/agents/rho/rho-ingress-telegram
 COPY --chown=1000:1000 agents/rho/rho-acp /rho/src/agents/rho/rho-acp
 COPY --chown=1000:1000 agents/rho/rho-acp-client /rho/src/agents/rho/rho-acp-client
-COPY --chown=1000:1000 agents/rho/rho-t3 /rho/src/agents/rho/rho-t3
 COPY --chown=1000:1000 agents/rho/rho /rho/src/agents/rho/rho
 COPY --chown=1000:1000 install /rho/src/install
 
@@ -201,7 +200,7 @@ RUN --mount=type=bind,source=install/manifest.sh,target=/tmp/rho-manifest.sh \
     mise reshim; \
     mise ls; \
     npm install --global --prefix /opt/rho --allow-scripts="$RHO_NATIVE_CODING_ALLOW_SCRIPTS" $RHO_NATIVE_CODING_PACKAGES; \
-    t3 --version; codex --version; claude --version; \
+    codex --version; claude --version; \
     node --version; pnpm --version; go version; rustc --version; cargo fmt --version; cargo clippy --version; \
     rm -rf "$HOME/.npm" /tmp/node-compile-cache; \
     rm -rf /opt/mise/state/*.log "$MISE_CONFIG_DIR"/*.lock 2>/dev/null || true

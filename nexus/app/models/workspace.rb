@@ -27,6 +27,9 @@ class Workspace < ApplicationRecord
   # The FK refuses an incomplete drain.
   has_many :memory_collections
   has_many :conversation_links
+  has_many :external_triggers, dependent: :delete_all
+  has_many :thread_subscriptions, dependent: :delete_all
+  has_many :outbox_messages, dependent: :delete_all
   has_many :memory_documents, through: :memory_collections
   has_many :prompt_documents, dependent: :delete_all
 
@@ -127,10 +130,8 @@ class Workspace < ApplicationRecord
     with_lock { yield lock_writer(writer) }
   end
 
-  # The workspace's receipts as today: `workspace_command_receipts` under
-  # its `store_entry_create` partial index.
   def store_create_receipts(acting_user:, idempotency_key:, request_digest:)
-    WorkspaceCommandReceipt::Idempotent.new(
+    IdempotencyReceipt::Idempotent.new(
       account: account, acting_user: acting_user, workspace: self,
       operation: :store_entry_create,
       idempotency_key: idempotency_key, request_digest: request_digest
@@ -138,7 +139,7 @@ class Workspace < ApplicationRecord
   end
 
   def store_receipt_success(status:, body:)
-    WorkspaceCommandReceipt::Idempotent::Success.new(status: status, body: body, workspace: self)
+    IdempotencyReceipt::Idempotent::Success.new(status: status, body: body, workspace: self)
   end
 
   private

@@ -12,10 +12,52 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-user-id]", count: 1
     assert_select "[data-user-id=?]", @member.public_id
-    assert_select "a[aria-label=?]", "Manage #{@member.display_name}"
+    assert_select "[data-user-id=?] a[href=?]", @member.public_id, admin_user_path(@member), text: @member.display_name, count: 1
     get admin_users_path, params: { query: "member@example.com", status: "active" }
     assert_select "[data-user-id]", count: 0
-    assert_select "p", text: "No matching users"
+    assert_select "main section h2", text: "No matching users"
+  end
+
+  test "Users qualifies incomplete amounts in the directory and member quota" do
+    accounts(:cybros).update!(cost_unit: "USD")
+    @member.update!(cost_limit: 10, cost_limit_period: "monthly")
+    travel_to Time.utc(2026, 10, 12, 12) do
+      [2.5, nil].each_with_index do |cost, index|
+        UsageRecord.create!(account: accounts(:cybros), idempotency_key: "users-month-#{index}",
+          model_invocation_public_id: SecureRandom.uuid_v7, attempt_ordinal: 1,
+          consumer_user_public_id: @member.public_id, payer_user_public_id: @member.public_id,
+          provider_id: "dev", catalog_model_ref: "dev/text", wire_model_id: "text",
+          workload: "text_generation", purpose: "task", service_class: "interactive",
+          admission_shape: "priced", status: "succeeded", recorded_at: Time.current,
+          total_tokens: 123, cost_amount: cost, cost_unit: ("USD" if cost))
+      end
+
+      get admin_users_path
+
+      assert_response :success
+      assert_select "tr[data-user-id=?] td", @member.public_id do
+        assert_select "p + p", text: "Known portion only" do |qualifiers|
+          qualifiers.each { |qualifier| assert_equal "2.5 USD", qualifier.previous_element.text }
+        end
+      end
+      assert_select "tr[data-user-id=?] p", users(:owner).public_id, text: "Known portion only", count: 0
+
+      get admin_user_path(@member)
+
+      assert_response :success
+      assert_select "dl.stats-grid dd + dd", text: "Known portion only", count: 3 do |qualifiers|
+        qualifiers.each { |qualifier| assert_equal "2.5 USD", qualifier.previous_element.text }
+      end
+      assert_select "[data-quota-progress]" do
+        assert_select "#quota-cost-qualification", text: I18n.t("conversation_console.cost_incomplete")
+        assert_select "progress[aria-describedby='quota-cost-qualification'][value='25']"
+      end
+
+      get admin_user_path(users(:owner))
+
+      assert_response :success
+      assert_select "dl.stats-grid dd", text: "Known portion only", count: 0
+    end
   end
 
   test "every admin user surface requires an admin" do
@@ -100,9 +142,11 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     get admin_user_path(@member.public_id)
     assert_response :success
     assert_select "h1", text: @member.display_name
-    assert_select "form[action=?]", admin_user_suspension_path(@member.public_id)
-    assert_select "button[data-turbo-confirm]", text: "Suspend"
-    assert_select "button[data-turbo-confirm]", text: "Remove"
+    assert_select "section[aria-labelledby='user-access-heading']" do
+      assert_select "form[action=?]", admin_user_role_path(@member.public_id)
+      assert_select "form[action=?] button[data-turbo-confirm]", admin_user_suspension_path(@member.public_id), text: "Suspend"
+      assert_select "button[data-turbo-confirm]", text: "Remove"
+    end
   end
 
   test "Agent removal copy explains immediate credential revocation and background force stop" do
@@ -155,7 +199,8 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     post admin_user_suspension_path(@member.public_id)
     assert_redirected_to admin_user_path(@member.public_id)
     assert @member.reload.suspended?
-    assert_not other_session.reload.usable?
+    assert_not Session.exists?(other_session.id)
+    assert_nil Session.find_usable(other_session.public_id)
 
     post admin_user_activation_path(@member.public_id)
     assert @member.reload.active?

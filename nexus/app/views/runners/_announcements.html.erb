@@ -1,0 +1,51 @@
+<%# locals: (services:) %>
+<% tools = services.fetch("tools") %>
+<% documents = services.fetch("documents") %>
+<section class="space-y-4" aria-label="<%= t("runner_resources.announcements") %>">
+  <div class="space-y-1">
+    <h2 class="section-heading"><%= t("runner_resources.announcements") %></h2>
+    <p class="description-text max-w-prose"><%= t("runner_resources.announcement_scope") %></p>
+  </div>
+  <div class="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+    <section class="min-w-0 space-y-3" aria-labelledby="runner-tools-heading">
+      <h3 id="runner-tools-heading" class="section-heading"><%= t("runner_resources.tools_count", count: tools.size) %></h3>
+      <% if tools.empty? %>
+        <p class="description-text ruled-section py-3"><%= t("runner_resources.no_tools") %></p>
+      <% else %>
+        <ul role="list" class="ruled-list">
+          <% tools.each do |tool| %>
+            <li>
+              <details class="detail-disclosure border-t-0">
+                <summary class="body-copy font-medium wrap-anywhere"><%= tool.fetch("name") %></summary>
+                <pre class="mt-3 max-w-full whitespace-pre-wrap pb-3 font-mono text-xs wrap-anywhere"><%= JSON.pretty_generate(tool) %></pre>
+              </details>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+    <section class="min-w-0 space-y-3" aria-labelledby="runner-documents-heading">
+      <h3 id="runner-documents-heading" class="section-heading"><%= t("runner_resources.documents_count", count: documents.size) %></h3>
+      <% if documents.empty? %>
+        <p class="description-text ruled-section py-3"><%= t("runner_resources.no_documents") %></p>
+      <% else %>
+        <ul role="list" class="ruled-list">
+          <% documents.each do |document| %>
+            <li class="py-3">
+              <p class="body-copy font-medium wrap-anywhere"><%= document.fetch("name") %></p>
+              <p class="mt-1 description-text wrap-anywhere"><%= document.fetch("description") %></p>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  </div>
+  <details class="detail-disclosure">
+    <summary class="body-copy font-medium"><%= t("runner_resources.environment") %></summary>
+    <pre class="mt-3 max-w-full whitespace-pre-wrap pb-3 font-mono text-xs wrap-anywhere"><%= JSON.pretty_generate(services.fetch("environment")) %></pre>
+  </details>
+  <div class="flex flex-wrap gap-3 body-copy">
+    <%= link_to t("runner_resources.mcp_connections"), settings_mcp_connections_path, class: "text-link" %>
+    <%= link_to t("runner_resources.managed_tool_providers"), runners_path(kind: "tool_provider"), class: "text-link" %>
+  </div>
+</section>

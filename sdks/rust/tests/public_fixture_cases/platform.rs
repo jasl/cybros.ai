@@ -103,40 +103,6 @@
     {
         let server = Server::script(vec![Reply::json(
             200,
-            fixture("platform_budgets", "valid_open_fixture").to_string(),
-        )])
-        .await;
-        let p = PlatformClient::new(&server.url, "platform").unwrap();
-        if let Err(error) = p
-            .budgets("user")
-            .unwrap()
-            .open(&Default::default(), "key")
-            .await
-        {
-            errors.push(format!("platform_budgets.valid_open_fixture: {error}"));
-        }
-    }
-    {
-        let server = Server::script(vec![Reply::json(
-            200,
-            fixture("platform_budgets", "valid_adjust_fixture").to_string(),
-        )])
-        .await;
-        let p = PlatformClient::new(&server.url, "platform").unwrap();
-        if let Err(error) = p
-            .budgets("user")
-            .unwrap()
-            .budget("id")
-            .unwrap()
-            .adjust(&Default::default(), "key")
-            .await
-        {
-            errors.push(format!("platform_budgets.valid_adjust_fixture: {error}"));
-        }
-    }
-    {
-        let server = Server::script(vec![Reply::json(
-            200,
             fixture("platform_deployment", "valid_state_fixture").to_string(),
         )])
         .await;

@@ -33,6 +33,7 @@ class WorkspaceMessagingJourneyTest < ApplicationSystemTestCase
 
       assert_selector "h1", text: "Agent messaging"
       assert_text "Agents are Public by default"
+      assert_text "All agents currently use the default Public setting."
       select agent_label, from: "Agent to configure"
       click_button "Choose agent"
       assert_checked_field "Public"
@@ -42,6 +43,7 @@ class WorkspaceMessagingJourneyTest < ApplicationSystemTestCase
       save_messaging_settings
 
       assert_text "Agent messaging updated."
+      click_link "View configured agents"
       within("[data-agent-id='#{agent.public_id}']") do
         assert_text "Private"
         assert_text sender_label

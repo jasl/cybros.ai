@@ -86,7 +86,7 @@ class Runs::UncertainTest < ActiveJob::TestCase
   def paired_results(run, key)
     ModelInvocation.find(node(run, key).selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |entry| entry.content_fragment.payload }
+      .entry_payloads
       .select { |payload| payload["type"] == "tool_result_item" }
       .to_h { |payload| [payload.dig("payload", "call_id"), payload.dig("payload", "output")] }
   end

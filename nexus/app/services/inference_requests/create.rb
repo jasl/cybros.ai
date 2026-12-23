@@ -30,9 +30,6 @@ module InferenceRequests
     # moved is not the caller's to learn, and naming it would make this a
     # membership oracle.
     NOT_AUTHORIZED = :not_authorized
-    # The key exists under a different owner: safe to name, since the
-    # caller supplied the key and learns nothing new.
-    BILLING_SUBJECT_NOT_OWNED = :billing_subject_not_owned
 
     def self.call(...) = new(...).call
 
@@ -141,9 +138,7 @@ module InferenceRequests
       def admit(prepared, workspace, creator)
         return Result.refused(NOT_AUTHORIZED) unless admissible?(workspace, creator)
 
-        attribution = verified_billing_attribution(workspace.account, creator)
-        return Result.refused(BILLING_SUBJECT_NOT_OWNED) if attribution.nil?
-
+        attribution = billing_attribution
         insert(prepared, workspace, creator, attribution)
       end
 
@@ -158,21 +153,9 @@ module InferenceRequests
         end
       end
 
-      # Nil ONLY for a key owned by somebody else; an absent subject is the
-      # empty attribution, which is a perfectly good answer.
-      def verified_billing_attribution(account, creator)
+      def billing_attribution
         key = @envelope.fetch("billing_subject")
-        return {} if key.nil?
-
-        result = BillingSubjects::CreateOrVerify.call(
-          account: account, acting_user: creator, key: key
-        )
-        return nil unless result.verified?
-
-        {
-          billing_subject_key: result.billing_subject.key,
-          billing_subject_public_id: result.billing_subject.public_id,
-        }
+        key.nil? ? {} : { billing_subject_key: key }
       end
 
       def insert(prepared, workspace, creator, attribution)
@@ -192,17 +175,12 @@ module InferenceRequests
         return Result.refused(input_body.refusal) unless input_body.accepted?
 
         selection = prepared.selection
-        invocation = ModelInvocation.create!(
+        invocation = ModelInvocation.create_for_selection(
+          selection: selection,
           inference_request: inference_request,
-          provider_id: selection.provider_id,
-          model_ref: selection.model_ref,
-          reasoning_effort: selection.reasoning.effort,
-          reasoning_enabled: selection.reasoning.enabled,
           request_options: selection.generation_config.to_h.merge(
             Nexus::PromptCache::RequestKind::FACT => Nexus::PromptCache::RequestKind.stamp("inference_request")
-          ),
-          admission_deadline_seconds:
-            selection.execution_profile.total_execution_deadline_seconds
+          )
         )
         ContentBodies::CloneSealed.call(
           source: input_body.body, owner: invocation, role: "request"
@@ -211,17 +189,28 @@ module InferenceRequests
         if prepared.skips.any?
           change = Runs::ModelFallback.from_selection(selection, reason: prepared.skips.first.fetch("reason"))
             .narration(@command.submitted.model).fetch("model_change")
-          InferenceRequestEvents::Append.call(inference_request: inference_request,
+          Event::Append.call(host: inference_request,
             idempotency_key: inference_request.public_id, items: [{ type: "run_status",
               payload: { "status" => "queued", "model_change" => change, "model_skips" => prepared.skips } }])
         end
 
-        receipt = InferenceRequestCreateReceipt.create!(
-          inference_request: inference_request, idempotency_key: @command.idempotency_key,
-          request_digest: @digest
+        body = {
+          "inference_request_public_id" => inference_request.public_id.to_s,
+          "workload" => inference_request.workload,
+        }
+        receipt = IdempotencyReceipt.create!(
+          account: inference_request.account,
+          workspace: inference_request.workspace,
+          acting_user: inference_request.creating_user,
+          host: inference_request,
+          operation: "inference_request_create",
+          idempotency_key: @command.idempotency_key,
+          request_digest: @digest,
+          response_status: 202,
+          response_body: body
         )
 
-        Result.created(receipt.result)
+        Result.created(receipt.response_body)
       end
 
       def input_entries(prepared)
@@ -235,31 +224,28 @@ module InferenceRequests
         end
       end
 
-      # PostgreSQL evaluates the cutoff, so no application clock decides
-      # whether a key is still reserved; the reaper only bounds storage.
       def current_receipt
         expired_scope.delete_all
         receipt_scope.first
       end
 
-      # The workload is in the digest, not the scope, so a same-key
-      # different-workload retry is a mismatch rather than a second billable create.
       def receipt_scope
-        InferenceRequestCreateReceipt.where(
+        key = IdempotencyReceipt.scope_key_for(
+          operation: "inference_request_create",
           account_id: @command.workspace.account_id,
           workspace_id: @command.workspace.id,
-          acting_user_id: @command.creating_user.id,
-          idempotency_key: @command.idempotency_key
+          acting_user_id: @command.creating_user.id
         )
+        IdempotencyReceipt.where(scope_key: key, idempotency_key: @command.idempotency_key)
       end
 
       def expired_scope
-        receipt_scope.older_than(InferenceRequestCreateReceipt::RETENTION)
+        receipt_scope.older_than(IdempotencyReceipt::RETENTION)
       end
 
       def settled(receipt)
         if receipt.request_digest == @digest
-          Result.replayed(receipt.result)
+          Result.replayed(receipt.response_body)
         else
           Result.idempotency_mismatch
         end

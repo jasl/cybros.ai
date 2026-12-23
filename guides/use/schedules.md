@@ -4,7 +4,7 @@ A scheduled job saves an instruction on a conversation and runs it later, once o
 
 ## In the browser
 
-Open **Schedules** in a conversation. Create a one-time job, an interval with its first execution time, or a daily time with an IANA time zone. The panel lists jobs and supports edits, pause, resume, cancellation and execution history. Telegram provides the corresponding `/job` commands.
+Open **Scheduled jobs** inside a conversation, or open **Scheduled jobs** in the sidebar to browse jobs across the selected workspace (grouped into **Active**, **Paused** and **Finished**). Create a one-time job, an interval with its first execution time, or a daily time with an IANA time zone. The panel supports editing, **Run now**, pause, resume, cancellation and execution history. Telegram provides the corresponding `/job` commands.
 
 ## From the terminal
 

@@ -1,38 +1,55 @@
 <% content_for :title, @provider.name %>
-<div class="max-w-3xl space-y-5">
-  <%= link_to t("sso.authentication"), admin_sso_providers_path, class: "link text-sm" %>
-  <h1 class="text-2xl font-semibold"><%= @provider.name %></h1>
-  <p class="break-all"><%= @provider.issuer %> · <%= t(@provider.enabled? ? "sso.enabled" : "sso.disabled") %></p>
-  <dl class="space-y-2">
-    <dt class="font-medium"><%= t("sso.callback") %></dt>
-    <dd class="select-all break-all font-mono text-sm"><%= @callback_url || t("sso.canonical_url_required") %></dd>
-    <dt class="font-medium"><%= t("sso.admission") %></dt>
-    <dd><%= t(@provider.jit? ? "sso.registration" : "sso.invitation_only") %><% if @provider.required_group.present? %> · <%= @provider.required_group %><% end %></dd>
-  </dl>
-  <% if @provider.pending_configuration %><p role="status"><%= t("sso.pending") %></p><% end %>
-  <% if @group_migration_needed %><p><%= t("sso.group_migration") %></p><% end %>
-  <div class="flex flex-wrap items-center gap-3">
-    <%= link_to t("sso.edit"), edit_admin_sso_provider_path(@provider), class: "btn btn-sm" %>
-    <%= button_to t("sso.test"), sso_start_path(@provider), params: { purpose: "test", return_to: admin_sso_provider_path(@provider) }, disabled: !@testable, class: "btn btn-sm", form: { data: { turbo: false } } %>
-    <%= button_to t(@provider.enabled? ? "sso.disable" : "sso.enable"), admin_sso_provider_activation_path(@provider), method: @provider.enabled? ? :delete : :post,
-          params: { lock_version: @provider.lock_version }, disabled: @provider.enabled? ? (@affected_pagy.count.positive? || @last_enabled) : (!@provider.tested_at? || @provider.pending_configuration.present?), class: "btn btn-sm" %>
-  </div>
-  <% if !@testable && @callback_url.present? %><p><%= t("sso.complete_credentials") %></p><% end %>
-  <% if !@provider.enabled? && !@provider.tested_at? %><p><%= t("sso.test_before_enable") %></p><% end %>
-  <% if @last_enabled %><p><%= t("sso.last_provider") %></p><% end %>
+<div class="space-y-6 sm:space-y-10">
+  <% status = @provider.enabled? ? "enabled" : "disabled" %>
+  <%= render "shared/detail_header", title: @provider.name, back: { path: admin_sso_providers_path, label: t("sso.authentication") },
+    badges: tag.span(t("sso.#{status}"), class: status_badge_classes(status)), description: @provider.issuer,
+    actions: link_to(t("sso.edit"), edit_admin_sso_provider_path(@provider), class: @testable ? "action-secondary" : "action-primary") %>
+
+  <% test_needed = !@provider.tested_at? || @provider.pending_configuration.present? %>
+  <% test_notes = [
+    (t("sso.canonical_url_required") unless @callback_url),
+    (t("sso.complete_credentials") if !@testable && @callback_url.present?),
+    (t("sso.pending") if @provider.pending_configuration),
+    (t("sso.group_migration") if @group_migration_needed),
+  ].compact %>
+  <% activation_blocked = @provider.enabled? ? (@affected_pagy.count.positive? || @last_enabled) : test_needed %>
+  <% activation_notes = [
+    (t("sso.test_before_enable") if !@provider.enabled? && test_needed),
+    (t("sso.last_provider") if @last_enabled),
+    (t("sso.disable_affected") if @provider.enabled? && @affected_pagy.count.positive?),
+  ].compact %>
+  <section aria-labelledby="sso-provider-readiness-heading">
+    <h2 id="sso-provider-readiness-heading" class="section-heading mb-3"><%= t("sso.readiness") %></h2>
+    <div class="ruled-section">
+      <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("sso.connection_check"), description: safe_join(test_notes, tag.br) } do %>
+        <%= button_to t("sso.test"), sso_start_path(@provider),
+          params: { purpose: "test", return_to: admin_sso_provider_path(@provider) }, disabled: !@testable,
+          class: @testable && test_needed ? "action-primary" : "action-secondary",
+          form: { data: { turbo: false } } %>
+      <% end %>
+      <%= render layout: "shared/action_row", locals: { heading: :h3, title: t("sso.provider_access"), description: safe_join(activation_notes, tag.br) } do %>
+        <%= button_to t(@provider.enabled? ? "sso.disable" : "sso.enable"), admin_sso_provider_activation_path(@provider),
+          method: @provider.enabled? ? :delete : :post, params: { lock_version: @provider.lock_version },
+          disabled: activation_blocked, class: !activation_blocked && !@provider.enabled? ? "action-primary" : "action-secondary" %>
+      <% end %>
+    </div>
+  </section>
+
+  <%= render "shared/facts_panel", facts: {
+    t("sso.callback") => (tag.code(@callback_url, class: "select-all font-mono wrap-anywhere") if @callback_url),
+    t("sso.admission") => [t(@provider.jit? ? "sso.registration" : "sso.invitation_only"), @provider.required_group.presence].compact.join(" · "),
+  }.compact %>
   <% if @affected.any? %>
-    <section><h2 class="font-medium"><%= t("sso.affected") %></h2>
-      <ul class="list-disc pl-5"><% @affected.each do |user| %><li><%= link_to user.display_name, admin_user_path(user), class: "link" %> · <%= user.identity.email %></li><% end %></ul>
-      <%= render "shared/pagination_footer", pagy: @affected_pagy, noun: "users", aria_label: t("sso.affected") %>
-    </section>
+    <%= render "admin/sso_providers/members", members: @affected, pagy: @affected_pagy, title: t("sso.affected") %>
   <% end %>
-  <section class="space-y-2 border-t border-base-300 pt-4">
-    <h2 class="font-medium"><%= t("sso.delete") %></h2>
-    <p><%= t("sso.delete_effect", active: @bindings.fetch("active", 0), suspended: @bindings.fetch("suspended", 0), removed: @bindings.fetch("removed", 0)) %></p>
-    <% if Current.account.sso_only? || @provider.enabled? %>
-      <p><%= t(Current.account.sso_only? ? "sso.deletion_forbidden" : "sso.disable_first") %></p>
-    <% else %>
-      <%= link_to t("sso.review_deletion"), admin_sso_provider_deletion_path(@provider), class: "btn btn-sm" %>
+  <section class="ruled-section">
+    <%= render layout: "shared/action_row", locals: { heading: :h2, title: t("sso.delete"),
+          description: t("sso.delete_effect", active: @bindings.fetch("active", 0), suspended: @bindings.fetch("suspended", 0), removed: @bindings.fetch("removed", 0)) } do %>
+      <% if Current.account.sso_only? || @provider.enabled? %>
+        <p class="max-w-xs description-text"><%= t(Current.account.sso_only? ? "sso.deletion_forbidden" : "sso.disable_first") %></p>
+      <% else %>
+        <%= link_to t("sso.review_deletion"), admin_sso_provider_deletion_path(@provider), class: "action-secondary action-small" %>
+      <% end %>
     <% end %>
   </section>
 </div>

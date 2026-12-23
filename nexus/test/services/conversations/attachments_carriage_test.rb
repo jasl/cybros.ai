@@ -50,7 +50,7 @@ class Conversations::AttachmentsCarriageTest < ActiveJob::TestCase
 
   def drain! = Conversations::Inputs::ApplyNext.drain(conversation_id: @conversation.id)
   def last_variant = @conversation.turns.order(:position).last.active_variant
-  def payloads(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload }
+  def payloads(body) = body.entry_payloads
   def sealed_request(variant) = variant.model_invocation.content_bodies.find_by!(role: "request")
   def part_types(payload) = Array(payload["parts"]).map { |part| part["type"] }
 
@@ -88,7 +88,7 @@ class Conversations::AttachmentsCarriageTest < ActiveJob::TestCase
   test "the reply lane seals the part and binds exactly the placed row; the prompt clone carries the join" do
     picture = upload
     input = reply!(attachments: [picture.public_id])
-    prompt_fragments = input.content_body.content_body_entries.pluck(:content_fragment_id)
+    prompt_payloads = input.content_body.entry_payloads
 
     assert_equal 1, drain!
 
@@ -100,7 +100,7 @@ class Conversations::AttachmentsCarriageTest < ActiveJob::TestCase
     assert_equal [picture.id], request.content_uploads.map(&:id), "the seal binds what it sends"
 
     prompt = variant.content_bodies.find_by!(role: "prompt")
-    assert_equal prompt_fragments, prompt.content_body_entries.pluck(:content_fragment_id)
+    assert_equal prompt_payloads, prompt.entry_payloads
     assert_equal [picture.id], prompt.content_uploads.map(&:id), "the seed keeps the picture alive"
     assert_equal "look", prompt.readable_text
 

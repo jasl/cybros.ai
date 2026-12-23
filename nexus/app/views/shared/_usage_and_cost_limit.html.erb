@@ -1,0 +1,95 @@
+<%# locals: (title:, usage:, target:, editable:, form_url:) %>
+<% cost_unit = Current.account.cost_unit %>
+<section class="@container space-y-4" aria-label="<%= title %>">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="section-heading"><%= title %></h2>
+    <% if usage.cost_limit_reached %>
+      <span class="<%= badge_classes(true, tone: :error) %>"><%= t("admin.users.cost_limits.reached") %></span>
+    <% end %>
+  </div>
+
+  <dl class="stats-grid grid-cols-1 @2xl:grid-cols-3">
+    <% [["current_month", usage.current_month], ["last_7_days", usage.last_7_days], ["all_time", usage.total]].each do |period, totals| %>
+      <div>
+        <dt class="stat-label"><%= t("admin.users.cost_limits.#{period}") %></dt>
+        <dd class="stat-value"><%= usage_cost_amount(totals.fetch("cost_amount"), cost_unit:) %></dd>
+        <% unless totals.fetch("cost_complete") %>
+          <dd class="body-copy mt-1 text-amber-800 dark:text-amber-300"><%= t("dashboard_work.cost_partial") %></dd>
+        <% end %>
+        <dd class="description-text mt-1 tabular-nums wrap-anywhere">
+          <%= t("admin.users.cost_limits.requests_and_tokens", requests: number_with_delimiter(totals.fetch("request_count")), tokens: number_with_delimiter(totals.fetch("total_tokens"))) %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+
+  <% if usage.cost_limit.present? %>
+    <% remaining = cost_limit_remaining_amount(usage) %>
+    <% pct = cost_limit_percent_used(usage) %>
+    <% bar_tone = usage.cost_limit_reached ? "accent-red-600" : (pct >= 80 ? "accent-amber-600" : "accent-zinc-600") %>
+    <% period_totals = usage.cost_limit_period == "monthly" ? usage.current_month : usage.total %>
+    <% cost_complete = period_totals.fetch("cost_complete") %>
+    <% used_of_limit = t("admin.users.cost_limits.used_of_limit",
+      spent: usage_cost_label(usage.quota_spent_amount, cost_unit: cost_unit),
+      limit: cost_limit_label(usage, cost_unit: cost_unit)) %>
+    <div class="ruled-section space-y-2 pt-4" data-quota-progress>
+      <div class="body-copy flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 tabular-nums wrap-anywhere">
+        <dl class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <dt class="description-text"><%= t("admin.users.cost_limits.remaining_allowance") %></dt>
+          <dd class="min-w-0 font-medium"><%= usage_cost_amount(remaining, cost_unit:) %></dd>
+        </dl>
+        <p class="description-text"><%= used_of_limit %></p>
+      </div>
+      <% unless cost_complete %>
+        <p id="quota-cost-qualification" class="body-copy text-amber-800 dark:text-amber-300"><%= t("conversation_console.cost_incomplete") %></p>
+      <% end %>
+      <%= tag.progress class: "block h-2 w-full #{bar_tone}", value: pct, max: 100,
+        aria: { label: used_of_limit, describedby: ("quota-cost-qualification" unless cost_complete) } %>
+    </div>
+  <% end %>
+
+  <% if editable %>
+    <%= form_with url: form_url, method: :patch, scope: :cost_limit, id: "cost-limit-form" do |form| %>
+      <div class="settings-fields">
+        <%= render layout: "shared/form_row", locals: {
+          form:, attribute: :period,
+          label: t("admin.users.cost_limits.period"),
+          description: t("admin.users.cost_limits.period_description"),
+        } do %>
+          <%= form.select :period,
+            User::COST_LIMIT_PERIODS.map { |p| [t("admin.users.cost_limits.periods.#{p}"), p] },
+            { selected: target.cost_limit_period },
+            aria: { describedby: form.field_id(:period, :description) }, class: "form-select w-full" %>
+        <% end %>
+
+        <%= render layout: "shared/form_row", locals: {
+          form:, attribute: :amount,
+          label: cost_unit.present? ? t(".limit_with_unit", unit: cost_unit) : t("admin.users.cost_limits.cost_limit"),
+          description: t("admin.users.cost_limits.cost_limit_description"),
+        } do %>
+          <%= form.text_field :amount,
+            value: target.cost_limit&.to_s("F"),
+            placeholder: t("admin.users.cost_limits.placeholder"),
+            inputmode: "decimal",
+            aria: { describedby: form.field_id(:amount, :description) },
+            class: "form-input w-full tabular-nums" %>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <% if target.cost_limit.present? %>
+        <%= button_to t("admin.users.cost_limits.clear_limit"),
+          form_url,
+          method: :patch,
+          params: { cost_limit: { amount: "", period: target.cost_limit_period } },
+          class: "action-quiet" %>
+      <% end %>
+      <%= submit_tag t("admin.users.cost_limits.save_limit"), form: "cost-limit-form", class: "action-primary" %>
+    </div>
+  <% else %>
+    <dl class="body-copy flex flex-wrap items-baseline gap-x-2">
+      <dt class="description-text"><%= t("admin.users.cost_limits.cost_limit") %></dt>
+      <dd class="min-w-0 font-medium tabular-nums wrap-anywhere"><%= cost_limit_label(usage, cost_unit:) %></dd>
+    </dl>
+  <% end %>
+</section>

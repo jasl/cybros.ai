@@ -4,6 +4,15 @@ require_relative "../support/conversation_fixtures"
 class ApiConversationsTest < Minitest::Test
   include CybrosAgentTest::ConversationFixtures
 
+  def test_import_history_posts_ordered_text_and_reads_the_create_receipt
+    history = [{ "role" => "user", "content" => "Recovered" }]
+    receipt = conversations([[201, {}, contract.fetch("valid_fixture")]]).import_history(history: history, idempotency_key: "restore")
+    assert_equal "#{BASE}/import", request.fetch(:path)
+    assert_equal({ "conversation" => {}, "history" => history }, request.fetch(:body))
+    assert_equal "restore", request.fetch(:headers)["Idempotency-Key"]
+    assert_equal CONVERSATION_ID, receipt.conversation.public_id
+  end
+
   def test_takeover_posts_once_and_returns_the_existing_conversation_projection
     row = contract.fetch("valid_fixture").fetch("conversation").merge(contract.fetch("taken_over_child_fixture"))
     result = chat([[200, {}, { "conversation" => row }]]).takeover

@@ -140,7 +140,6 @@ module Tasks
 
       ContentBody
         .where(model_invocation_id: selected_model_invocation_id, role: role)
-        .includes(content_body_entries: :content_fragment)
         .first
     end
   end

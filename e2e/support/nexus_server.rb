@@ -253,7 +253,7 @@ module E2E
       cleaned = ENV.keys.grep(/\ABUNDLE/).to_h { |key| [key, nil] }
       implicit_database_urls = (
         ENV.keys.grep(/\A(?:DATABASE_URL|.+_DATABASE_URL)\z/) +
-        %w[DATABASE_URL PRIMARY_DATABASE_URL QUEUE_DATABASE_URL CABLE_DATABASE_URL]
+        %w[DATABASE_URL PRIMARY_DATABASE_URL QUEUE_DATABASE_URL]
       ).uniq.to_h { |key| [key, nil] }
       cleaned.merge(
         implicit_database_urls,
@@ -338,13 +338,10 @@ module E2E
       File.join(@run_root, *parts)
     end
 
-    # The development environment's three database roles, each named per run
-    # so the developer's own databases are never touched.
     def db_env
       {
         "RAILS_APP_DB_NAME" => db_name("primary"),
         "RAILS_QUEUE_DB_NAME" => db_name("queue"),
-        "RAILS_CABLE_DB_NAME" => db_name("cable"),
       }
     end
 
@@ -418,11 +415,11 @@ module E2E
       @databases_created = true
       self.class.register_database_cleanup(self)
       # EACH ROLE'S OWN SCHEMA, named explicitly. `db:schema:load` alone left
-      # the queue and cable databases empty, which nothing noticed while the
-      # harness ran no executor: the moment a Solid Queue supervisor came up
-      # inside Puma it died on a missing `solid_queue_recurring_tasks` and took
-      # the web process with it. The four tasks ride ONE Rails boot, in order.
-      run_rails("db:create", "db:schema:load:primary", "db:schema:load:queue", "db:schema:load:cable",
+      # the queue database empty, which nothing noticed while the harness ran no
+      # executor: the moment a Solid Queue supervisor came up inside Puma it
+      # died on a missing `solid_queue_recurring_tasks` and took the web process
+      # with it. The three tasks ride ONE Rails boot, in order.
+      run_rails("db:create", "db:schema:load:primary", "db:schema:load:queue",
         label: "rails_db_prepare")
     end
 
@@ -443,7 +440,7 @@ module E2E
 
       if database_dump_enabled? && @databases_created && !@database_dumps_archived
         File.open(File.join(run_dir, "pg_dump.log"), "w") do |log|
-          %w[primary queue cable].each do |role|
+          %w[primary queue].each do |role|
             dump_database(role, run_dir: run_dir, log: log)
           end
         end

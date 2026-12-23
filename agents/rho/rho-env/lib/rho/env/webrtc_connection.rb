@@ -31,8 +31,10 @@ module Rho
         if @state == "retrying"
           return empty if @clock.call < @next_at
 
+          servers = effective_servers
+          @relay = true if @failures.positive? && !servers.empty?
           @peer = WebrtcTransport.new(executable: @executable, context: @context)
-          sdp = @peer.offer(servers: @servers, relay: @relay, network: @network)
+          sdp = @peer.offer(servers: servers, relay: @relay, network: @network)
           @connection_id = @context.realtime.offer(sdp: sdp, reopen: false).connection_id
           @deadline = @clock.call + 10
           @state = "answering"
@@ -104,11 +106,17 @@ module Rho
 
       private
 
+        def effective_servers
+          return @servers unless @servers.empty?
+
+          @inherited_servers ||= (@context.realtime ? @context.realtime.ice_servers : [])
+        end
+
         def retry_connection(delay: 0)
           @peer&.close
           @peer = nil
           @state = "retrying"
-          @relay = true unless @servers.empty?
+          @relay = true unless (@servers.empty? ? (@inherited_servers || []) : @servers).empty?
           @next_at = @clock.call + [delay, 2**[@failures, 3].min].max
           @failures = [@failures + 1, 3].min
         end

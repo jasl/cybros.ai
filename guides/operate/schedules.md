@@ -5,7 +5,7 @@ description: Inspect saved schedules, manage their clock, and follow the exact r
 
 # Manage scheduled work
 
-Open **Workspaces → Work → Schedules** to inspect scheduled jobs in that Workspace. Use this view to check the next occurrence, pause future work, start an
+Open a Workspace and choose **Schedules** in the Workspace sidebar to inspect scheduled jobs in that Workspace. Use this view to check the next occurrence, pause future work, start an
 extra occurrence, or trace an occurrence to its accepted input and result.
 
 Create and edit job instructions and rules in the application or SDK. The
@@ -40,7 +40,8 @@ child. A failed child does not cancel a recurring job.
 ## Manage occurrences
 
 Commands require write access to the parent conversation. The detail page
-shows commands available for the job's current state.
+shows commands available for the job's current state. To stop future occurrences,
+open **Schedule actions**, choose **Cancel schedule**, and review the confirmation.
 
 | Command | Effect |
 | --- | --- |

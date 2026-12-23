@@ -786,7 +786,12 @@ kramdown configuration extensions cannot become active markup. Images are shown
 as their label and URL, without fetching them. No syntax-highlighting process or
 JavaScript runtime is used.
 
-Each chunk holds at most 4096 UTF-16 units of rendered text. Formatting and code
+A channel outbox reply maps to one Telegram message. Split replies longer than
+4096 UTF-16 units before enqueueing. rho rejects an oversized Telegram reply at
+submission. If a connector writes one directly to the Nexus outbox, the Telegram
+adapter settles it as dropped with reason `channel_ignored`.
+
+Each chunk of a conversation response holds at most 4096 UTF-16 units of rendered text. Formatting and code
 blocks close and reopen at chunk boundaries, so a long block remains complete.
 A definite formatting rejection may fall back to that chunk's visible plain
 text, without changing boundaries or repeating earlier chunks. Markdown syntax

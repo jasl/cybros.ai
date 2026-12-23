@@ -34,12 +34,14 @@ module Executors
       end
       if route && route.fetch("kind") == "mcp"
         id = route.fetch("connection_public_id")
+        connection = run.account.mcp_connections.find_by(public_id: id)
         unless model_origin
-          connection = run.account.mcp_connections.find_by(public_id: id)
           return :mcp_connection_unavailable unless
             connection&.tool_available?(agent: run.answering_user, name: payload.fetch("tool_name"))
         end
         payload["mcp_connection_public_id"] = id
+        payload["mcp_display_name"] = connection&.name
+        payload["mcp_account_label"] = connection&.account_label
       elsif route
         public_id = route.fetch("runner_executor_public_id") do
           environment ? environment["default_runner_executor_public_id"] : run.default_runner&.public_id

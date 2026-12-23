@@ -29,7 +29,7 @@ class Runs::AttachmentsTest < ActiveJob::TestCase
   end
 
   def node(run, key) = run.tasks.find_by!(node_key: key)
-  def payloads(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload }
+  def payloads(body) = body.entry_payloads
   def request_of(node) = ContentBody.find_by!(model_invocation_id: node.reload.selected_model_invocation_id, role: "request")
 
   def start!(run)

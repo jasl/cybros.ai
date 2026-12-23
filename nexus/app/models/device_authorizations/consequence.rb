@@ -4,7 +4,7 @@ module DeviceAuthorizations
   # An instance identifier cannot be claimed by a different Human.
   class Consequence
     def self.for(authorization, viewer:)
-      member = authorization.account.users.where(kind: :agent)
+      member = authorization.account.users.where(kind: :agent, erased_at: nil)
         .where(
           account_id: authorization.account_id,
           agent_identifier: authorization.agent_identifier

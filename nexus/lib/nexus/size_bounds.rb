@@ -22,6 +22,7 @@ module Nexus
       # A store create returns its full snapshot plus the row's envelope.
       workspace_command_response_bound: { unit: :bytes, value: 1_081_344 },
       snapshot_bound: { unit: :bytes, value: 1_048_576 },
+      composed_body_bound: { unit: :bytes, value: 8_388_608 },
       # No compiled-wire bound: wire bytes are compiled in process right before
       # the provider claim and never stored.
       upload_bound: { unit: :bytes, value: 104_857_600 },
@@ -63,14 +64,8 @@ module Nexus
       # At 256 it was a wall no prune could repair — a cleared result is a
       # placeholder entry, never a removal — and a mainline of small rounds died on
       # it at round 124.
-      body_entry_count_bound: { unit: :items, value: 32_768 },
-      # The same sanity bound for a body's upload placements, cut from the
-      # same wall: an `upload` part is ~60 canonical bytes, so ~17k of them
-      # fill `snapshot_bound` before this count can — 2^15, the sibling
-      # above. At 32 it was a wall on the composed request: a conversation
-      # whose history carried 33 pictures refused its own seal, a shape no
-      # prune repairs (the 256-entry precedent).
-      body_upload_count_bound: { unit: :items, value: 32_768 },
+      body_entry_count_bound: { unit: :items, value: 262_144 },
+      body_upload_count_bound: { unit: :items, value: 262_144 },
     }.each_value(&:freeze).freeze
 
     class << self

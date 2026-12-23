@@ -15,17 +15,19 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     standalone = standalone_run
     get workspace_runs_path(@workspace), params: { limit: 1, order: "asc", kind: "all" }
     assert_response :success
-    assert_select "article[data-run-id='#{visible.public_id}']", 1
-    assert_select "a[href=?]", run_path(visible, return_to: request.fullpath)
+    assert_select "tr[data-run-id='#{visible.public_id}']", 1 do
+      assert_select "a[href=?]", run_path(visible, return_to: request.fullpath), text: "Readable work"
+      assert_select "td", text: /#{Regexp.escape(visible.public_id)}/, count: 0
+    end
     [hidden, private_run, standalone].each do |run|
-      assert_select "article[data-run-id='#{run.public_id}']", 0
+      assert_select "tr[data-run-id='#{run.public_id}']", 0
     end
     next_page = css_select("a").find { |link| link.text == "Next page" }["href"]
     get next_page
     assert_response :success
-    assert_select "article[data-run-id='#{standalone.public_id}']", 1
-    assert_select "article[data-run-id='#{hidden.public_id}']", 0
-    assert_select "article[data-run-id='#{private_run.public_id}']", 0
+    assert_select "tr[data-run-id='#{standalone.public_id}']", 1
+    assert_select "tr[data-run-id='#{hidden.public_id}']", 0
+    assert_select "tr[data-run-id='#{private_run.public_id}']", 0
   end
 
   test "run filters use creation time and canonical statuses for both member and browser" do
@@ -36,8 +38,15 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     filters = { from: "2026-10-10T00:00:00Z", to: "2026-10-11T00:00:00Z", status: "paused", kind: "standalone" }
     get workspace_runs_path(@workspace), params: filters
     assert_response :success
-    assert_select "article[data-run-id='#{run.public_id}']", 1
-    assert_select "article[data-run-id='#{outside.public_id}']", 0
+    assert_select "form[action=?][method=get]", workspace_runs_path(@workspace), count: 1 do
+      assert_select "details[open]" do
+        assert_select "summary", text: "Created between"
+        assert_select "input[name=from][value=?]", filters.fetch(:from)
+        assert_select "input[name=to][value=?]", filters.fetch(:to)
+      end
+    end
+    assert_select "tr[data-run-id='#{run.public_id}']", 1
+    assert_select "tr[data-run-id='#{outside.public_id}']", 0
     get "/agent_api/v1/runs", params: filters, headers: member_headers
     assert_response :success
     assert_equal [run.public_id], response.parsed_body.fetch("runs").pluck("public_id")
@@ -63,8 +72,8 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     get workspace_runs_path(@workspace), params: { agent_public_id: @creator.public_id, kind: "all" }
     assert_response :success
     assert_select "input[name=agent_public_id][value=?]", @creator.public_id
-    [hosted, standalone].each { |run| assert_select "article[data-run-id='#{run.public_id}']", 1 }
-    [hidden, unrelated].each { |run| assert_select "article[data-run-id='#{run.public_id}']", 0 }
+    [hosted, standalone].each { |run| assert_select "tr[data-run-id='#{run.public_id}']", 1 }
+    [hidden, unrelated].each { |run| assert_select "tr[data-run-id='#{run.public_id}']", 0 }
   end
 
   test "invalid date filters offer a working reset in the same workspace" do
@@ -76,6 +85,7 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=Back] a[href=?]", workspace_path(@workspace)
     get workspace_runs_path(@workspace)
     assert_response :success
+    assert_select "form[action=?][method=get] details:not([open]) summary", workspace_runs_path(@workspace), text: "Created between"
 
     get attention_path, params: { workspace_public_id: @workspace.public_id, view: "unknown" }
     assert_response :bad_request
@@ -106,8 +116,8 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     task.reload.update_columns(claimed_by_executor_public_id: replacement_id)
     get workspace_runs_path(@workspace), params: { executor_public_id: replacement_id }
     assert_response :success
-    assert_select "article[data-run-id='#{claimed.public_id}']", 1
-    assert_select "article[data-run-id='#{hidden.public_id}']", 0
+    assert_select "tr[data-run-id='#{claimed.public_id}']", 1
+    assert_select "tr[data-run-id='#{hidden.public_id}']", 0
     assert_select "input[name=executor_public_id][value=?]", replacement_id
   end
 
@@ -120,7 +130,9 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
     tokened = ask_task(full, "private", token: token)
     get attention_path
     assert_response :success
-    assert_select "article[data-run-id='#{full.public_id}'][data-task-key='question']", 1
+    assert_select "article[data-run-id='#{full.public_id}'][data-task-key='question']", 1 do
+      assert_select "h2 a[href=?]", run_task_path(full, "question", return_to: attention_path), text: "question", count: 1
+    end
     assert_select "article[data-run-id='#{read.public_id}']", 0
     assert_select "article[data-task-key='#{tokened.node_key}']", 0
     assert_no_match token, response.body
@@ -133,19 +145,25 @@ class WorkListingsTest < ActionDispatch::IntegrationTest
   test "attention cursor pages repeated task keys across runs without internal identifiers" do
     first = standalone_run
     second = standalone_run
-    [first, second].each { |run| ask_task(run, "question") }
+    question = ask_task(first, "step")
+    tool_task(second, "step").update!(status: "needs_approval", await_started_at: Time.current)
     get "/agent_api/v1/attention", params: { limit: 1 }, headers: member_headers
     assert_response :success
     first_page = response.parsed_body
-    assert_equal first.public_id, first_page.fetch("items").sole.fetch("run_public_id")
+    item = first_page.fetch("items").sole
+    assert_equal first.public_id, item.fetch("run_public_id")
+    assert_equal question.started_at.as_json, item.fetch("task").fetch("started_at")
+    assert_not item.fetch("task").key?("tool_name")
     after = first_page.dig("pagination", "next_after")
     assert after
     cursor = JSON.parse(Base64.urlsafe_decode64(after))
     assert_equal first.public_id, cursor.fetch("run_public_id")
-    assert_equal "question", cursor.fetch("node_key")
+    assert_equal question.node_key, cursor.fetch("node_key")
     get "/agent_api/v1/attention", params: { limit: 1, after: after }, headers: member_headers
     assert_response :success
-    assert_equal second.public_id, response.parsed_body.fetch("items").sole.fetch("run_public_id")
+    item = response.parsed_body.fetch("items").sole
+    assert_equal second.public_id, item.fetch("run_public_id")
+    assert_equal "read", item.fetch("task").fetch("tool_name")
     assert_nil response.parsed_body.dig("pagination", "next_after")
   end
 

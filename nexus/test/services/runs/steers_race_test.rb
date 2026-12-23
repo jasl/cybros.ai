@@ -38,7 +38,7 @@ class Runs::SteersRaceTest < ActiveSupport::TestCase
       destroy_memory_owner!(@conversation.reload)
     end
     if @standalone
-      ConversationCommandReceipt.where(host: @standalone).delete_all
+      IdempotencyReceipt.where(host: @standalone).delete_all
       Runs::Reap.destroy_aggregate(Run.find(@standalone.id))
     end
   end
@@ -54,7 +54,7 @@ class Runs::SteersRaceTest < ActiveSupport::TestCase
     node = @seam.run.tasks.find_by!(node_key: "only")
     ModelInvocation.find(node.selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.map { |e| e.dig("parts", 0, "text") }
   end
 
   def finish(call)
@@ -98,18 +98,18 @@ class Runs::SteersRaceTest < ActiveSupport::TestCase
 
   test "a same-key race on the loop door settles the loser on the winner's receipt" do
     @standalone = seed(model("only"))
-    digest = ConversationCommandReceipt.digest_for(
+    digest = IdempotencyReceipt.digest_for(
       operation: :input_create, envelope: { "text" => "once" }
     )
     knock = lambda do
       host = Run.find(@standalone.id)
-      ConversationCommandReceipt::Idempotent.call(
+      IdempotencyReceipt::Idempotent.call(
         account: @account, workspace: @workspace, acting_user: @human,
         operation: :input_create, idempotency_key: "same-key",
         request_digest: digest, host: host
       ) do
         result = loop_input!(host, acting_user: @human, text: "once")
-        ConversationCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 202, body: { input: result.value.public_id }, host: host
         )
       end
@@ -125,7 +125,7 @@ class Runs::SteersRaceTest < ActiveSupport::TestCase
     assert_equal :replayed, loser.outcome, "the loser's accept rolled back with its transaction"
     assert_equal @winner.response.body.fetch(:input), loser.receipt.response_body.fetch("input")
     assert_equal 1, Run.find(@standalone.id).inputs.count
-    assert_equal 1, ConversationCommandReceipt.where(host: @standalone).count
+    assert_equal 1, IdempotencyReceipt.where(host: @standalone, operation: "input_create").count
   end
 
   test "timing promotion waiting on consumption returns not found without changing the sealed request" do

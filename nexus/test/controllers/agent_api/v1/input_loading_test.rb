@@ -38,8 +38,7 @@ class AgentAPI::V1::InputLoadingTest < ActionDispatch::IntegrationTest
         assert_equal prompt, invocation.request_options.fetch("instructions")
       else
         body = invocation.content_bodies.find_by!(role: "request")
-        entry = body.content_body_entries.includes(:content_fragment).first
-        assert_equal prompt, entry.content_fragment.payload.dig("parts", 0, "text")
+        assert_equal prompt, body.entry_payloads.first.dig("parts", 0, "text")
       end
 
       waiting_reads = reads.select { |read| ids.drop(1).include?(read.fetch(:public_id)) }
@@ -182,7 +181,7 @@ class AgentAPI::V1::InputLoadingTest < ActionDispatch::IntegrationTest
       observer = lambda do |*, payload|
         sql = payload[:sql]
         unless payload[:cached]
-          queries << sql if sql.match?(/FROM "(?:content_body_entries|content_fragments)"/)
+          queries << sql if sql.match?(/FROM "(?:content_bodies|content_body_uploads|content_uploads)"/)
         end
       end
       ActiveSupport::Notifications.subscribed(observer, "sql.active_record") { yield }

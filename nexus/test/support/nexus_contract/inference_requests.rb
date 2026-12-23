@@ -42,7 +42,7 @@ module Nexus
             "workloads" => Nexus::ModelWorkloads::ALL.sort,
             "statuses" => ModelInvocation::STATUSES.sort,
             "terminal_statuses" => ModelInvocation::TERMINAL_STATUSES.sort,
-            "event_types" => InferenceRequestEventItem::ITEM_TYPES.sort,
+            "event_types" => EventItem::INFERENCE_REQUEST_ITEM_TYPES.sort,
             "retention_period_days" => (InferenceRequest::RETENTION_PERIOD / 86_400).to_i,
             "list_envelope" => list_fixture.keys,
             "singular_envelope" => %w[inference_request],

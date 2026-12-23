@@ -1,10 +1,12 @@
-<div class="grid min-w-0 gap-2 border-b border-base-300 px-4 py-4 last:border-0 sm:grid-cols-2 sm:items-center sm:gap-6">
-  <div class="min-w-0">
-    <% row_description = local_assigns.fetch(:description, nil) %>
-    <%= form.label attribute, label, class: "label py-0 text-sm" %>
-    <% if row_description.present? %>
-      <p class="mt-1 text-xs text-base-content/60"><%= row_description %></p>
+<%# locals: (form:, attribute:, label:, description: nil, heading: false) %>
+<div class="form-row">
+  <div class="min-w-0 @xl/form:pt-1.5">
+    <% if heading %>
+      <h2 class="section-heading wrap-anywhere"><%= form.label attribute, label %></h2>
+    <% else %>
+      <%= form.label attribute, label, class: "section-heading block wrap-anywhere" %>
     <% end %>
+    <% if description.present? %><p id="<%= form.field_id(attribute, :description) %>" class="description-text mt-1 max-w-prose wrap-anywhere"><%= description %></p><% end %>
   </div>
   <div class="min-w-0">
     <%= yield %>

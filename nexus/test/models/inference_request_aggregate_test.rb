@@ -194,73 +194,88 @@ class InferenceRequestAggregateTest < ActiveSupport::TestCase
     assert_predicate invocation.reload.next_admission_at, :present?
   end
 
-  test "a receipt reserves its replay scope and names exactly one InferenceRequest" do
+  test "a receipt reserves its replay scope and names its InferenceRequest host" do
     inference_request = create_inference_request
     scope = {
+      account: inference_request.account,
+      workspace: inference_request.workspace,
+      acting_user: inference_request.creating_user,
+      operation: "inference_request_create",
       idempotency_key: "key-1",
-      request_digest: InferenceRequestCreateReceipt.digest_for(
+      request_digest: IdempotencyReceipt.digest_for(
         workload: inference_request.workload, envelope: { "input" => "hello" }
       ),
     }
-    InferenceRequestCreateReceipt.create!(**scope, inference_request: inference_request)
+    first = IdempotencyReceipt.create!(**scope, host: inference_request)
 
+    duplicate = IdempotencyReceipt.new(**scope, host: create_inference_request, scope_key: first.scope_key)
+    assert_not duplicate.valid?
+    assert duplicate.errors.of_kind?(:idempotency_key, :taken)
     assert_raises ActiveRecord::RecordNotUnique do
-      InferenceRequestCreateReceipt.create!(**scope, inference_request: create_inference_request)
+      duplicate.save!(validate: false)
     end
   end
 
-  test "a receipt derives its replay scope from the immutable InferenceRequest" do
+  test "a receipt derives its account and replay scope and freezes its attributes" do
     inference_request = create_inference_request
-    receipt = InferenceRequestCreateReceipt.create!(
-      inference_request: inference_request,
-      account: Account.new(name: "Wrong"),
-      workspace: workspaces(:personal),
-      acting_user: users(:owner),
-      workload: "embedding",
+    receipt = IdempotencyReceipt.create!(
+      workspace: inference_request.workspace,
+      acting_user: inference_request.creating_user,
+      host: inference_request,
+      operation: "inference_request_create",
       idempotency_key: "derived-scope",
-      request_digest: "generated-by-the-request-contract"
+      request_digest: "a" * 64
     )
 
     assert_equal inference_request.account, receipt.account
-    assert_equal inference_request.workspace, receipt.workspace
-    assert_equal inference_request.creating_user, receipt.acting_user
-    assert_equal inference_request.workload, receipt.workload
+    assert_equal IdempotencyReceipt.scope_key_for(
+      operation: "inference_request_create",
+      account_id: inference_request.account_id,
+      workspace_id: inference_request.workspace_id,
+      acting_user_id: inference_request.creating_user_id
+    ), receipt.scope_key
 
     assert_raises ActiveRecord::ReadonlyAttributeError do
       receipt.update(workspace: workspaces(:personal))
     end
     assert_raises ActiveRecord::ReadonlyAttributeError do
-      receipt.update(workload: "embedding")
+      receipt.update(operation: "workspace_create")
     end
   end
 
-  test "a receipt key uses a byte bound and its generated digest only requires presence" do
+  test "a receipt key uses a byte bound and its digest requires 64 lowercase hex chars" do
     inference_request = create_inference_request
     base = {
-      inference_request: inference_request, request_digest: "present-without-format-policy", result: {},
+      account: inference_request.account,
+      workspace: inference_request.workspace,
+      acting_user: inference_request.creating_user,
+      host: inference_request,
+      operation: "inference_request_create",
+      request_digest: "a" * 64,
+      response_body: {},
     }
 
-    assert InferenceRequestCreateReceipt.new(**base, idempotency_key: "界" * 85).valid?
+    assert IdempotencyReceipt.new(**base, idempotency_key: "界" * 85).valid?
 
-    overlong = InferenceRequestCreateReceipt.new(**base, idempotency_key: "#{"界" * 85}a")
+    overlong = IdempotencyReceipt.new(**base, idempotency_key: "#{"界" * 85}a")
     assert_not overlong.valid?
     assert overlong.errors.of_kind?(:idempotency_key, :too_long)
 
-    blank_digest = InferenceRequestCreateReceipt.new(**base, idempotency_key: "blank", request_digest: "")
+    blank_digest = IdempotencyReceipt.new(**base, idempotency_key: "blank", request_digest: "")
     assert_not blank_digest.valid?
     assert blank_digest.errors.of_kind?(:request_digest, :blank)
   end
 
   test "the InferenceRequest request digest has one canonical workload-scoped algorithm" do
-    first = InferenceRequestCreateReceipt.digest_for(
+    first = IdempotencyReceipt.digest_for(
       workload: "text_generation",
       envelope: { "input" => { "b" => 1, "a" => "汉字" }, "config" => nil }
     )
-    reordered = InferenceRequestCreateReceipt.digest_for(
+    reordered = IdempotencyReceipt.digest_for(
       workload: "text_generation",
       envelope: { "config" => nil, "input" => { "a" => "汉字", "b" => 1 } }
     )
-    other_workload = InferenceRequestCreateReceipt.digest_for(
+    other_workload = IdempotencyReceipt.digest_for(
       workload: "embedding",
       envelope: { "config" => nil, "input" => { "a" => "汉字", "b" => 1 } }
     )
@@ -271,10 +286,10 @@ class InferenceRequestAggregateTest < ActiveSupport::TestCase
   end
 
   test "the InferenceRequest request digest distinguishes omission from explicit null" do
-    omitted = InferenceRequestCreateReceipt.digest_for(
+    omitted = IdempotencyReceipt.digest_for(
       workload: "text_generation", envelope: { "input" => "hello" }
     )
-    explicit_null = InferenceRequestCreateReceipt.digest_for(
+    explicit_null = IdempotencyReceipt.digest_for(
       workload: "text_generation", envelope: { "input" => "hello", "config" => nil }
     )
 

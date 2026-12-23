@@ -196,17 +196,13 @@ module E2E
       run(EXPIRE_PARK, run_public_id, task_key)
     end
 
-    # THE ROW COUNTS A FRAME MUST NOT MOVE: the primary's three tables a loop's work writes, and the
-    # cable adapter's own message table — `solid_cable` in the e2e world's development env, where
-    # every broadcast is a row. One read, both databases, as JSON; a journey compares two of them
-    # across a window in which only frames flowed. `SolidCable::Message` connects to the cable
-    # database by its own `connects_to`, so the count is the cable's, never the primary's.
+    # THE ROW COUNTS A FRAME MUST NOT MOVE: the primary's three tables a loop's work writes.
+    # ActionCable broadcasts ride PgNotify LISTEN/NOTIFY with zero database tables.
     TABLE_COUNTS = <<~RUBY.freeze
       puts JSON.generate({
         "tasks" => Task.count,
         "event_items" => EventItem.count,
         "content_bodies" => ContentBody.count,
-        "solid_cable_messages" => SolidCable::Message.count,
       })
     RUBY
 

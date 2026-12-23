@@ -10,7 +10,7 @@ module Runs
       def target(node)
         if node.mcp_call?
           return { kind: "mcp", connection_public_id: node.mcp_connection_public_id,
-            display_name: node.mcp_connection&.name, account_label: node.mcp_connection&.account_label,
+            display_name: node.mcp_display_name, account_label: node.mcp_account_label,
             tool_name: node.tool_name }.compact
         end
         return nil if node.target_executor_public_id.nil?

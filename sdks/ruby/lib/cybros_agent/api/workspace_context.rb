@@ -150,6 +150,10 @@ module CybrosAgent
       # only; a job's own verbs are on `conversation(id).schedules`.
       def schedules = WorkspaceSchedulesContext.new(dispatch: @dispatch, path: "#{path}/schedules")
 
+      def triggers = TriggersContext.new(dispatch: @dispatch, path: "#{path}/triggers")
+
+      def outbox_messages = OutboxMessagesContext.new(dispatch: @dispatch, path: "#{path}/outbox_messages")
+
       # THE AUTHOR HALF of the agent-run surface, and the person's and the
       # decider's task verbs below it. The executing half — the inbox, the
       # claim, the commit — is the EXECUTOR plane's (`ExecutorClient#inbox`); no member door hands out work.

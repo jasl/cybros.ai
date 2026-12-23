@@ -124,3 +124,23 @@ or collected execution. Inherited and spawned Conversation spending is not
 included. Child Conversations, Side Conversations, memory/store catalogs,
 attachment bytes and private credential or claim state are not recursively
 exported. Opaque user text, metadata and tool results keep their existing values.
+
+## Restore conversation history
+
+```http
+POST /agent_api/v1/workspaces/{workspace_id}/conversations/import
+```
+
+Supply the member credential, an `Idempotency-Key` and a JSON object with ordinary
+destination `conversation` creation options and an ordered `history` array. Each
+entry requires a `role` (user, assistant, system or tool) and string `content`.
+An assistant entry may include its original `prompt`. Optional fields are
+`created_at` (ISO 8601), `visibility` and terminal `status`. Defaults are the
+import time, visible and completed. A request accepts up to 1,000 turns and
+1 MiB of history. Transfer the displayed variant of each diagnostic turn.
+
+A successful import returns the usual 201 creation receipt and creates new
+identifiers under the destination workspace's access rules. The operation is
+atomic. Retrying the same key and payload returns the original receipt. Import
+stores text only. Runs, tool calls, attachments, approvals and usage records
+remain in the diagnostic export.

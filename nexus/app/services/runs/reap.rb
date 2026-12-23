@@ -21,7 +21,9 @@ module Runs
       # Shared leaves-first teardown. Retention keeps the loop identity and
       # terminal state; a tombstone additionally removes that shell.
       def destroy_details(run)
-        run.update!(deliverable_node_id: nil)
+        # A pointer clear is not an authoring write: a historical loop whose
+        # frozen capture no longer validates must still drain.
+        run.update_column(:deliverable_node_id, nil)
         # A plain relation, NOT the association proxy: `delete_all` on a
         # RESTRICT association nullifies the owner key instead of deleting,
         # which a NOT NULL column then refuses.
@@ -29,7 +31,7 @@ module Runs
         # A generated child is inserted after its immutable expansion parent.
         # Destroy children first so the ownership FK never needs to be cleared.
         run.tasks.find_each(batch_size: 100, order: :desc, &:destroy!)
-        run.model_invocations.in_batches(of: 100) do |invocations|
+        run.model_invocations.in_batches(of: 100, order: :desc) do |invocations|
           ModelInvocations::DrainSettled.call(invocations)
         end
       end
@@ -78,7 +80,7 @@ module Runs
       # and holds no invocation lock on the discarded path — reclaiming
       # under it would strand a late receipt (the InferenceRequests::Reap lesson).
       def unsettled_attempt_work
-        ModelInvocationAttempt.where(settlement_state: "pending")
+        ModelInvocationAttempt.where(status: "running")
           .joins(:model_invocation)
           .where("model_invocations.run_id = runs.id")
       end

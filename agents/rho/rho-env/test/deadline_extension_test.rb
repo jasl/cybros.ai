@@ -46,4 +46,55 @@ class DeadlineExtensionTest < Minitest::Test
   ensure
     pool&.stop
   end
+
+  def test_server_remaining_ms_insulates_execution_and_renewal_from_host_wall_clock_skew
+    task = row("t1", timeout_ms: 30_000)
+    lane = Lane.new(rows: [task])
+    tools = toolset(timeout_ms: 30_000)
+    pool = Rho::Env::Pool.new(worker_threads: 1)
+    run = Rho::Env::TaskRun.new(executor: lane, pool: pool,
+      toolsets: fixed(tools), log: Silent.new, clock: -> { 100.0 }, sleeper: ->(_) { nil })
+    # Simulate an intranet Runner whose wall clock is 1 hour AHEAD of Cloud Nexus:
+    # `deadline_at` is 3,570s in the past relative to local Time.now, while
+    # `remaining_ms` carries Nexus's authoritative 30,000ms budget.
+    skewed_claim = Claimed.new(
+      task: task, claim_token: "tok",
+      deadline_at: (Time.now - 3_570).utc.iso8601, remaining_ms: 30_000
+    )
+
+    assert_in_delta 30.0, run.send(:remaining_seconds, skewed_claim), 0.001
+    assert_in_delta 122.5, run.send(:handler_deadline, skewed_claim), 0.001
+  ensure
+    pool&.stop
+  end
+
+  def test_transient_wan_errors_retry_before_clamp_while_terminal_refusals_stop_immediately
+    now = 0.0
+    attempts = 0
+    extension = Rho::Env::DeadlineExtension.new(
+      park_seconds: 60.0, deadline_at: "initial", clock: -> { now }
+    ) do
+      attempts += 1
+      case attempts
+      when 1 then Rho::Env::DeadlineExtension::Retry.new(delay: 2.0)
+      when 2 then [95.0, "renewed", 60.0]
+      else nil
+      end
+    end
+
+    now = extension.due_at
+    assert_equal 30.0, now
+    assert_nil extension.call, "transient failure returns nil for this tick without stopping"
+    refute_predicate extension, :stopped?, "transient WAN blip must not permanently disable renewal"
+    assert_equal 32.0, extension.due_at
+
+    now = extension.due_at
+    assert_equal 95.0, extension.call
+    assert_equal "renewed", extension.deadline_at
+    assert_equal 62.0, extension.due_at
+
+    now = extension.due_at
+    assert_nil extension.call
+    assert_predicate extension, :stopped?, "terminal refusal stops further renewals"
+  end
 end

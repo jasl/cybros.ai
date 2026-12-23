@@ -1,7 +1,10 @@
 en:
   work_console:
+    diagnostics: Diagnostics
     work: Work
-    resources: Resources
+    resources: Connections & capacity
+    data_and_insights: Data & insights
+    workspace_governance: Data & settings
     overview: Overview
     attention: Needs attention
     conversations: Conversations
@@ -18,6 +21,7 @@ en:
     standalone: Standalone run
     run_label: "Run %{id}"
     runs_description: Inspect conversation executions and standalone work you can read.
+    created_between: Created between
     from: Created from (UTC, inclusive)
     to: Created before (UTC, exclusive)
     needs_inspection: Needs inspection
@@ -37,7 +41,6 @@ en:
     question: Question
     approval: Approval
     recovery: Recovery
-    open_task: Open task
     workspace_work: Work in this workspace
     workspace_work_description: View conversations and runs, or open items that need attention.
     workspace_overview: Overview
@@ -62,3 +65,29 @@ en:
       canceling: Stopping
       completed: Completed
       canceled: Canceled
+    reasons:
+      halt_failure: Task halted on failure
+      deliverable_unresolved: Deliverable unresolved
+      awaiting_human: Awaiting answer
+      approval_required: Approval required
+      conversation_cost_limit_reached: Conversation cost limit reached
+      approval_denied: Approval denied
+      approval_expired: Approval expired
+      tool_failed: Tool execution failed
+      tool_timeout: Tool timed out
+      tool_uncertain: Uncertain external effect
+      tool_not_served: Tool not served by executor
+      executor_revoked: Executor revoked
+      await_failed: Await failed
+      await_timeout: Await timed out
+      provider_error: Model provider error
+      provider_http_error: Model provider HTTP error
+      provider_overloaded: Model provider overloaded
+      provider_transient_exhausted: Provider retries exhausted
+      attempt_budget_spent: Attempt budget spent
+      provider_model_unavailable: Model unavailable on provider
+      context_overflow: Context window exceeded
+      provider_context_overflow: Provider context window exceeded
+      model_refused: Refused by model safety policy
+      round_expansion_refused: Repeated call loop stopped
+      run_canceled: Run canceled

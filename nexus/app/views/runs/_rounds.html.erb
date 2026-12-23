@@ -1,15 +1,41 @@
-  <% transcript.rounds.each do |round| %>
-    <article class="space-y-3 rounded-box border border-base-300 p-4" data-task-key="<%= round.fetch(:task_key) %>">
-      <header class="flex flex-wrap gap-3"><%= link_to round.fetch(:task_key), run_task_path(run, round.fetch(:task_key), return_to: request.fullpath), class: "link link-hover font-mono" %><span class="badge badge-outline"><%= work_status_label(round.fetch(:status)) %></span></header>
-      <%= render "work/content", text: round[:text_preview], raw: false if round[:text_preview].present? %>
-      <%= render "runs/usage", usage: round[:usage] if round[:usage].present? %>
-      <% if round.dig(:calls, :count).to_i.positive? %>
-        <ul class="space-y-2 border-l border-base-300 pl-4"><% round.fetch(:calls).fetch(:items).each do |call| %><li>
-          <%= link_to call[:title].presence || call[:name].presence || call.fetch(:task_key), run_task_path(run, call.fetch(:task_key), return_to: request.fullpath), class: "link link-hover" %>
-          <span class="text-sm text-base-content/60"><%= work_status_label(call.fetch(:status)) %></span>
-          <%= render "work/content", text: call[:output_preview], raw: false if call[:output_preview].present? %>
-        </li><% end %></ul>
-      <% end %>
-    </article>
-  <% end %>
-  <% if transcript.rounds.empty? %><p class="text-base-content/60"><%= t("runs_console.no_rounds") %></p><% end %>
+<%# locals: (run:, transcript:) %>
+<% if transcript.rounds.empty? %>
+  <p class="description-text"><%= t("runs_console.no_rounds") %></p>
+<% else %>
+  <ol role="list" class="space-y-6">
+    <% transcript.rounds.each do |round| %>
+      <li class="group relative flex min-w-0 gap-x-3 sm:gap-x-4">
+        <span aria-hidden="true" class="absolute start-3 top-7 -bottom-7 w-px bg-zinc-200 group-last:hidden dark:bg-white/10"></span>
+        <span aria-hidden="true" class="relative mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-600 ring-4 ring-white dark:bg-zinc-400/15 dark:text-zinc-300 dark:ring-zinc-900">
+          <span class="iconify heroicons--cpu-chip-16-solid size-3.5"></span>
+        </span>
+        <article class="min-w-0 flex-1 space-y-3" data-task-key="<%= round.fetch(:task_key) %>">
+          <header class="flex min-h-8 flex-wrap items-center gap-2.5">
+            <%= link_to round.fetch(:task_key), run_task_path(run, round.fetch(:task_key), return_to: request.fullpath), class: "text-link font-mono text-sm font-semibold wrap-anywhere" %>
+            <%= work_status_badge(round.fetch(:status)) %>
+          </header>
+          <%= render "work/content", text: round[:text_preview], raw: false if round[:text_preview].present? %>
+          <% if round[:usage].present? %>
+            <details class="detail-disclosure" data-preserve-disclosure>
+              <summary><%= t("runs_console.recorded_usage") %></summary>
+              <div class="pb-4"><%= render "runs/usage", usage: round.fetch(:usage), heading: false %></div>
+            </details>
+          <% end %>
+          <% if round.dig(:calls, :count).to_i.positive? %>
+            <ul role="list" class="ruled-list">
+              <% round.fetch(:calls).fetch(:items).each do |call| %>
+                <li class="space-y-2 px-4 py-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <%= link_to call[:title].presence || call[:name].presence || call.fetch(:task_key), run_task_path(run, call.fetch(:task_key), return_to: request.fullpath), class: "text-link min-w-0 wrap-anywhere" %>
+                    <%= work_status_badge(call.fetch(:status)) %>
+                  </div>
+                  <%= render "work/content", text: call[:output_preview], raw: false if call[:output_preview].present? %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </article>
+      </li>
+    <% end %>
+  </ol>
+<% end %>

@@ -99,7 +99,7 @@ module Executors
       def capture(operation, nodes:, position:)
         selected = Runs::TaskResultProjection.readings(nodes)
         ActiveRecord::Associations::Preloader.new(records: selected,
-          associations: { output_body: [:content_uploads, { content_body_entries: :content_fragment }] }).call
+          associations: { output_body: :content_uploads }).call
         entries = []
         uploads = []
         results = selected.map do |node|

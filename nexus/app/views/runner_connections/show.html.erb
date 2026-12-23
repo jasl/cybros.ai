@@ -1,23 +1,30 @@
 <% content_for :title, t("runners.index.connect_runner") %>
-<div class="mx-auto max-w-3xl space-y-6">
-  <%= render "shared/back_navigation", path: runners_path, label: t("runners.index.my_runners") %>
-  <header class="space-y-2">
-    <h1 class="text-xl font-medium"><%= t("runners.index.connect_runner") %></h1>
-    <p class="text-base-content/70"><%= t("runner_connection.description") %></p>
-  </header>
-  <section class="space-y-3 rounded-box border border-base-300 p-5">
-    <h2 class="font-medium"><%= t("runner_connection.deployed") %></h2>
-    <p><%= t("runner_connection.deploy_instructions") %></p>
-    <div class="flex flex-wrap gap-2">
-      <%= link_to t("runner_connection.deployment_guide"), "https://github.com/jasl/cybros.ai/blob/main/guides/runners/deploy.md", class: "btn btn-outline" %>
-      <%= link_to t("runner_connection.enter_code"), oauth_device_path, class: "btn btn-primary" %>
-    </div>
-    <p class="text-sm text-base-content/60"><%= t("runner_connection.scope") %></p>
-    <p class="text-sm text-base-content/60"><%= t("runner_connection.bundled") %></p>
-  </section>
-  <section class="space-y-3">
-    <h2 class="font-medium"><%= t("runner_connection.check") %></h2>
-    <p><%= t("runner_connection.check_instructions") %></p>
-    <%= link_to t("runners.index.my_runners"), runners_path, class: "link link-hover" %>
-  </section>
+<div class="mx-auto max-w-4xl space-y-8">
+  <%= render "shared/page_header", title: t("runners.index.connect_runner"), description: t("runner_connection.description"),
+    back: { path: runners_path, label: t("runners.index.my_runners") } %>
+  <div class="ruled-section">
+    <% deployment = safe_join(%w[deploy_instructions bundled].map do |key|
+      tag.span(t("runner_connection.#{key}"), class: "block not-first:mt-2")
+    end) %>
+    <%= render layout: "shared/action_row", locals: {
+      title: t("runner_connection.deployed"), description: deployment, heading: :h2,
+    } do %>
+      <%= link_to t("runner_connection.deployment_guide"), "https://github.com/jasl/cybros.ai/blob/main/guides/runners/deploy.md", class: "action-secondary" %>
+    <% end %>
+    <%= render layout: "shared/action_row", locals: {
+      title: t("management_console.gateway_origin"), description: t("management_console.gateway_origin_hint"), heading: :h2,
+    } do %>
+      <%= render "shared/copyable_id", value: gateway_origin_url %>
+    <% end %>
+    <%= render layout: "shared/action_row", locals: {
+      title: t("runner_connection.code_heading"), description: t("runner_connection.scope"), heading: :h2,
+    } do %>
+      <%= link_to t("runner_connection.enter_code"), oauth_device_path, class: "action-primary" %>
+    <% end %>
+    <%= render layout: "shared/action_row", locals: {
+      title: t("runner_connection.check"), description: t("runner_connection.check_instructions"), heading: :h2,
+    } do %>
+      <%= link_to t("runners.index.my_runners"), runners_path, class: "action-secondary" %>
+    <% end %>
+  </div>
 </div>

@@ -112,9 +112,7 @@ module Runs
         uploads = pictures(body).index_by(&:public_id)
         return [] if uploads.empty?
 
-        entries = body.content_body_entries.to_a
-        ActiveRecord::Associations::Preloader.new(records: entries, associations: :content_fragment).call
-        Parks::ResultContent::Parsed.link_ids(entries.map { |entry| entry.content_fragment.payload })
+        Parks::ResultContent::Parsed.link_ids(body.entry_payloads)
           .filter_map { |id| uploads[id] }
       end
 

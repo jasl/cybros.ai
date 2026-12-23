@@ -1,63 +1,69 @@
 <% content_for :title, t("workspaces.index.workspaces") %>
 
 <div class="space-y-8">
-  <%= render layout: "shared/page_header", locals: { title: t("workspaces.index.workspaces"), description: t("workspaces.index.shared_homes_for_the_data_you_and_your_agents") } do %>
-    <%= link_to t("workspaces.index.new_workspace"), new_workspace_path, class: "btn btn-primary btn-sm" %>
+  <% filters = capture do %>
+    <nav class="section-tabs w-fit" aria-label="<%= t("workspaces.index.workspace_lists") %>">
+      <%= link_to t("workspaces.index.live"), workspaces_path,
+        class: (@archived_tab ? "section-tab" : "section-tab-current"),
+        aria: { current: (@archived_tab ? nil : "page") } %>
+      <%= link_to t("workspaces.index.archived"), workspaces_path(tab: "archived"),
+        class: (@archived_tab ? "section-tab-current" : "section-tab"),
+        aria: { current: ("page" if @archived_tab) } %>
+    </nav>
+  <% end %>
+  <%= render layout: "shared/page_header", locals: { filters:, title: t("workspaces.index.workspaces"), description: t("workspaces.index.shared_homes_for_the_data_you_and_your_agents") } do %>
+    <%= link_to t("workspaces.index.new_workspace"), new_workspace_path, class: "action-primary" %>
   <% end %>
 
-  <nav class="tabs tabs-border tabs-sm" aria-label="<%= t("workspaces.index.workspace_lists") %>">
-    <%= link_to t("workspaces.index.live"), workspaces_path,
-      class: class_names("tab", "tab-active": !@archived_tab),
-      aria: { current: (@archived_tab ? nil : "page") } %>
-    <%= link_to t("workspaces.index.archived"), workspaces_path(tab: "archived"),
-      class: class_names("tab", "tab-active": @archived_tab),
-      aria: { current: ("page" if @archived_tab) } %>
-  </nav>
-
   <% if @workspaces.any? %>
-    <section class="max-w-full overflow-x-auto rounded-box border border-base-300 bg-base-200">
-      <table class="table">
+    <%= render layout: "shared/table_panel", locals: { pagy: @workspaces_pagy, noun: "workspaces", aria_label: t("workspaces.index.workspace_pages") } do %>
+      <table class="data-table" aria-label="<%= t("workspaces.index.workspaces") %>">
         <thead>
           <tr>
-            <th><%= t("workspaces.index.name") %></th>
-            <th><%= t("workspaces.index.access") %></th>
-            <th><%= t("workspaces.index.state") %></th>
-            <th><%= t("workspaces.index.owner") %></th>
-            <th><%= t("workspaces.index.created") %></th>
+            <th scope="col"><%= t("workspaces.index.name") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("workspaces.index.access") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("workspaces.index.owner") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("workspaces.index.created") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("workspaces.index.state") %></th>
+            <th scope="col" class="text-end"><%= t("workspaces.index.action") %></th>
           </tr>
         </thead>
         <tbody>
           <% @workspaces.each do |workspace| %>
-            <tr data-workspace-id="<%= workspace.public_id %>">
-              <td>
-                <%= link_to workspace.name, workspace_path(workspace), class: "link link-hover font-medium wrap-anywhere" %>
-                <% if workspace.agent_identifier %>
-                  <span class="ml-1 align-middle"><%= render "workspaces/agent_badge" %></span>
+            <% created_on = workspace.created_at.to_date %>
+            <% access = workspace.account_wide? ? t("workspaces.index.account_wide") : t("workspaces.index.private") %>
+            <% owner = workspace.owner == Current.user ? t("workspaces.index.you") : workspace.owner.display_name %>
+            <tr class="relative" data-workspace-id="<%= workspace.public_id %>">
+              <% details = [
+                [t("workspaces.index.access"), access],
+                [t("workspaces.index.owner"), owner],
+                [t("workspaces.index.created"), tag.time(l(created_on), datetime: created_on.iso8601, class: "whitespace-nowrap tabular-nums")],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <%= link_to workspace.name, workspace_path(workspace), class: "text-link min-w-0 font-semibold wrap-anywhere row-link @3xl:font-medium" %>
+                  <span class="@3xl:hidden"><%= render "workspaces/state_badge", workspace: workspace %></span>
+                  <%= render "workspaces/agent_badge" if workspace.agent_identifier %>
+                </div>
+              <% end %>
+              <td class="hidden @3xl:table-cell"><%= render "workspaces/state_badge", workspace: workspace %></td>
+              <td class="text-end align-top @3xl:align-middle">
+                <%= link_to workspace_settings_path(workspace), class: "action-quiet action-small action-icon z-10",
+                  aria: { label: t("workspaces.index.settings_for_workspace", name: workspace.name, date: l(created_on, format: :long)) } do %>
+                  <span class="iconify heroicons--cog-6-tooth-16-solid size-4" aria-hidden="true"></span>
                 <% end %>
               </td>
-              <td>
-                <span class="<%= badge_classes(workspace.account_wide?, tone: :info, extra: "whitespace-nowrap") %>">
-                  <%= workspace.account_wide? ? t("workspaces.index.account_wide") : t("workspaces.index.private") %>
-                </span>
-              </td>
-              <td><%= render "workspaces/state_badge", workspace: workspace %></td>
-              <td class="text-base-content/70 hyphens-none wrap-anywhere">
-                <%= workspace.owner == Current.user ? t("workspaces.index.you") : workspace.owner.display_name %>
-              </td>
-              <td class="text-base-content/60 whitespace-nowrap"><%= l(workspace.created_at.to_date, format: :long) %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
-    </section>
-
-    <%= render "shared/pagination_footer", pagy: @workspaces_pagy, noun: "workspaces", aria_label: t("workspaces.index.workspace_pages") %>
+    <% end %>
   <% elsif @archived_tab %>
-    <%= render "shared/empty_state",
+    <%= render "shared/empty_state", standalone: true,
       title: t("workspaces.index.the_archive_is_empty"),
       description: t("workspaces.index.archived_workspaces_rest_here_with_their_data_readable_until") %>
   <% else %>
-    <%= render "shared/empty_state",
+    <%= render "shared/empty_state", standalone: true,
       title: t("workspaces.index.no_workspaces_yet"),
       description: t("workspaces.index.create_a_workspace_for_your_data_or_let_an") %>
   <% end %>

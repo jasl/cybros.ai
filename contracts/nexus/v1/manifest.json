@@ -23,7 +23,6 @@
     "oauth.json",
     "operations.json",
     "platform_agents.json",
-    "platform_budgets.json",
     "platform_deployment.json",
     "platform_runners.json",
     "platform_usage.json",

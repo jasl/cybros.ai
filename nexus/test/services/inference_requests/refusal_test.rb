@@ -38,7 +38,7 @@ class InferenceRequests::RefusalTest < ActiveJob::TestCase
       result.values_at(:status, :finish_quality, :refusal_category, :error)
     assert_not result.key?(:output_text)
 
-    items = inference_request.inference_request_event_items.order(:sequence).to_a
+    items = inference_request.event_items.order(:sequence).to_a
     assert_equal({ "status" => "failed" }, items.find { |item| item.item_type == "run_status" }.payload)
     terminal = items.find { |item| item.item_type == "result" }.payload.fetch("result")
     assert_equal ["failed", "refused", "reasoning_extraction", { "code" => "model_refused" }],

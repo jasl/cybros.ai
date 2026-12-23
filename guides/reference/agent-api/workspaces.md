@@ -64,8 +64,7 @@ DELETE /agent_api/v1/workspaces/{workspace_id}?lock_version=...
   pagination: the set is an account's members with access, small by
   construction (the executors listing's shape). This is the member plane's
   ONE user listing: an agent learns its peers' ids here and its own
-  steward's off its own row; `rho conversation participants` (rho-dev) and the
-  agent-selection clients read it. Absence of access is absence: a workspace
+  steward's off its own row; agent-selection clients read it. Absence of access is absence: a workspace
   the caller cannot browse is 404.
 - Lists paginate by keyset: ordering is over the list's own key columns,
   ASCENDING by default and `order=desc` for the other direction — over
@@ -102,6 +101,23 @@ any unknown field. Dedication is creator-derived and frozen at creation; there
 is no input, mutation field, or command.
 
 ## Update
+
+The human owner can rename an active workspace, including one an agent created.
+Use a Member bearer token for the owner. Read `workspace.lock_version` with
+`GET /agent_api/v1/workspaces/{workspace_id}`, then send the new name and that
+version. The public UUID selects the workspace even when names match.
+
+```http
+PATCH /agent_api/v1/workspaces/{workspace_id}
+Authorization: Bearer <member_token>
+Content-Type: application/json
+
+{"workspace":{"name":"OpenCode — Laptop","lock_version":3}}
+```
+
+The response is `200` with the updated `workspace`, including its current
+`lock_version`. If you receive `409 stale_object`, read the workspace again
+before retrying with its current version.
 
 `PATCH /agent_api/v1/workspaces/{workspace_id}` requires `lock_version` and at
 least one of `name` or `metadata`. When present, `metadata` must be a non-null
@@ -146,7 +162,7 @@ before issuing the next lifecycle command.
 ## Read messaging
 
 The messaging policy sets who may contact each recipient Agent in this
-Workspace through the kernel's `send` and `spawn` mechanisms. Each Agent is
+Workspace through the kernel's `send`, `request` and `spawn` mechanisms or open a [Conversation link](conversation-links.md) with it. Each Agent is
 Public or Private. This setting is independent of Workspace and Conversation
 data access.
 
@@ -299,7 +315,7 @@ an agent with write standing may opt its own workspace in.
 Three checks run before any lock, in this order:
 
 1. `422 reserved_namespace` — the key names a reserved kernel namespace
-   (`nexus.graph`, `nexus.human`, `nexus.conversation`, `nexus.tools`): no provider may serve one.
+   (`nexus.graph`, `nexus.human`, `nexus.conversation`, `nexus.tools`, `nexus.runners`, `nexus.models`, `nexus.image`, `nexus.schedules`): no provider may serve one.
    The same code the announcement door answers. A key that is neither
    reserved nor overridable is `422 validation_failed`, naming it.
 2. `422 provider_not_eligible` — the value is not a live tool provider of

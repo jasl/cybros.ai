@@ -90,6 +90,7 @@ class Identity < ApplicationRecord
           password_change_required: false,
           credential_recovery_generation: credential_recovery_generation + 1
         )
+        revoke_recovery_fenced_credentials_now
         :reset
       end
     end
@@ -150,6 +151,7 @@ class Identity < ApplicationRecord
           password_change_required: false,
           credential_recovery_generation: credential_recovery_generation + 1
         )
+        revoke_recovery_fenced_credentials_now
         sessions.create!(
           account: account,
           user: member,
@@ -219,6 +221,21 @@ class Identity < ApplicationRecord
   end
 
   private
+
+    def revoke_recovery_fenced_credentials_now
+      now = Time.current
+      sessions.delete_all
+      return unless user
+
+      AccessToken.where(user_id: user.id, executor_id: nil, revoked_at: nil)
+        .where.not(identity_recovery_generation: nil)
+        .update_all(revoked_at: now, updated_at: now)
+      family_ids = RefreshTokenFamily.where(user_id: user.id, executor_id: nil, revoked_at: nil).pluck(:id)
+      if family_ids.any?
+        RefreshTokenFamily.where(id: family_ids).update_all(revoked_at: now, updated_at: now)
+        RefreshToken.where(refresh_token_family_id: family_ids, revoked_at: nil).update_all(revoked_at: now, updated_at: now)
+      end
+    end
 
     # Policy changes and email reservations serialize on Account. Identity then
     # decides whether a reset or an already verified credential won the race.

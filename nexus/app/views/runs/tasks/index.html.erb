@@ -1,14 +1,41 @@
 <% content_for :title, t("runs_console.tasks") %>
-<%= tag.div class: "space-y-6", data: run_refresh_data(@run) do %>
-  <%= render "runs/header", run: @run, actions: @actions %>
-  <h2 class="text-lg font-medium"><%= t("runs_console.tasks") %></h2>
-  <div class="min-w-0 max-w-full overflow-x-auto rounded-box border border-base-300"><table class="table">
-    <thead><tr><th scope="col"><%= t("runs_console.task") %></th><th scope="col"><%= t("runs_console.kind") %></th><th scope="col"><%= t("runs_console.status") %></th><th scope="col"><%= t("runs_console.dependencies") %></th></tr></thead>
-    <tbody><% @tasks.each do |task| %><tr data-task-key="<%= task.fetch(:key) %>">
-      <td><%= link_to task.fetch(:key), run_task_path(@run, task.fetch(:key), return_to: request.fullpath), class: "link link-hover font-mono" %></td>
-      <td><%= t("runs_console.task_kinds.#{task.fetch(:kind)}") %></td><td><%= work_status_label(task.fetch(:status)) %></td><td class="font-mono"><%= task.fetch(:after, []).join(", ") %></td>
-    </tr><% end %></tbody>
-  </table></div>
-  <% if @tasks.empty? %><p class="text-base-content/60"><%= t("runs_console.no_tasks") %></p><% end %>
-  <% if @page.next_after %><%= link_to t("runs_console.next_page"), run_tasks_path(@run, **run_console_parameters.merge("after" => @page.next_after)), class: "btn btn-ghost btn-sm" %><% end %>
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%= render layout: "runs/shell", locals: { run: @run, actions: @actions, current: :tasks } do %>
+  <h2 class="section-heading"><%= t("runs_console.tasks") %></h2>
+  <% if @page.next_after %>
+    <% footer = render "shared/cursor_pagination", next_label: t("runs_console.next_page"),
+          next_path: run_tasks_path(@run, **run_console_parameters.merge("after" => @page.next_after)) %>
+  <% end %>
+  <%= render layout: "shared/table_panel", locals: { footer: footer } do %>
+    <% if @tasks.empty? %>
+      <%= render "shared/empty_state", title: t("runs_console.no_tasks") %>
+    <% else %>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= t("runs_console.task") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("runs_console.kind") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("runs_console.dependencies") %></th>
+            <th scope="col"><%= t("runs_console.status") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @tasks.each do |task| %>
+            <tr class="relative" data-task-key="<%= task.fetch(:key) %>">
+              <% details = [
+                [t("runs_console.kind"), t("runs_console.task_kinds.#{task.fetch(:kind)}")],
+                [t("runs_console.dependencies"), tag.span(task.fetch(:after, []).join(", ").presence || "—", class: "font-mono text-xs wrap-anywhere")],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to task.fetch(:key), run_task_path(@run, task.fetch(:key), return_to: request.fullpath), class: "row-link text-link font-mono font-medium wrap-anywhere" %>
+              <% end %>
+              <td class="align-top"><%= work_status_badge(task.fetch(:status)) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% end %>
 <% end %>

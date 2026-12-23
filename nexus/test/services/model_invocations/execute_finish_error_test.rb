@@ -30,7 +30,7 @@ class ModelInvocations::ExecuteFinishErrorTest < ActiveJob::TestCase
     assert_equal ["completed", "error", "failed", "provider_error"],
       [invocation.status, invocation.finish_quality, invocation.work_status, invocation.failure_reason_key]
     assert_empty invocation.content_bodies.where(role: %w[response reasoning reasoning_trace tool_calls])
-    items = invocation.inference_request.inference_request_event_items.order(:sequence)
+    items = invocation.inference_request.event_items.order(:sequence)
     assert_equal %w[text_delta rollback], items.pluck(:item_type)
     assert_equal "unfinished answer", items.first.payload.fetch("text")
     assert_equal "failed", items.last.payload.fetch("reason")

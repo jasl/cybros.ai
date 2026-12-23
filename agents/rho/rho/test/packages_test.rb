@@ -287,46 +287,6 @@ class PackagesTest < Minitest::Test
     assert_equal configured, settings.fetch("plugins").fetch("personal.notes")
   end
 
-  def test_legacy_import_is_read_only_carries_bodies_and_preserves_disabled_selection
-    a = install(body: 'raise "metadata reads must not load code"')
-    b = install(body: 'raise "different metadata only code"', configuration_version: 2)
-    old = { "active" => { "version" => b, "configuration" => { "old_field" => "keep for plugin migration" }, "state_schema" => "notes-v1" },
-      "previous" => { "version" => a, "configuration" => { "prefix" => "previous" }, "state_schema" => "notes-v1" } }
-    catalog = Rho::StateFile.new(File.join(@home.extensions_root, "managed", "catalog.json"))
-    catalog.write("notes" => old)
-    before = File.read(catalog.path)
-    plugins = { "rho.webui" => { "enabled" => false } }
-    imported = Rho::Packages.import_legacy(@home, plugins)
-
-    assert_equal plugins.fetch("rho.webui"), imported.fetch("rho.webui")
-    assert_equal 1, imported.dig("personal.notes", "configuration_version")
-    assert_equal({ "old_field" => "keep for plugin migration" }, imported.dig("personal.notes", "configuration"))
-    assert_equal a, imported.dig("personal.notes", "previous", "source", "version")
-    assert_equal before, File.read(catalog.path)
-    refute File.exist?(@home.settings_path)
-
-    catalog.write("notes" => { "active" => nil, "previous" => old.fetch("active") })
-    disabled = Rho::Packages.import_legacy(@home, {}).fetch("personal.notes")
-    refute disabled.fetch("enabled")
-    assert_equal b, disabled.dig("source", "version")
-    assert_equal old.fetch("active").fetch("configuration"), disabled.fetch("configuration")
-    refute disabled.key?("previous")
-  end
-
-  def test_legacy_manifest_without_runtime_id_refuses_without_guessing_or_evaluating
-    version = install(body: 'raise "never evaluate to discover NAME"')
-    path = File.join(@home.extensions_root, "managed", "notes", version, "rho-extension.json")
-    document = JSON.parse(File.read(path)).except("id")
-    File.write(path, JSON.generate(document))
-    Rho::StateFile.new(File.join(@home.extensions_root, "managed", "catalog.json")).write("notes" => {
-      "active" => { "version" => version, "configuration" => {}, "state_schema" => "notes-v1" },
-    })
-
-    error = assert_raises(Rho::ConfigurationError) { Rho::Packages.import_legacy(@home, {}) }
-    assert_match(/static id.*reinstall/, error.message)
-    refute File.exist?(@home.settings_path)
-  end
-
   def test_current_reads_never_consult_retired_catalog
     version = install
     select(version)

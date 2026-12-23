@@ -70,12 +70,12 @@ class AgentAPI::V1::WorkspacesController < AgentAPI::V1::Workspaces::BaseControl
     return unless reject_non_object_metadata(:workspace)
 
     envelope = create_envelope
-    outcome = WorkspaceCommandReceipt::Idempotent.call(
+    outcome = IdempotencyReceipt::Idempotent.call(
       account: current_account,
       acting_user: acting_user,
       operation: :workspace_create,
       idempotency_key: key,
-      request_digest: WorkspaceCommandReceipt.digest_for(operation: :workspace_create, envelope: envelope),
+      request_digest: IdempotencyReceipt.digest_for(operation: :workspace_create, envelope: envelope),
     ) do
       result = ::Workspaces::Create.call(
         creator: acting_user,
@@ -84,7 +84,7 @@ class AgentAPI::V1::WorkspacesController < AgentAPI::V1::Workspaces::BaseControl
         metadata: envelope["metadata"],
       )
       if result.outcome == :created
-        WorkspaceCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 201,
           body: { workspace: AgentAPI::WorkspacePresenter.full(result.workspace) },
           workspace: result.workspace,
@@ -102,7 +102,7 @@ class AgentAPI::V1::WorkspacesController < AgentAPI::V1::Workspaces::BaseControl
   end
 
   # @oas_include
-  # @summary Update workspaces
+  # @summary Rename a workspace or update its metadata
   # @tags Member, workspaces
   # @parameter public_id(path) [!String] Public UUIDv7. format: (uuid)
   # @request_body_ref #/components/requestBodies/AgentApiV1WorkspacesUpdate

@@ -1,29 +1,30 @@
+<%# locals: (provider:, authorization_session:) %>
 <% pending = authorization_session.fetch(:state) == "pending" %>
 <% status_path = admin_model_provider_authorization_session_path(provider.fetch(:id), authorization_session.fetch(:public_id)) %>
 <div class="space-y-3"
          <%= tag.attributes(data: { controller: "provider-authorization", provider_authorization_url_value: status_path }) if pending %>>
   <div class="flex items-start gap-2">
-    <% if pending %><span class="loading loading-spinner loading-xs mt-1 shrink-0 text-base-content/50" aria-hidden="true"></span><% end %>
-    <p class="text-sm leading-relaxed text-base-content/70"><%= provider_sign_in_description(authorization_session) %></p>
+    <% if pending %><span class="size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none mt-1 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true"></span><% end %>
+    <p class="description-text leading-relaxed"><%= provider_sign_in_description(authorization_session) %></p>
   </div>
   <% if pending && authorization_session[:user_code].present? && authorization_session[:verification_uri].present? %>
     <div class="mt-5 space-y-3" data-controller="clipboard" data-clipboard-copied-value="<%= t("clipboard.copied") %>">
       <%= label_tag :provider_authorization_code, t("admin.model_providers.authorization_session.authorization_code"), class: "block text-sm font-medium" %>
       <div class="flex max-w-sm items-center gap-2">
-        <%= text_field_tag :provider_authorization_code, authorization_session.fetch(:user_code), readonly: true, autocomplete: "off", spellcheck: false, class: "input input-sm min-w-0 w-full font-mono tracking-widest", data: { clipboard_target: "source" } %>
-        <button type="button" class="btn btn-sm shrink-0" data-action="clipboard#copy" data-clipboard-target="button"><%= t("admin.model_providers.authorization_session.copy") %></button>
+        <%= text_field_tag :provider_authorization_code, authorization_session.fetch(:user_code), readonly: true, autocomplete: "off", spellcheck: false, class: "form-input min-w-0 w-full font-mono tracking-widest", data: { clipboard_target: "source" } %>
+        <button type="button" class="action-secondary action-small shrink-0" data-action="clipboard#copy" data-clipboard-target="button"><%= t("admin.model_providers.authorization_session.copy") %></button>
       </div>
-      <%= link_to authorization_session.fetch(:verification_uri), target: "_blank", rel: "noopener noreferrer", class: "btn btn-primary btn-sm" do %>
+      <%= link_to authorization_session.fetch(:verification_uri), target: "_blank", rel: "noopener noreferrer", class: "action-primary action-small" do %>
         <%= t("admin.model_providers.authorization_session.open_authorization_page") %>
-        <span class="iconify lucide--external-link size-4" aria-hidden="true"></span>
+        <span class="iconify heroicons--arrow-top-right-on-square-16-solid size-4" aria-hidden="true"></span>
       <% end %>
-      <p class="text-xs leading-relaxed text-base-content/60"><%= t("admin.model_providers.authorization_session.return_here_after_approving_this_page_will_update_when") %></p>
+      <p class="description-text"><%= t("admin.model_providers.authorization_session.return_here_after_approving_this_page_will_update_when") %></p>
     </div>
   <% end %>
   <% if pending %>
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-4 text-xs text-base-content/60">
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/10 dark:border-white/10 pt-4 text-xs text-zinc-500 dark:text-zinc-400">
       <span><%= t("admin.model_providers.authorization_session.checking_progress_automatically") %></span>
-      <%= link_to t("admin.model_providers.authorization_session.refresh_status"), status_path, class: "link" %>
+      <%= link_to t("admin.model_providers.authorization_session.refresh_status"), status_path, class: "text-link" %>
     </div>
   <% end %>
 </div>

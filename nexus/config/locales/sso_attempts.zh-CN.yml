@@ -12,6 +12,9 @@ zh-CN:
     continue: "确认"
     recovery_title: "恢复企业登录"
     recovery_help: "请选择可用的企业登录源，验证身份后恢复账号。"
+    recovery_no_provider: 没有可用的登录提供方
+    recovery_no_provider_help: 请联系此安装实例的管理员协助恢复账号。
+    no_local_email: 没有可用的电子邮件地址
     invalid: "本次登录已失效，请重新开始。"
     provider_error: "登录源未能验证本次请求。"
     test_coverage_required: "部分成员将失去唯一登录方式。请先在登录源页面查看受影响成员并协助迁移，然后发布变更。"

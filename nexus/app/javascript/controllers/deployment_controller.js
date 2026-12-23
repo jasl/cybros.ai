@@ -39,7 +39,7 @@ export default class extends Controller {
     "recovery", "log", "reconnect", "reload", "databaseBackup", "backupCreatedAt", "backupSize", "backupAvailability",
     "backupChoice", "backupField", "backupCheckNotice", "backupDetails", "backupHelp"]
   static values = { statusUrl: String, upgradesUrl: String, pageUrl: String, upgradePagesUrl: String,
-    receipt: Object, phaseLabels: Object, statusLabels: Object, messages: Object, locale: String,
+    receipt: Object, phaseLabels: Object, statusLabels: Object, statusClasses: Object, messages: Object, locale: String,
     upgradeReady: Boolean, checkedBackup: Boolean }
 
   connect() {
@@ -249,6 +249,7 @@ export default class extends Controller {
     this.progressTarget.hidden = false
     this.phaseTarget.textContent = this.phaseLabelsValue[receipt.phase] || receipt.phase
     this.statusTarget.textContent = this.statusLabelsValue[receipt.status] || receipt.status
+    this.statusTarget.className = this.statusClassesValue[receipt.status] || ""
     this.targetReleaseTarget.textContent = receipt.target.release
     this.updatedAtTarget.textContent = receipt.updated_at
     this.operationErrorTarget.textContent = receipt.error?.message || ""

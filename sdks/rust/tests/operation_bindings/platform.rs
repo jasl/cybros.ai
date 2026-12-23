@@ -5,6 +5,26 @@
         platform.agents().agent("fixture").unwrap().configuration()
     );
     operation!(
+        "PUT /api/v1/agents/{agent_id}/cost_limit",
+        "PUT", "/api/v1/agents/fixture/cost_limit",
+        platform.agents().agent("fixture").unwrap().set_cost_limit(&Default::default())
+    );
+    operation!(
+        "GET /api/v1/admin/users",
+        "GET", "/api/v1/admin/users",
+        platform.users().list(&Default::default())
+    );
+    operation!(
+        "GET /api/v1/admin/users/{public_id}",
+        "GET", "/api/v1/admin/users/fixture",
+        platform.users().user("fixture").unwrap().fetch()
+    );
+    operation!(
+        "PUT /api/v1/admin/users/{user_public_id}/cost_limit",
+        "PUT", "/api/v1/admin/users/fixture/cost_limit",
+        platform.users().user("fixture").unwrap().set_cost_limit(&Default::default())
+    );
+    operation!(
         "GET /api/v1/runners", "GET", "/api/v1/runners",
         platform.runners().list(&Default::default())
     );
@@ -246,17 +266,6 @@
         platform.retention().update(&Default::default())
     );
     operation!(
-        "PATCH /api/v1/admin/users/{user_public_id}/budgets/{public_id}",
-        "PATCH",
-        "/api/v1/admin/users/fixture/budgets/fixture",
-        platform
-            .budgets("fixture")
-            .unwrap()
-            .budget("fixture")
-            .unwrap()
-            .adjust(&Default::default(), "operation-key")
-    );
-    operation!(
         "PATCH /api/v1/mcp_connections/{id}",
         "PATCH",
         "/api/v1/mcp_connections/fixture",
@@ -320,26 +329,6 @@
             .provider("fixture")
             .unwrap()
             .test_model(&Default::default())
-    );
-    operation!(
-        "POST /api/v1/admin/users/{user_public_id}/budgets",
-        "POST",
-        "/api/v1/admin/users/fixture/budgets",
-        platform
-            .budgets("fixture")
-            .unwrap()
-            .open(&Default::default(), "operation-key")
-    );
-    operation!(
-        "POST /api/v1/admin/users/{user_public_id}/budgets/{budget_public_id}/revocation",
-        "POST",
-        "/api/v1/admin/users/fixture/budgets/fixture/revocation",
-        platform
-            .budgets("fixture")
-            .unwrap()
-            .budget("fixture")
-            .unwrap()
-            .revoke(&Default::default(), "operation-key")
     );
     operation!(
         "POST /api/v1/agents",

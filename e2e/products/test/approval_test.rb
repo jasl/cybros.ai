@@ -74,6 +74,8 @@ class ApprovalTest < Minitest::Test
     assert_equal "running", row.fetch("status"), summarize(row)
     assert_equal({ "reason" => "approval_required", "blocked_task_keys" => [key] }, row.fetch("attention"))
     assert_equal "agent", held.dig("addressed_to", "role"), held.inspect
+    held_item = @daemon.control(:get, "/inbox").dig("inbox", "sections", "needs_you").find { |item| item["public_id"] == conversation }
+    assert_equal [loop, "running", "approval_required"], held_item&.values_at("run_public_id", "run_status", "reason")
     followed = await_followed_attention(loop)
     assert_equal({ "reason" => "approval_required", "blocked_task_keys" => [key] }, followed.fetch("attention"),
       "the daemon's row names the held key")

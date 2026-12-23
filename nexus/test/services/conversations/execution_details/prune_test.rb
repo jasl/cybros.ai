@@ -131,15 +131,15 @@ class Conversations::ExecutionDetails::PruneTest < ActiveSupport::TestCase
     assert_equal({ status: "unavailable", runners: [], reason: "execution_details_pruned" }, runner_effects)
   end
 
-  test "pending settlement retains model evidence until its receipt is complete" do
+  test "a running attempt retains model evidence until it closes" do
     seam = completed_seam
-    model = invocation(seam.run, status: "completed")
+    model = invocation(seam.run, status: "canceled")
     attempt = model.attempts.create!(account: @account, ordinal: 1, admission_shape: "priced",
       deadline_at: 100.days.ago, provider_started_at: 100.days.ago,
-      status: "completed", settlement_state: "pending")
+      status: "running")
     assert_equal 0, prune[:pruned]
     assert ModelInvocation.exists?(model.id)
-    attempt.update!(settlement_state: "settled")
+    attempt.update!(status: "canceled", terminal_at: 100.days.ago)
     assert_equal 1, prune[:pruned]
     assert_not ModelInvocation.exists?(model.id)
     assert_not ModelInvocationAttempt.exists?(attempt.id)

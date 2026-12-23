@@ -102,9 +102,11 @@ module Executors
 
       def view(status, reason, descriptions: false, max_age_ms: 0)
         signal = @task.realtime_signal
-        { status: status, reason: reason, connection_id: signal&.connection_id,
+        result = { status: status, reason: reason, connection_id: signal&.connection_id,
           offer_sdp: (signal&.offer_sdp if descriptions), answer_sdp: (signal&.answer_sdp if descriptions),
           max_age_ms: max_age_ms }
+        ice_servers = Nexus::IceServers.configured
+        ice_servers.any? ? result.merge(ice_servers: ice_servers) : result
       end
   end
 end

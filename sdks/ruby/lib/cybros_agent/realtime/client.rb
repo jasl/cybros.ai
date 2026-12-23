@@ -34,6 +34,7 @@ module CybrosAgent
     class Client
       DEFAULT_WELCOME_TIMEOUT = 10
       DEFAULT_SUBSCRIBE_TIMEOUT = 10
+      DEFAULT_HEARTBEAT_TIMEOUT = 30
 
       # ALPN IS PINNED TO HTTP/1.1, and this is a production fact rather than a
       # preference. A `wss://` endpoint's TLS terminator normally offers h2 as
@@ -71,8 +72,14 @@ module CybrosAgent
       # first ping. Monotonic so liveness math is immune to wall-clock jumps.
       attr_reader :last_ping_at
 
-      def initialize(endpoint:)
+      def initialize(endpoint:, heartbeat_timeout: DEFAULT_HEARTBEAT_TIMEOUT)
+        unless heartbeat_timeout.nil? ||
+            (heartbeat_timeout.is_a?(Numeric) && heartbeat_timeout.finite? && heartbeat_timeout.positive?)
+          raise ArgumentError, "heartbeat_timeout must be nil or a finite positive Numeric"
+        end
+
         @endpoint = endpoint
+        @heartbeat_timeout = heartbeat_timeout
         @connection = nil
         @connection_generation = 0
         @connect_attempt = nil
@@ -369,9 +376,11 @@ module CybrosAgent
       end
 
       # Read and route frames until the server closes the socket (returns nil)
-      # or sends a disconnect frame (returns it).
+      # or sends a disconnect frame (returns it). Each wait is bounded by
+      # `@heartbeat_timeout` so a silently dropped NAT mapping or dead TCP
+      # route tears down instead of blocking for OS `tcp_keepalive_time`.
       def read_until_closed(connection, generation)
-        while current_connection?(connection, generation) && (message = connection.read)
+        while current_connection?(connection, generation) && (message = read_frame(connection))
           break unless current_connection?(connection, generation)
 
           frame = Protocol.parse_frame(message.to_str)
@@ -381,6 +390,16 @@ module CybrosAgent
           route_frame(frame)
         end
         nil
+      end
+
+      def read_frame(connection)
+        return connection.read if @heartbeat_timeout.nil?
+
+        current_task.with_timeout(
+          @heartbeat_timeout,
+          TimeoutError,
+          "ActionCable heartbeat timed out after #{@heartbeat_timeout}s"
+        ) { connection.read }
       end
 
       def route_frame(frame)

@@ -10,7 +10,8 @@ module Rho
       POLL_SECONDS = 0.5
       WORKER_WAIT_SECONDS = 0.01
       Offer = Data.define(:connection_id, :sdp, :answer)
-      private_constant :Offer
+      IceServersRead = Data.define(:answer)
+      private_constant :Offer, :IceServersRead
 
       def initialize(task:, claim_token:, clock:, log:)
         @task = task
@@ -19,6 +20,7 @@ module Rho
         @log = log
         @mutex = Mutex.new
         @pending = nil
+        @ice_request = nil
         @connection_id = nil
         @snapshot = nil
         @valid_until = 0.0
@@ -80,6 +82,32 @@ module Rho
 
       def snapshot = @mutex.synchronize { @snapshot }
 
+      # Deployment-configured STUN/TURN servers projected on the realtime
+      # handshake. Fetched once on the control reactor only when the local
+      # plugin configuration supplied none.
+      def ice_servers
+        cached = @mutex.synchronize { @snapshot&.ice_servers }
+        return cached unless cached.nil?
+
+        context = ExecutionContext.current
+        context&.raise_if_cancelled!
+        answer = Thread::Queue.new
+        @mutex.synchronize do
+          return [] if @stopped || @closed
+          return @snapshot.ice_servers || [] if @snapshot
+
+          @ice_request = IceServersRead.new(answer: answer)
+        end
+        loop do
+          context&.raise_if_cancelled!
+          result = answer.pop(timeout: WORKER_WAIT_SECONDS)
+          next unless result
+          raise result.fetch(:error) if result.key?(:error)
+
+          return result.fetch(:value)
+        end
+      end
+
       def closed? = @mutex.synchronize { @stopped || @closed }
 
       def close
@@ -93,7 +121,7 @@ module Rho
       def wait(now = @clock.call)
         @mutex.synchronize do
           next nil if @stopped
-          next 0.0 if @pending
+          next 0.0 if @pending || @ice_request
 
           @next_at && [@next_at - now, 0.0].max
         end
@@ -102,6 +130,18 @@ module Rho
       # Reactor-only. An unavailable read preserves at most the remaining
       # original window. Explicit refusal permanently closes this handshake.
       def flush
+        ice_read = @mutex.synchronize do
+          next nil if @stopped || @pending
+
+          taken = @ice_request
+          @ice_request = nil
+          taken
+        end
+        if ice_read
+          flush_ice_servers(ice_read)
+          return
+        end
+
         pending, id = @mutex.synchronize do
           next [nil, nil] if @stopped
           next [@pending, @connection_id] if @pending
@@ -160,6 +200,27 @@ module Rho
       end
 
       private
+
+        def flush_ice_servers(ice_read)
+          projection = @task.realtime(claim_token: @claim_token)
+          ice_read.answer.push(value: projection.ice_servers || [])
+        rescue CybrosAgent::Api::Unauthorized, CybrosAgent::Api::Forbidden, CybrosAgent::Api::NotFound => error
+          @mutex.synchronize do
+            @closed = true
+            @valid_until = 0.0
+          end
+          @log.warn("runner_realtime_unavailable", task: @task.task_key, code: error.code || error.class.name)
+          ice_read.answer.push(error: error)
+        rescue CybrosAgent::Error => error
+          @mutex.synchronize do
+            if %w[not_claimant not_found unauthorized forbidden not_authorized].include?(error.code.to_s)
+              @closed = true
+              @valid_until = 0.0
+            end
+          end
+          @log.warn("runner_realtime_unavailable", task: @task.task_key, code: error.code || error.class.name)
+          ice_read.answer.push(error: error)
+        end
 
         def unavailable(error, pending)
           @log.warn("runner_realtime_unavailable", task: @task.task_key, code: error.code || error.class.name)

@@ -23,7 +23,14 @@ class Settings::McpConnectionsController < Settings::McpConnections::BaseControl
 
   def update
     fields = connection_update_fields
-    finish_change(@connection.revise(attributes: connection_update_attributes(fields),
-      expected_lock_version: expected_version(fields)))
+    result = @connection.revise(attributes: connection_update_attributes(fields),
+      expected_lock_version: expected_version(fields))
+    if result.outcome == :invalid
+      @connection_form = result.connection
+      load_connection
+      render :show, status: :unprocessable_entity
+    else
+      finish_change(result)
+    end
   end
 end

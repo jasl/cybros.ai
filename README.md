@@ -35,33 +35,33 @@ images, starts PostgreSQL, Nexus and rho, and prints rho's URL.
 1. Open the rho URL and choose **Connect to Nexus**.
 2. Create the first owner account. Nexus signs you in and continues the
    authorization; no setup secret is needed.
-3. Approve rho. This connects its agent and its private runner and returns you
-   to rho.
-4. rho opens **Agents › rho** while a model is still missing. Follow the link to
-   Nexus administration, add a provider with an API key, a subscription
-   authorization or a local endpoint, and make a model visible.
-5. Back in rho, create a conversation, choose the model and the stack's runner,
-   use `/home/runner` as the working directory, and ask it to list the files
-   there.
+3. Approve rho. This connects its Agent identity and bundled Local runner on one
+   application address and returns you to rho.
+4. While a model is still missing, click **Open Nexus model settings** in rho's
+   setup banner (or open **Nexus** in the bottom-left sidebar), add a provider
+   with an API key, a subscription authorization or a local endpoint, and make a
+   model visible.
+5. If multiple models are visible, choose your default under **Settings › Defaults**,
+   then start a conversation and ask rho to list the files in `/home/runner`.
 
 From the installation directory, `./cybros status` shows service health,
 `./cybros instructions` repeats the URLs and setup steps, and `./cybros logs`
 shows recent output. To let a coding agent do the installation for you, give it
 the prompt in [Install with an agent](guides/get-started/install-with-an-agent.md).
 
-## Documentation
+## Website and documentation
 
-The documentation site's source is under [`guides/`](guides/index.md).
+The public website and documentation live under [`guides/`](guides/docs/index.md), separating product positioning and comparisons from progressive technical guides:
 
-| Section | Start with |
+| Area | Start with |
 | --- | --- |
-| Overview | [What is Cybros?](guides/overview/what-is-cybros.md), [core concepts](guides/overview/core-concepts.md), [architecture](guides/overview/architecture.md), [coming from managed agents](guides/overview/coming-from-managed-agents.md), [roadmap](guides/overview/roadmap.md) |
-| Get started | [Install the stack](guides/get-started/install.md), [your first conversation](guides/get-started/first-conversation.md), [connect a host installation](guides/get-started/connect-a-host-installation.md), [build your own agent](guides/get-started/build-an-agent.md) |
-| Use rho | [Conversations](guides/use/conversations.md), [approvals and questions](guides/use/approvals-and-questions.md), [schedules](guides/use/schedules.md), [sub-agents](guides/use/sub-agents.md), [Telegram](guides/use/telegram.md), [editors](guides/use/editors-acp.md), [plugins and code mode](guides/use/plugins-and-code-mode.md), [troubleshooting](guides/use/troubleshooting.md) |
-| Operate | [Deployment layouts](guides/operate/deployment-layouts.md), [models and providers](guides/operate/models-and-providers.md), [members](guides/operate/members.md), [workspaces and access](guides/operate/workspaces-and-access.md), [retention, usage and budgets](guides/operate/retention-usage-budgets.md), [upgrades](guides/operate/status-logs-upgrades.md), [backup and restore](guides/operate/backup-and-restore.md), [cmctl](guides/operate/cmctl.md) |
-| Build agents | [Overview](guides/build/index.md), [quickstart](guides/build/quickstart.md), [credentials and planes](guides/build/credentials-and-planes.md), [agents and configuration](guides/build/agents-and-configuration.md), [conversations and inputs](guides/build/conversations-and-inputs.md), [events and streaming](guides/build/events-and-streaming.md), [orchestration](guides/build/orchestration.md), [approvals and rules](guides/build/approvals-and-rules.md), [errors and recovery](guides/build/errors-and-recovery.md), [SDKs](guides/build/sdks.md) |
-| Runners | [Overview](guides/runners/index.md), [quickstart](guides/runners/quickstart.md), [deploy a runner](guides/runners/deploy.md), [claims and results](guides/runners/claims-and-results.md), [tool providers](guides/runners/tool-providers.md), [security model](guides/runners/security-model.md) |
-| Reference | [Agent API](guides/reference/agent-api.md), [Platform API](guides/reference/platform-api.md), [OAuth](guides/reference/oauth.md), [events](guides/reference/events.md), [statuses](guides/reference/statuses.md), [rate limits](guides/reference/rate-limits.md), [kernel tools](guides/reference/kernel-tools.md), [command line](guides/reference/cli.md), [glossary](guides/reference/glossary.md) |
+| Product, Scenarios & Comparisons | [Homepage](guides/index.md), [Product & architecture](guides/product/index.md), [Use cases](guides/use-cases/index.md), [Compare platforms](guides/compare/index.md), [Self-hosting & governance](guides/enterprise/index.md) |
+| Get started & How it works | [Documentation hub](guides/docs/index.md), [What is Cybros?](guides/overview/what-is-cybros.md), [Install the stack](guides/get-started/install.md), [Core concepts](guides/overview/core-concepts.md), [Architecture](guides/overview/architecture.md), [Roadmap](guides/overview/roadmap.md) |
+| First Agent: rho | [Meet rho & onboarding](guides/use/index.md), [Conversations](guides/use/conversations.md), [Approvals and questions](guides/use/approvals-and-questions.md), [Agent Presets](guides/use/agent-presets.md), [Bots and subagents](guides/use/sub-agents.md), [Scheduled jobs](guides/use/schedules.md), [Telegram](guides/use/telegram.md), [Editors (ACP)](guides/use/editors-acp.md), [Plugins and code mode](guides/use/plugins-and-code-mode.md) |
+| Build custom agents | [Runtime options & overview](guides/build/index.md), [Build your own agent](guides/get-started/build-an-agent.md), [Quickstart](guides/build/quickstart.md), [Always-on & offline agents](guides/build/offline-agents.md), [Credentials and planes](guides/build/credentials-and-planes.md), [Orchestration](guides/build/orchestration.md), [SDKs (Ruby · TS · Rust)](guides/build/sdks.md) |
+| Runners & Tool providers | [Overview](guides/runners/index.md), [Quickstart](guides/runners/quickstart.md), [Deploy a runner](guides/runners/deploy.md), [Claims and results](guides/runners/claims-and-results.md), [Tool providers](guides/runners/tool-providers.md), [Security model](guides/runners/security-model.md) |
+| Self-host & Operate | [Deployment layouts](guides/operate/deployment-layouts.md), [Dokploy](guides/operate/dokploy.md), [Models and providers](guides/operate/models-and-providers.md), [Users](guides/operate/members.md), [Enterprise sign-in](guides/operate/enterprise-sign-in.md), [Workspaces and access](guides/operate/workspaces-and-access.md), [Budgets and retention](guides/operate/retention-usage-budgets.md), [cmctl](guides/operate/cmctl.md) |
+| Reference | [OpenAPI 3.2](guides/reference/openapi.md), [Agent API](guides/reference/agent-api.md), [Platform API](guides/reference/platform-api.md), [OAuth](guides/reference/oauth.md), [Events](guides/reference/events.md), [Statuses](guides/reference/statuses.md), [Kernel tools](guides/reference/kernel-tools.md), [Command line](guides/reference/cli.md), [Glossary](guides/reference/glossary.md) |
 
 ## Development
 

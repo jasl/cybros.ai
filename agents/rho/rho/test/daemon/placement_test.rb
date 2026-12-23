@@ -268,14 +268,14 @@ end
     document = JSON.parse(request(daemon, :get, "/runner", token: token).body)
     assert_includes document.fetch("runner").fetch("tools"), "bash"
     refute_includes document.fetch("runner").fetch("tools"), "summarize_history"
-    assert_equal %w[list_extensions manage_extension code], document.fetch("agent").fetch("tools"),
-      "the agent serves code and package management"
+    assert_equal %w[propose_skill channel_dispatch list_extensions manage_extension code], document.fetch("agent").fetch("tools"),
+      "the agent serves code, skill drafts, channel dispatch and package management"
     wait_for { api.executor_inbox_reads.positive? }
     log = File.read(daemon.home.log_path, encoding: Encoding::UTF_8)
     # The default runner set includes coding, processes, checkpoints, the
     # environment binding, code mode and web reading.
     assert_includes log, "event=executor.announced tools=21 role=runner"
-    assert_includes log, "event=executor.announced tools=3 role=agent"
+    assert_includes log, "event=executor.announced tools=5 role=agent"
 
     assert_equal daemon.identity.executor_public_id, daemon.identity.runner_executor_public_id
   end

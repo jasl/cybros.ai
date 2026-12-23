@@ -54,6 +54,7 @@ module McpAuthorizationSettingsJourney
       assert_text "search"
       assert_text "Revoke access at the external service separately."
 
+      find("#connection-settings > summary", text: "Connection settings").click
       uncheck "Enabled"
       click_and_wait_for_connection_reload "Save connection"
       assert_button "Authorize service", disabled: true

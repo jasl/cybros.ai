@@ -5,7 +5,7 @@ module Rho
     class Coordinator
       Request = Data.define(:kind, :value, :completed)
       Binding = Struct.new(:settings, :state, :runtime, :worker, keyword_init: true)
-      Transport = Struct.new(:settings, :state, :connection, :worker, :verified_bot, keyword_init: true)
+      Transport = Struct.new(:settings, :state, :connection, :worker, keyword_init: true)
 
       def initialize(host:, settings:, connections:)
         @host = host
@@ -125,7 +125,7 @@ module Rho
         row = @transports.fetch(public_id)
         state = row.state&.read.to_h
         row.settings.to_h.merge("public_id" => public_id, "token" => { "present" => row.settings.configured? },
-          "bot" => row.connection&.bot || row.verified_bot, "connection" => transport_status(row),
+          "bot" => row.connection&.bot, "connection" => transport_status(row),
           "offset" => state["offset"], "bot_count" => @bindings.count { |_id, binding| binding.settings.connection_public_id == public_id })
       end
 
@@ -137,17 +137,12 @@ module Rho
           "agent_public_id" => agent_public_id, "owner_only" => owner_only,
           "configuration" => row.settings.to_h, "connection_public_id" => row.settings.connection_public_id,
           "connection" => row.settings.enabled? ? transport ? transport_status(transport) : "configuration_error" : "disabled",
-          "bot" => transport&.connection&.bot || transport&.verified_bot,
+          "bot" => transport&.connection&.bot,
           "access" => (access_document(row) unless owner_only))
       end
 
-      def remember_bot(token, bot, connection_public_id:)
-        row = @transports[connection_public_id]
-        row.verified_bot = bot if row && token == row.settings.token && bot
-      end
-
       def bot_id(connection_public_id:) = @transports[connection_public_id]&.state&.read&.fetch("bot_id", nil)
-      def connection_bot(public_id) = @transports[public_id]&.connection&.bot || @transports[public_id]&.verified_bot
+      def connection_bot(public_id) = @transports[public_id]&.connection&.bot
 
       def transport(public_id)
         row = @transports[public_id]
@@ -162,7 +157,10 @@ module Rho
 
         @bindings.each do |key, row|
           projection = row.state&.binding(conversation_id)
-          return projection.merge("agent_public_id" => key) if projection
+          next unless projection
+          next if key == Settings::PERSONAL_ID && row.settings.owner?(projection.fetch("chat_id"))
+
+          return projection.merge("agent_public_id" => key)
         end
         nil
       end
@@ -250,7 +248,6 @@ module Rho
           @member_connection = connection
           @transports.each do |key, row|
             row.state = connection && ConnectionState.new(store: store_for("connection:#{key}", connection))
-            row.verified_bot = nil
           end
           @bindings.each { |key, row| row.state = connection && State.new(store: store_for("bot:#{key}", connection)) }
           activate_all
@@ -274,7 +271,6 @@ module Rho
           connections.each do |key, value|
             row = @transports[key] ||= Transport.new(settings: value,
               state: (@member_connection && ConnectionState.new(store: store_for("connection:#{key}", @member_connection))))
-            row.verified_bot = nil if row.settings.token != value.token
             row.settings = value
           end
           settings.each do |key, value|
@@ -289,12 +285,14 @@ module Rho
         def activate_all
           return unless @enabled && @member_connection
 
+          Rho::Channels.register_adapter("telegram") { |message| deliver_outbox_message(message) }
           @bindings.each do |key, row|
             next if row.runtime || !row.settings.configured?
 
+            runtime_agent = key == Settings::PERSONAL_ID ? nil : key
             row.runtime = Runtime.new(settings: row.settings, state: row.state,
               bridge: Bridge.new(host: @host, agent_public_id: key), client: nil, log: @host.log,
-              agent_public_id: key, coordinator: self)
+              default_model: @host.config.default_model, agent_public_id: runtime_agent, coordinator: self)
           end
           @transports.each do |key, row|
             next if row.connection || !row.settings.enabled? || !row.settings.configured?
@@ -305,6 +303,82 @@ module Rho
           end
           @transports.each_value { |row| row.worker ||= run_worker { row.connection.start } if row.connection }
           @bindings.each_value { |row| row.worker ||= run_worker { row.runtime.start } if row.runtime }
+          @outbox_worker ||= run_worker { pump_outbox } unless @transports.empty?
+        end
+
+        def pump_outbox
+          until @closed || !@enabled || @member_connection.nil?
+            begin
+              conn = @member_connection
+              if conn
+                channels = Rho::Channels.new(store: -> { conn.client.profile.store_entries })
+                each_outbox_workspace(conn.client) do |ws|
+                  @transports.each_key do |conn_id|
+                    channels.drain_outbox(client: conn.client, workspace_public_id: ws.public_id,
+                      channel_key: "telegram:#{conn_id}", limit: 10, lease_seconds: 30)
+                  end
+                rescue CybrosAgent::Api::Forbidden, CybrosAgent::Api::NotFound
+                  # A workspace can become read-only or disappear after listing.
+                  next
+                end
+              end
+            rescue StandardError => error
+              @host.log&.warn("telegram.outbox_drain_failed", reason: error.class.name)
+            end
+            sleep 2
+          end
+        end
+
+        def each_outbox_workspace(client)
+          [true, false].each do |dedicated|
+            after = nil
+            loop do
+              page = client.workspaces.list(dedicated_to_current_agent: dedicated, limit: 20, after: after)
+              page.items.each { |workspace| yield workspace }
+              after = page.next_after
+              break unless after
+            end
+          end
+        end
+
+        def deliver_outbox_message(message)
+          prefix, conn_id = message.channel_key.to_s.split(":", 2)
+          return [:failed, "unsupported_channel_key"] unless prefix == "telegram"
+
+          # Direct Nexus writers can enqueue bodies beyond Telegram's per-message limit.
+          return [:dropped, "channel_ignored"] if Render.utf16_length(message.body) > Render::TEXT_LIMIT
+
+          target_conn = if conn_id.to_s.empty?
+            active = @transports.values.select { |row| row.connection && row.settings.enabled? }
+            return [:failed, "ambiguous_or_missing_telegram_connection"] unless active.length == 1
+
+            active.first.connection
+          else
+            @transports[conn_id]&.connection
+          end
+          return [:failed, "telegram_connection_unavailable"] unless target_conn
+
+          chat_id, topic_id = message.thread_key.to_s.split(":", 2)
+          return [:dropped, "channel_gone"] if chat_id.to_s.empty?
+
+          entry = { "chat_id" => chat_id, "group" => chat_id.start_with?("-") }
+          params = { chat_id: chat_id, text: message.body.to_s }
+          params[:message_thread_id] = Integer(topic_id, 10) if topic_id && !topic_id.empty?
+
+          sent = target_conn.with_send(entry, progress: false) { |client| client.call("sendMessage", params) }
+          sent ? :sent : [:failed, "rate_limited"]
+        rescue Client::Refused => error
+          target_conn&.throttle(error.retry_after) if error.retry_after
+          desc = error.description.to_s.downcase
+          if error.code == 403 || desc.include?("chat not found") || desc.include?("thread not found") || desc.include?("kicked")
+            [:dropped, "channel_gone"]
+          else
+            [:failed, error.description]
+          end
+        rescue Client::Unavailable => error
+          error.ambiguous ? :uncertain : [:failed, "telegram_unavailable"]
+        rescue ArgumentError
+          [:dropped, "channel_gone"]
         end
 
         def run_worker
@@ -326,6 +400,12 @@ module Rho
         end
 
         def retire_all
+          Rho::Channels.unregister_adapter("telegram")
+          if @outbox_worker
+            @outbox_worker.stop
+            @outbox_worker.wait_all
+            @outbox_worker = nil
+          end
           @bindings.each_value { |row| retire_bot(row) }
           @transports.each { |key, row| retire_transport(key, row) }
         end

@@ -164,10 +164,13 @@ admission without revoking the parent application's transport credential.
 ### Response
 
 ```json
-{ "task": { "…": "…" }, "claim": { "claim_token": "…", "deadline_at": "2026-09-07T10:00:30Z" } }
+{
+  "task": { "…": "…" },
+  "claim": { "claim_token": "…", "deadline_at": "2026-09-07T10:00:30Z", "remaining_ms": 30000 }
+}
 ```
 
-`task` is the same executable row the inbox lists, including `workspace_public_id`, `tool_input` and `tool_call_id`.
+`task` is the same executable row the inbox lists, including `workspace_public_id`, `tool_input` and `tool_call_id`. `claim.remaining_ms` reports the server-measured remaining window in milliseconds so remote executors behind skewed clocks can anchor local clamps on their monotonic clock.
 
 The token rotates on every claim, so a runner returning from the dead cannot settle over whoever holds the work. A claim stands until the park's own deadline — one clock, no lease, no heartbeat — and taking the work restarts that clock, so the holder gets a full deadline rather than one already spent. Exclusivity is by token, never by the caller's standing: concurrent claim requests from the same address compete, and the same address claiming twice is refused like anyone else; this does not make copied credentials separate identities. Waiting for children or a person keeps this same claim and renewal contract. An observation window ending does not complete the tool; its resource limits remain the executing runtime's.
 
@@ -246,7 +249,7 @@ Only the row's current claimant may extend — the executor that took the row an
 
 ### Response
 
-The same `{ task, claim: { claim_token, deadline_at } }` a grant gives, with `deadline_at` moved; nothing rotates. The write moves the one clock the claim owns, so the sweep's frontier follows it. The row's `timeout_ms` is unchanged: the budget does not move, the clock under it does. The extension is narrated on the run's stream as `task_deadline_extended { task_key, deadline_at, by, timeout_ms }` with `by` the claimant's public id.
+The same `{ task, claim: { claim_token, deadline_at, remaining_ms } }` a grant gives, with `deadline_at` and `remaining_ms` moved; nothing rotates. The write moves the one clock the claim owns, so the sweep's frontier follows it. The row's `timeout_ms` is unchanged: the budget does not move, the clock under it does. The extension is narrated on the run's stream as `task_deadline_extended { task_key, deadline_at, by, timeout_ms }` with `by` the claimant's public id.
 
 During pause the persisted deadline uses the frozen run clock; the returned `task.deadline_at` and `claim.deadline_at` map the remaining window to wall time so a live executor keeps its timer and renewal path, and resume shifts the stored clock once by the pause duration. A commit arriving after a deadline the claimant did not move stays an expiry: extension prevents one, never bypasses it.
 
@@ -327,12 +330,13 @@ The kernel may settle an unanswered claim before a live runner completes this pa
 
 ## Push
 
-`AgentAPI::V1::ExecutorInboxChannel`, subscribed with no params over the cable whose bearer is the transport credential. A member bearer holds no executor identity and is rejected. Two frames, nothing executable:
+`AgentAPI::V1::ExecutorInboxChannel`, subscribed with no params over the cable whose bearer is the transport credential. A member bearer holds no executor identity and is rejected. Three frames, nothing executable:
 
 | Frame | Payload | Meaning |
 | --- | --- | --- |
 | `work_available` | `{ type, kind, role, run_public_id, task_key, tool_name? }` | A row is addressed to this executor: which and where, never what. The role selects the service on the address; a runner claims that row directly instead of paging; a wide fan publishes one frame per member; a pool row's frame reaches every member's stream and the first claim takes it. An ask's frame is `{ type: "work_available", kind: "ask", role: "agent", run_public_id, task_key }` — the agent's notice that a model is waiting on a person; nothing claims it. |
 | `work_canceled` | `{ type, run_public_id, task_key }` | To the claimant when the kernel cancels a row it holds (a stop, a branch cancel): the runner stops the handler, and its commit afterwards is `idle`. |
+| `operation_ready` | `{ type, run_public_id, task_key }` | To the claimant when an expansion child operation of that claimed tool task settles so an observer waiting on `POST …/observation` wakes immediately without spin-polling. |
 
 The socket closes when the credential stops being usable — a re-pair, a revoke, a lineage loss — within the connection's authority check interval; the stream name carries no epoch. HTTP remains authoritative: the inbox recovers work discovery and the claim read recovers cancellation for work already executing. A missed frame is detected by the relevant read, never inferred from inbox absence.
 

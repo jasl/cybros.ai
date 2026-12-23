@@ -1,9 +1,10 @@
+require "rho/telegram_text"
 require_relative "render/markdown"
 
 module Rho
   module IngressTelegram
     module Render
-      TEXT_LIMIT = 4096
+      TEXT_LIMIT = Rho::TelegramText::LIMIT
       PREVIEW_LIMIT = 800
 
       Chunk = Data.define(:text, :html) do
@@ -71,7 +72,7 @@ module Rho
       end
 
       def utf16_length(text)
-        text.encode(Encoding::UTF_16LE).bytesize / 2
+        Rho::TelegramText.units(text)
       end
 
       def take_piece(text, budget, split_cluster:)

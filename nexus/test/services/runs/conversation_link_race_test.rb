@@ -42,7 +42,7 @@ class Runs::ConversationLinkRaceTest < ActiveJob::TestCase
     [@target, @source].compact.each { |conversation| conversation.inputs.destroy_all }
     @link&.destroy!
     [@target, @source].compact.each do |conversation|
-      ConversationCommandReceipt.where(host: conversation).delete_all
+      IdempotencyReceipt.where(host: conversation).delete_all
       conversation.hosted_runs.each do |run|
         UsageRecord.where(model_invocation_public_id: run.model_invocations.select(:public_id)).delete_all
         Runs::Reap.destroy_aggregate(run)

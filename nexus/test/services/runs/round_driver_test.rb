@@ -123,7 +123,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
 
     results = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .select { |p| p["type"] == "tool_result_item" }
       .map { |p| p.fetch("payload") }
     assert_equal ["contents of a",
@@ -194,7 +194,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
 
     outputs = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .select { |p| p["type"] == "tool_result_item" }
       .map { |p| p["payload"] }
     assert_equal ["call_cut"], outputs.map { |p| p["call_id"] }
@@ -228,7 +228,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
     assert_equal "running", node(run, "r1").status
     outputs = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .select { |p| p["type"] == "tool_result_item" }
       .map { |p| p["payload"] }
     envelope = outputs.find { |p| p["call_id"] == "call_cut" }.fetch("output")
@@ -336,7 +336,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
     schedule!(run)
     entries = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
     replayed = entries.select { |p| p["type"] == "tool_call_item" }.map { |p| p.dig("payload", "call_id") }
     results = entries.select { |p| p["type"] == "tool_result_item" }.map { |p| p["payload"] }
     assert_equal ids, replayed, "the replayed calls carry the keys their rows store"
@@ -388,7 +388,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
     assert_equal "running", continuation.status, "absorb: the round continues on the failure"
     output = ModelInvocation.find(continuation.selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .find { |p| p["type"] == "tool_result_item" }.dig("payload", "output")
     assert_includes output, "(result_unstorable)"
     assert_includes output, "unsupported_text"
@@ -430,7 +430,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
 
     texts = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.filter_map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.filter_map { |e| e.dig("parts", 0, "text") }
     assert_includes texts, "focus on this",
       "the directive lands on the CONTINUATION - a background branch being " \
         "ready no longer makes `next` ambiguous"
@@ -458,7 +458,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
 
     texts = ModelInvocation.find(node(run, "ask").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.map { |e| e.dig("parts", 0, "text") }
     assert_equal [Runs::InputComposition::ABORT_MARKER, "go"], texts,
       "an interrupted round must not look like a round that produced nothing"
 
@@ -478,7 +478,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
 
     resumed = ModelInvocation.find(node(run, "ask").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.map { |e| e.dig("parts", 0, "text") }
     assert_equal ["go", "do this instead"], resumed,
       "the message follows, so the kernel says nothing of its own"
   end
@@ -599,7 +599,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
     schedule!(run)
     outputs = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
       .select { |p| p["type"] == "tool_result_item" }
       .map { |p| p.dig("payload", "output") }
     assert_equal ["first answer", "second answer"], outputs,
@@ -660,7 +660,7 @@ class Runs::RoundDriverTest < ActiveJob::TestCase
     last = node(run, key)
     assert_equal "running", last.status, "the newest continuation minted its request"
     entries = ModelInvocation.find(last.selected_model_invocation_id)
-      .content_bodies.find_by!(role: "request").content_body_entries.count
+      .content_bodies.find_by!(role: "request").entry_payloads.count
     assert_operator entries, :>=, 3 * MAINLINE_ROUNDS, "the whole chain rode in the request"
     assert_operator entries, :>, 256, "past the count that was once a wall"
 

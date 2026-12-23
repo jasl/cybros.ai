@@ -92,32 +92,32 @@ module Rho
       def start
         raise "MCP::Client::Stdio already started" if @started
 
-        stdin_r, stdin_w = IO.pipe
-        stdout_r, stdout_w = IO.pipe
-        stderr_r, stderr_w = IO.pipe
-        begin
+        # Defer cancellation from before spawn until close can reap the child.
+        # The MCP handshake runs outside this block and stays interruptible.
+        Thread.handle_interrupt(Object => :never) do
+          stdin_r, @stdin = IO.pipe
+          @stdout, stdout_w = IO.pipe
+          stderr_r, stderr_w = IO.pipe
+          @stderr = stderr_r
           @process = Rho::Env::OwnedProcess.spawn(
             @env || {}, @command, *@args,
             chdir: @cwd, in: stdin_r, out: stdout_w, err: stderr_w, unsetenv_others: true
           )
+          @stdout.set_encoding("UTF-8")
+          @stdin.set_encoding("UTF-8")
+          @stderr_thread = Thread.new { drain_stderr(stderr_r) }
+          @stderr_thread.name = "rho-mcp-stderr-#{@process.pid}"
+          @wait_thread = @watcher = Thread.new { watch_exit(@process) }
+          @watcher.name = "rho-mcp-watcher-#{@process.pid}"
+          @started = true
         rescue Errno::ENOENT, Errno::EACCES, Errno::ENOEXEC, Errno::ENOTDIR => error
-          [stdin_r, stdin_w, stdout_r, stdout_w, stderr_r, stderr_w].each(&:close)
           raise MCP::Client::RequestHandlerError.new(
             "Failed to spawn server process: #{error.message}", {}, error_type: :internal_error, original_error: error
           )
         ensure
-          [stdin_r, stdout_w, stderr_w].each { |io| io.close unless io.closed? }
+          [stdin_r, stdout_w, stderr_w].compact.each(&:close)
+          release unless @started
         end
-        @stdin = stdin_w
-        @stdout = stdout_r
-        @stderr = stderr_r
-        @stdout.set_encoding("UTF-8")
-        @stdin.set_encoding("UTF-8")
-        @stderr_thread = Thread.new { drain_stderr(stderr_r) }
-        @stderr_thread.name = "rho-mcp-stderr-#{@process.pid}"
-        @wait_thread = @watcher = Thread.new { watch_exit(@process) }
-        @watcher.name = "rho-mcp-watcher-#{@process.pid}"
-        @started = true
       end
 
       # THE LADDER (stdio.mdx "Shutdown"): close stdin and wait for the
@@ -178,12 +178,12 @@ module Rho
         # SDK's flags reset so `connected?` answers false.
         def release
           begin
-            @process.kill_and_reap
+            @process&.kill_and_reap
           rescue StandardError
             nil
           end
           @watcher&.join(0.5)
-          [@stdout, @stderr].each { |io| stage { io.close unless io.closed? } }
+          [@stdin, @stdout, @stderr].compact.each { |io| stage { io.close unless io.closed? } }
           @stderr_thread&.join(0.5)
           @started = false
           @initialized = false

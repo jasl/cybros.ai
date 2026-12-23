@@ -1,77 +1,38 @@
 # Frontend Principles
 
-**Applies to:** `nexus`'s Rails/Hotwire surface in *Nexus Stack*; *JavaScript Toolchain*
-and *Surface Principles* bind every project's frontend.
+**Applies to:** `nexus/` Rails/Hotwire views in *Nexus Stack*; *JavaScript Toolchain* and *Surface Principles* bind every frontend surface (`nexus/`, `guides/`, `agents/rho/rho-webui/`).
 
 ## Nexus Stack
 
-Stack: Rails, Hotwire, Turbo, Stimulus, Tailwind CSS 4, daisyUI 5, Capybara. The CJK typography
-layer and Graphite themes live in `nexus/app/assets/stylesheets/application.tailwind.css`.
+Stack: Rails, Hotwire (Turbo + Stimulus), Tailwind CSS 4 with the Tailwind Plus Catalyst UI Kit, Capybara (`nexus/app/assets/stylesheets/application.tailwind.css` owns CJK typography, the light/dark appearance variant, and shared component styles).
 
-- Keep UI state close to the owning view and Stimulus controller, with stable identifiers such
-  as `sidebar` and `tabs`. HTML is a client of the public API surface; do not hide server
-  contract gaps behind UI-only behavior.
-- Each independently submitted form or paginated collection owns an addressable resource URL
-  and the controller state needed to render its success, validation failure, and page. Turbo
-  may replace that resource inside a stable frame, but its direct HTML URL remains complete
-  and usable. Do not coordinate unrelated form errors or pagination keys through one
-  controller render state merely to place several features on one screen. Use Pagy's default
-  `page` parameter for one collection; a custom key requires multiple collections in one response.
-- Follow `.ai/patterns.md` for broadcasting: aggregate morph-refreshes through
-  `broadcasts_refreshes`, targeted streams only for incremental UI such as notifications or
-  token streams.
-- Prefer Tailwind utilities and design tokens to custom CSS. Use design-centered class names
-  and explicit state classes such as `.is-expanded`; do not style through ID selectors or
-  ARIA attributes. Build mobile-first, without fixed dimensions that let dynamic text or
-  controls overlap.
-- Prefer semantic Capybara actions and matchers (`click_button`, `fill_in`, `have_field`);
-  use implementation selectors only to scope a complex area. Test execution follows
-  `.ai/testing.md` and `.ai/ci.md`.
+- Keep UI state close to the owning view and Stimulus controller (`nexus/test/code_style/stimulus_manifest_test.rb` guards short controller names like `sidebar`, `dropdown`, `local-time`). HTML views consume domain readers/commands directly without hiding API contract gaps in client JS.
+- Every independently submitted form or paginated list owns an addressable URL capable of rendering full-page success, `422` validation errors, and pagination (`Pagy` default `page` param unless multiple collections share one screen). Turbo Frames (`turbo-frame#settings`, `turbo-frame#task_inspector` with `target="_top"`) enhance navigation while preserving standalone URLs. Workspace-scoped pages and canonical Conversation/Run details share `layouts/shared/_workspace_nav.html.erb` via `ApplicationController#navigation_workspace`.
+- Use `turbo_refreshes_with method: :morph, scroll: :preserve` on live Cable-refreshed work pages; reserve targeted Turbo Streams for incremental notifications/streams.
+- Reuse shared Nexus UI primitives rather than hand-rolling variants: 5-tone semantic status badges (`status_badge_classes` / `work_status_badge`, never monochrome `badge-outline` for status), 3-tier confirmation button tones (`data-turbo-confirm-tone="primary|warning|error"`), copyable UUIDv7/origin chips (`shared/_copyable_id.html.erb`), and progressive browser-timezone `<time>` elements (`local_time_tag` / `local-time` controller).
+- Take visual values and interaction states from the [Catalyst UI Kit](https://catalyst.tailwindui.com/) components in the local kit’s `typescript/` directory and page composition from `demo/typescript/src/app/`. For patterns the kit omits, consult the Application UI HTML examples in `feedback/alerts/` and `feedback/empty-states/`. Keep the kit’s Inter typography (16px body and labels on mobile, 14px from `sm`, 14px tables), zinc surfaces, and 10% section / 5% row dividers in both appearances. Adapt the kit's components to semantic ERB, existing Rails forms, native dialogs/disclosures, and Stimulus. The build is self-contained. Use explicit interaction state classes and mobile-first layouts so long labels and identifiers wrap and row actions remain reachable.
+- Follow the demo’s page compositions. On Overview, show actionable Tasks first, then a full-width row of model calls, tokens, and recorded cost for the seven-day window. Keep qualifications with their amounts. Follow recent work with Agent and Workspace counts beside their directory and connection or creation actions. Use the **Orders** table for recent work and comparable inventories. Stack labeled facts below the record name on narrow screens. Use the paired label and value columns in `shared/stacked_table_cells` and `shared/directory_facts`. Directory facts span the full row below the name and status on phones. Keep a stretched row link clear of its menu, and use separate links for rows with several destinations.
+- On Work usage, apply rolling 7-, 30-, and 90-day presets and custom dates to the summary, model totals, and recent attempts. Default to seven days. Place compact, fully named preset links beside the active period. Keep the first two values in the initial phone viewport. Keep UTC file boundaries and export filters separate from the on-screen selection. Let readers select a model from the breakdown and clear the filter beside the attempts. Page attempts independently of the model breakdown. Preserve the exact window and active filter across pages and Conversation return links. Selecting a rolling preset starts a fresh window. Put the custom dates in a disclosure that opens for custom windows and validation errors. Link each attempt’s Conversation and keep missing token counts and costs distinct from recorded zeroes in attempt rows.
+- Use the **Events** header and list for Agent and Runner directories. Keep filters beneath the title, align the page action with the filters on desktop, and place it after them on mobile. Link each resource name once, place its identity and labeled connection facts together, and align the lifecycle badge at the end of the row. Give registration, credential readiness, and presence distinct labels wherever shown. Put Agent configuration in the named row’s trailing menu beside its lifecycle badge. On the configuration page, keep approval and Save together, group published model, tool, and access facts, and place the prompt mechanism with saved instructions.
+- For resource details, follow the **Order** heading and description list. Put lifecycle status beside the name. In `shared/detail_header`, align actions with metadata when supplied and otherwise with the title on desktop. Stack actions below the title on phones. Keep the validated Back destination alongside desktop breadcrumbs, and put Conversation and Run identifiers and downloads together under Diagnostics. Use a grouped section dropdown inside the personal Settings frame and center the content at the demo’s form width. Use **Settings** sections for independently submitted forms, with each save action and validation feedback next to its fields. Keep model visibility directly accessible and put secondary model operations in the row’s labeled disclosure.
+- On narrow inventories, give directory search its own row when search and filters cannot share the line. On Tokens, keep the existing inventory visible beneath the New token disclosure. Open creation for an empty inventory, submitted errors, and verified identity returns. On MCP connections keep Connection settings before the tools, open for disabled connections and failed saves. Show the action for missing credentials alongside the authentication state.
+- Use the centered Application UI empty state for a whole inventory and the compact ruled state for an empty subsection. Keep the same zinc typography and use the existing page action for creating or connecting resources.
+- In the attention queue and Overview, link the same Task title and keep related Workspace and Run links separately reachable. Show the node key as secondary text when the tool name is the title and differs from the key. Use the Orders table for schedule execution history and the Order detail pattern for the latest execution. Keep exact result links with their execution. Group routine Run filters in a single GET form, with date bounds expanded for an active range. Keep the same Input row for pending inputs and Run corrections.
+- Keep invitation recipient, role, state, and expiry visible in the inventory. Group the invitation link and delivery and revocation controls under the recipient’s Invitation actions disclosure. Use `shared/usage_cell` and `shared/cost_limit_cell` for member comparisons. Right-align comparable values with their headings on wide screens. Keep full precision and incomplete-cost qualifications beside amounts in both usage reports and member inventories.
+- Give Conversation history, Run output, and Task decisions the main reading column. Show active questions, evidence needed for approval, and recovery actions inline. Put historical inputs, execution summaries, captured configuration, and secondary facts behind labeled disclosures. On wide screens, place the execution trace beside the reader. On narrow screens, link to it near the heading and keep Refresh outside the view selector. Put Diagnostics below the reader and trace.
+- On model provider details, summarize credential readiness and availability before the model inventory. Keep the credential form in a labeled disclosure or on its own URL. Show active authorization steps and form errors inline. Use the same fact rows for model defaults on first render and on selection changes. Keep effective values and reset actions next to overrides. Use the Settings sections control to identify the settings navigator without repeating the page heading.
+- Use **AuthLayout** for public flows, with a narrow form and extra width for consent details. Use standard buttons for page and form actions and compact controls within rows. Use local Iconify solid Heroicons for navigation and controls. Keep the Workspace switcher in the sidebar header and account and language menus in its footer, with compact equivalents on mobile and collapsed desktop. Preserve the CJK fallback stack and system/light/dark appearance.
+- Use the same narrow composition and zinc palette in invitation and password-reset emails. Keep typography and action styles inline for mail clients, with system font fallbacks. Both MIME parts carry the destination and expiry instructions.
 
 ## JavaScript Toolchain
 
-These Bun runtime rules apply to frontend projects. The TypeScript server SDK
-uses its independent Node.js toolchain described in `repository.md` and `ci.md`.
-
-- Bun is the runtime for frontend builds and JavaScript checks. CI and build images own their
-  version pins; an image exposes its default through a build argument. Do not add a repository
-  `.bun-version` that constrains the contributor's host runtime.
-- Make the runtime explicit in every invocation: use `bun <path>`, including a tool's concrete
-  script path, or a Bun command such as `bun test`. When invoking a package command or script,
-  use `--bun` where needed to force Bun. Do not replace these with bare `eslint`, `vite build`,
-  `bunx <tool>`, or other spellings that may follow a Node shebang on `PATH`.
-- Keep package scripts consistent with that rule. The root CI workflow checks Nexus script
-  prefixes; a green tool run alone does not prove which runtime a child used. When runtime
-  selection is in question, check the child's `process.versions.bun` with Node also on `PATH`.
-  A Node-free check proves absence of a Node dependency, not correct selection when both exist.
-- Validate a newly introduced tool's build and development behavior under Bun. Compatibility
-  evidence from another toolchain or a production build alone does not establish dev-server,
-  proxy, or watch behavior.
-- Node is not required for this frontend toolchain. Separately invoked tools such as the
-  Playwright driver may require it; that dependency belongs to their owning package. Browser
-  JavaScript does not create a Node/Bun server dependency for a Ruby-served page.
-- For Nexus builds, what the build writes is what production serves: Propshaft digests every
-  file under `nexus/app/assets/builds`. Shipping builds minify and remove stale sourcemaps; watch builds
-  keep usable linked sourcemaps for debugging (`nexus/bun.config.js`).
+- **Bun (`1.4.4` in CI)** is the sole runtime for frontend builds, linting, and JS tests (the TypeScript server SDK under `sdks/typescript` uses its own Node.js + `pnpm` toolchain). Do not add a repo `.bun-version`.
+- Invoke Bun explicitly in every command and `package.json` script (`bun <script-path>`, `bun test`, `bun --bun ...` — never bare `eslint`, `vite`, or `bunx`; CI verifies `bun` script prefixes).
+- Propshaft digests everything built into `nexus/app/assets/builds` (`nexus/bun.config.js`). Browser JS never introduces a Node/Bun runtime server dependency on Ruby-served pages.
 
 ## Surface Principles
 
-These apply to every user-facing surface, including the Nexus console and rho's WebUI.
-Subprojects add stack-specific rules without restating these principles.
-
-- Build the actual usable workflow first; operator/admin tools do not need marketing landing
-  pages.
-- Prefer semantic HTML to ARIA: real `<button>`, `<a>`, and `<nav>` elements; a label for every
-  input; `alt` on every image, empty for decoration; accessible names for icon-only buttons;
-  keyboard access and visible focus for every interactive element. No positive `tabindex` or
-  div/span controls.
-- Use user-meaningful copy rather than internal runtime terms such as inbox task ids or
-  scheduler lanes. Restorable resources have an archive action, never a delete affordance.
-  Expose cancel only when the backend contract supports it. Design disabled, loading, empty,
-  and error states deliberately. Wrap or truncate long tokens safely.
-- Human-facing application copy and product branding go through the owning application's
-  i18n catalogs, including dynamic labels, accessible names, and actionable errors. Keep
-  protocol identifiers, user-authored content, and model-facing instructions separate from
-  display text. Plugin-authored names and descriptions are translation defaults owned by
-  their static metadata, not duplicated English catalogs in each consumer.
-- Verify meaningful UI changes at desktop and narrow viewports.
+- Prioritize usable operator workflows over decorative chrome; design empty, loading, disabled, and error states deliberately.
+- **Semantic HTML & accessibility**: real `<button>`, `<a>`, `<nav>`, and `<dialog>` elements; visible or explicit accessible labels on all inputs and icon-only controls; keyboard focus management (`Escape` closes popovers/drawers and restores focus, and dismissing a confirmation returns focus to a visible control in the originating menu or its trigger); zero positive `tabindex` or `<div>` buttons.
+- **User-meaningful, localized copy**: route all human-facing UI text through the owning app's i18n catalogs (`nexus/config/locales/*.{en,zh-CN}.yml`, guarded by `LocaleCatalogsTest`; `rho` `.js`/`.rb` catalogs). Keep wire/protocol codes, user content, and model prompts untranslated (`WorkHelper#work_reason_label` translates known reason codes without calling `.humanize`). In `zh-CN`, align with `guides/zh/reference/glossary.md`: distinguish `Conversation` (`会话`) from login `Session` (`登录会话`), installation `Account` (`账户`) from login accounts (`账号`), and `Steward` (`负责人`) / `Manager` (`管理者`) / `Owner` (`所有者`); keep `Agent`, `Runner`, and `MCP` singular with spaces around Latin/`%{...}` tokens, and use localized `%{label}：%{value}` templates instead of literal ASCII colons in ERB. Restorable resources use **Archive**, never Delete; expose Cancel/Stop only where supported.
+- Verify meaningful UI changes at both desktop (`1400px`) and narrow mobile (`390px`–`500px`) viewports using semantic Capybara actions (`click_button`, `fill_in`, `assert_selector`).

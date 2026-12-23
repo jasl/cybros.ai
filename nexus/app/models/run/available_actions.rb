@@ -22,6 +22,11 @@ class Run
       parks.or(failures)
     end
 
+    def self.recent_attention_tasks(user:, workspace: nil)
+      attention_tasks(runs: Run.writable_by(user, workspace: workspace))
+        .includes(run: [:workspace, { turn: :conversation }]).order(updated_at: :desc, id: :desc).limit(5).to_a
+    end
+
     def initialize(run:, user:)
       @run = run
       @writable = run.writable_by?(user) && !run.tombstoned? && run.details_pruned_at.nil?

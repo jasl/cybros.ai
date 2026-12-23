@@ -76,11 +76,15 @@ module Conversations
           )
           # The seal binds what it sends: the placed rows, so `Build`
           # finds them at `source.content_uploads`.
+          prefix_source = ContentBodies::PrefixCandidate.for_conversation(
+            @conversation, before_position: turn.position
+          )
           request = ContentBodies::Replace.call(
             owner: invocation, role: "request",
             entries: Nexus::InputEntries.for(normalized.value.value),
             uploads: normalized.value.uploads,
-            seal: true
+            seal: true,
+            prefix_source: prefix_source
           )
           return Outcome.refused(request.refusal) unless request.accepted?
 
@@ -111,9 +115,6 @@ module Conversations
         def materialize_loop(input, selection, seed_body, seed_uploads, assembled)
           configuration = input.execution_configuration
           approval_mode = input.approval_mode || configuration&.approval_mode
-          # A queued receipt can outlive the configuration that supplied its
-          # surface. Missing approval configuration uses the existing
-          # message-only degradation; the kernel invents no default mode.
           return Outcome.refused(:approval_mode_required) if approval_mode.nil?
 
           turn, variant = build_reply_turn(input, selection, source: "run")
@@ -124,16 +125,10 @@ module Conversations
             tip: Runs::Tasks::Tip.seed(Runs::Tasks::Compile::ROUND).with(
               lifetime: @delegation_lifetime || "conversation"),
             seed_body: seed_body,
+            seed_uploads: seed_uploads,
             memory_context: input.execution_memory_context,
             conversation_reach: input.execution_conversation_reach,
-            seed_uploads: seed_uploads,
-            # The effective word, written: `raw` when the input went
-            # verbatim, `assembly` under the addressee's own template, else
-            # the built-in `default` order.
             prompt_mechanism: input.effective_prompt_mechanism,
-            # The approval freeze: the input's tightening, else the
-            # configuration's word — present on this lane by the configuration's own
-            # presence rule (tools declared ⇒ a mode declared).
             approval_mode: approval_mode,
             approval_rules: configuration&.approval_rules,
             lifecycle_hooks: configuration&.lifecycle_hooks

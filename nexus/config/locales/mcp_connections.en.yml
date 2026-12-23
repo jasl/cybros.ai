@@ -1,4 +1,12 @@
 en:
+  activerecord:
+    attributes:
+      mcp_connection:
+        name: Name
+        account_label: External account label
+        endpoint_url: Service URL
+        auth_type: Authentication
+        bearer_token: Bearer token
   pagination:
     nouns:
       mcp_connections:
@@ -9,6 +17,8 @@ en:
     description: Connect remote services for your agents. Choose which connections and tools each agent uses in its application settings.
     new: New connection
     empty: No MCP connections yet.
+    connection_details: Connection details
+    auth_description: Choose how Nexus signs in to the service.
     back: All connections
     name: Name
     account_label: External account label
@@ -20,10 +30,10 @@ en:
     bearer_token: Bearer token
     secret_hint: Enter the token supplied by the service. Stored credentials are encrypted and never shown again.
     oauth_create_hint: Create the connection, then choose Authorize service to sign in with the service.
-    no_auth_needed: This service does not require authentication.
     discovery_disabled_hint: Enable and save this connection before discovering tools.
     fixed_target: The service URL and authentication method are fixed after creation. Use a new connection for a different service or external account.
     create: Create connection
+    connection_settings: Connection settings
     enabled: Enabled
     disabled: Disabled
     configured: Authentication is configured.

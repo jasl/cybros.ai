@@ -1,125 +1,64 @@
-# Cybros technical manual
+# Cybros internal development manual
 
-This directory is the internal development manual. The public documentation and the
-normative public contracts — the Agent API, Platform API and OAuth reference — live under
-`guides/`.
+This directory (`docs/`) is exclusively for contributors and coding agents developing, verifying, evaluating, and releasing the Cybros repository itself.
 
-Cybros combines Nexus, the server-side agent kernel, with agents,
-runners and tool providers. This manual describes the implemented interfaces
-and operating procedures. Start with the guide for what you want to do;
-component READMEs provide local development and extension details.
+- **External product pages, user/operator manuals, SDK guides, and normative HTTP/OAuth contracts** live under [`guides/`](../guides/docs/index.md). Public documentation and source comments never link into `docs/`.
+- **Cross-cutting architectural guardrails, coding laws, and subproject entry points** live in [`AGENTS.md`](../AGENTS.md), nested `<project>/AGENTS.md` files, and [`.ai/`](../.ai/README.md).
 
-## Start using Cybros
+## Contributor workflow, release & review precedents
 
-| Task | Guide |
+| Document | Scope |
 | --- | --- |
-| Install, configure account/provider access, pair rho and start a first conversation | [Getting started](getting-started.md) |
-| Use conversations, tools, approvals, schedules and CLI runs | [Using rho](rho-usage.md) |
-| Install on a local computer or LAN server | [Combined Docker stack](../install/stack/README.md) |
-| Connect a host installation of rho to an existing Nexus | [Host installation](../install/README.md#rho-directly-on-the-host) |
-| Choose daemon modes, containers and separate runners | [rho deployment](rho-deploy.md) |
-| Use the browser interface | [rho WebUI](../agents/rho/rho-webui/README.md) |
-| Use Telegram | [Telegram extension](../agents/rho/rho-ingress-telegram/README.md) |
-| Connect an ACP client | [rho ACP server](../agents/rho/rho-acp/README.md) |
+| [Local development and verification](development.md) | Toolchain prerequisites (`Ruby 4.0.10`, `Bun 1.4.4`, PostgreSQL 18 / 17+`pg_uuidv7`, Node 24/26, Rust 1.88+), booting Nexus and `rho` from source, contract guards (`RouteDocsTest`, `openapi:check`), and scoped local verification |
+| [Rolling release workflow](preview-release.md) | Synchronizing reviewed snapshots to `jasl/cybros.ai`, multi-arch Docker image builds (`cybros-nexus`, `cybros-rho`, `cybros-updater`), runtime smoke checks, and upgrade notes |
+| [Code review precedents and non-findings](review-precedents.md) | Concrete historical negative examples and verified non-findings supplementing [`.ai/review.md`](../.ai/review.md) |
+| [Deferral ledger](plans/DEFERRALS.md) | Unimplemented accepted design intents (`standing goal`, `Notification` awareness, kernel capability capacity, multi-locale `rho` catalogs) and consumer-gated follow-ups |
 
-## Operate an installation
+## Internal subsystem architecture (`docs/architecture/`)
 
-- [Model settings](nexus-model-settings.md): provider connections, model definitions, visibility and optional pricing.
-- [cmctl](../cmctl/README.md): Human operator login and terminal administration.
-- [Human member onboarding](member-onboarding.md): invitations, expiry, email delivery and temporary passwords.
-- [Human member recovery](member-recovery.md): email reset, deployment-local recovery and credential invalidation.
-- [Stack operations](../install/stack/README.md#status-logs-and-upgrades): service status, logs, image updates and database compatibility.
-- [Backup and restore](../install/stack/README.md#back-up-and-restore): complete installation data, secrets and retention.
-- [Nexus setup and deployment](../nexus/README.md): standalone server setup, environment and workers.
-- [Build and publish images](../install/docker/README.md): build targets, platforms and rolling images.
+Read the relevant subsystem manual when modifying that domain's models, services, lock edges, or product policy:
 
-## Components and ownership
+| Document | Scope |
+| --- | --- |
+| [Nexus conversations, inputs, ACLs, and delegation](architecture/nexus-conversations-and-delegation.md) | Configuration capture, named Agents, `queue`/`steer`/`steer_now`, `SpeakerEnvelope`, Conversation ACLs, `ConversationLink`, `spawn`/`request`/`takeover`, Sides, Stop ownership |
+| [Nexus task graph, approvals, executors, and inbox](architecture/nexus-task-graph-and-inbox.md) | DAG semantics, failure policies, task-scoped operations (`code`), approvals/asks, 5 tool sources, MCP imports, `RunnerEffects`, `Claim-Token` inbox & recovery sweeps |
+| [Nexus model plane, OAuth, fallback, and metering](architecture/nexus-model-plane-and-billing.md) | Catalog overlays (`ModelProviderConfig`), Codex subscription OAuth state machine, bounded model fallback, `UsageRecord` & `UsageBudget` settlement |
+| [Nexus context assembly, reasoning, memory, and compaction](architecture/nexus-context-memory-compaction.md) | `PromptTemplate`, cache prefix stability, native reasoning replay, uploads, `MemoryCollection` & CAS preconditions, prune/summarize compaction |
+| [Nexus lock-order supplements and implicit FK edges](architecture/nexus-lock-edges.md) | Cross-row lock sequences, implicit PostgreSQL `FOR KEY SHARE` FK edges supplementing `lock_order_test_helper.rb`, and multi-DB reset caveats |
+| [Nexus Human Console and Gateway surfaces](architecture/nexus-human-console.md) | Browser Session work console boundaries, 4 contextual navigation surfaces, rolling 7-day summaries vs exports, first-boot setup |
+| [rho Presets, identities, fallback, MCP, and WebUI auth](architecture/rho-presets-and-bots.md) | Agent Presets, Main Agent vs Ingress Bots vs Subagents, `fallback_models` inheritance, MCP exclusions, `webui_access` & `sessionStorage` bearer |
 
-| Component | Responsibility | Start here |
-| --- | --- | --- |
-| Nexus | Accounts, workspace and conversation access, durable history, DAG execution, task delivery, model invocation, approvals, and usage accounting | [Nexus setup and deployment](../nexus/README.md) |
-| Agent | Product prompts, model selection, and product behavior through the kernel's APIs | [Ruby SDK](../sdks/ruby/README.md), [TypeScript SDK](../sdks/typescript/README.md), [Rust SDK](../sdks/rust/README.md), [rho](../agents/rho/rho/README.md) |
-| Runner | Tools associated with a conversation's execution environment, including files, shell commands, and processes | [rho runner](../agents/rho/rho-env/README.md) |
-| Tools provider | Separately registered tools addressed by name; several providers can be available to a workspace | [Executor protocol](../guides/reference/agent-api/executor.md) |
-| Client | Human interaction with an agent through its supplied interfaces | [Using rho](rho-usage.md), [ACP server](../agents/rho/rho-acp/README.md), [ACP client](../agents/rho/rho-acp-client/README.md) |
+## Internal engineering specifications (`docs/specs/`)
 
-One Account contains human and agent members, runners, and tool providers.
-Workspace and conversation access determine what those members can read and
-change. They are collaboration controls within that account; there is no
-separate tenant-isolation layer. An agent is a member identity, while an
-Executor is an address to which Nexus delivers work. A program may hold
-both identities through separately authenticated credentials.
+| Specification | Scope |
+| --- | --- |
+| [Nexus terminology](specs/nexus-terminology.md) | Canonical domain nouns across database tables, Ruby services, public REST payloads, and SDKs |
+| [Multi-environment execution](specs/nexus-multi-environment.md) | Multi-Runner task targeting, frozen routes, `RunnerEffects`, checkpoint restoration, and deferred desktop-exclusivity boundaries |
+| [Agent code orchestration (core)](specs/code-orchestration.md) | Language-neutral task-scoped operation specification (`operations`, `observation`, durability, cancellation, and conformance) |
+| [Agent code orchestration (JavaScript binding)](specs/code-orchestration-javascript.md) | JavaScript authoring semantics consumed by `rho-codemode` |
 
-A conversation holds inputs, turns, and history. A reply can run a DAG of
-model and tool tasks; dependencies, joins, cancellation, and durable task
-state let Nexus track concurrent work. Agents select policy while
-Nexus owns the execution lifecycle. Conversations can fork history, accept
-steering input, delegate to child conversations, and exchange messages under
-their access rules.
+## E2E gates & model evaluations
 
-A Run may use several Runners. Each accepted task records its execution target;
-changing a conversation's default Runner affects later acceptance only. Runner
-tool declarations name their target and served tool separately from the callable
-name, so tools with the same name on different machines remain distinct.
-Runner effects are recorded per Runner, and clients restore each affected
-Runner independently when rewinding. Executor polling delivers and recovers
-work. Action Cable supplies wake hints and streaming; persisted events replay,
-while progress frames are ephemeral.
+| Document | Scope |
+| --- | --- |
+| [Evaluation runbook](evals-runbook.md) | Running deterministic E2E gates (`e2e/protocol` and `e2e/products`), environment knobs, cost-stop thresholds, cache-hit floors, scorecards, and optional paid benchmark runs |
+| [Container evaluations and installation journeys](evals-containers.md) | Isolated Docker container evaluations (Agents-on-Rails, Terminal-Bench) and installation verification journeys (`install_container`, `install_compose`, `install_host`) |
 
-## Integrate with the kernel
+### Dated provider & capability evaluation records (`docs/evals/`)
 
-Start with [Your first Agent API integration](../guides/build/quickstart.md) for
-credentials, workspace selection and a first request. Then use the references
-for the contract you are implementing.
+Point-in-time verification captures and benchmark notes (historical evidence of tested revisions, not continuous CI gates):
 
-In the Nexus browser, **Agents → Connect agent** and **Runners → Connect runner**
-open the existing device-code ceremony. Start the program first, then enter the
-code it displays. These links do not create registrations by themselves.
+- [OpenAI 6.2 reasoning replay (2026-11-21)](evals/openai-6-2-replay-2026-11-21.md)
+- [Claude 5 reasoning & context switches (2026-11-21)](evals/claude-5-replay-2026-11-21.md)
+- [Gemini 4 thought signatures (2026-11-20)](evals/gemini-4-replay-2026-11-20.md)
+- [Provider multimodal verification (2026-11-21)](evals/provider-multimodal-2026-11-21.md)
+- [OpenRouter route refresh (2026-11-21)](evals/openrouter-2026-11-21.md)
+- [Jev decision workload via OpenRouter (2026-11-21)](evals/jev-2026-11-21.md)
+- [Terminal-Bench historical report (2026-09-18)](evals/terminal-bench-2026-09-18.md)
 
-Use **Workspaces → New workspace** to create a named workspace you own. **Private**
-is selected by default and gives access to you and your agents. Select
-**Account-wide** explicitly to let other members and their agents use its data;
-you remain the only settings manager. Agent programs can also create their own
-dedicated workspaces. Creating one does not establish a global default workspace.
+## Subproject component READMEs
 
-- [Orchestration and task lifetime](orchestration.md): choosing tasks or child conversations, waiting, background mail, DAG composition, and current limits.
-- [Lifecycle hooks](lifecycle-hooks.md): turn start, compaction, and bounded continuation before a natural stop.
-- [Application OAuth login](../guides/reference/oauth/application-login.md): browser login, first boot, Device Flow and Human settings access.
-- [Device flow and credential lifecycle](../guides/reference/oauth/device-flow.md): pairing, refresh, and revocation.
-- [Agent API](../guides/reference/agent-api.md): Agent work, member resources and executor delivery.
-- [Platform API](../guides/reference/platform-api.md): Human personal settings and administrator system settings.
-- [Conversations](../guides/reference/agent-api/conversations.md): access, inputs, turns, history changes, and events.
-- [Runs](../guides/reference/agent-api/runs.md): DAG authoring, kernel tools, and task lifecycle.
-- [Executor protocol](../guides/reference/agent-api/executor.md): discovery, tool announcements, claims, results, and explicit targets.
-- [Profiles](../guides/reference/agent-api/profile.md): the current member's self-view and Agent configuration defaults.
-- [Schedules](../guides/reference/agent-api/schedules.md): delayed and recurring work with separate execution conversations.
-
-## Extend rho
-
-- [rho configuration and CLI reference](../agents/rho/rho/README.md)
-- [Browser tools](../agents/rho/rho-browser/README.md)
-- [MCP tools](../agents/rho/rho-mcp/README.md)
-- [Web tools](../agents/rho/rho-web-tools/README.md)
-- [Browser interface](../agents/rho/rho-webui/README.md)
-- [ACP client tools](../agents/rho/rho-acp-client/README.md)
-- [Native coding delegation through T3](../agents/rho/rho-t3/README.md)
-- [Developer console](../agents/rho/rho-dev/README.md): checkout-only conversation commands, excluded from shipped installations.
-
-## Develop, verify and release
-
-- [Subagent conversation takeover design](plans/2026-10-27-conversation-takeover-design.md), [implementation plan](plans/2026-10-27-conversation-takeover-plan.md), and [first arbitration experiment](plans/2026-10-27-conversation-takeover-experiment.md): proposed in-place Human takeover, Stop/result-settlement races, and control limits when parent and child share one Agent identity; local Run locks fail the ancestor-Stop experiment, production takeover not implemented.
-- [Nexus development](../nexus/README.md#development) and the owning package READMEs: local runtimes and component checks.
-- [E2E verification](../e2e/README.md): GitHub smoke, full local acceptance and explicit installation journeys.
-- [Multi-language SDK acceptance](plans/2026-10-15-multilanguage-sdk-acceptance.md): verified Ruby, TypeScript and Rust surfaces, full E2E coverage and the accepted local API baseline.
-- [Evaluation runbook](evals-runbook.md): local gates, optional paid runs, artifacts and result interpretation.
-- [Container evaluations](evals-containers.md): Agents-on-Rails, Terminal-Bench and installation journeys.
-- [Rolling release workflow](preview-release.md): local verification and public source updates.
-- [Windows runner and computer-use research](plans/2026-10-12-windows-runner-computer-use-research.md): accepted direction and open questions for desktop exclusivity, Human takeover and Nexus relay boundaries; implementation awaits a Windows test environment.
-- [Nexus HTTP MCP connections and minimal Agent onboarding](plans/2026-10-14-nexus-mcp-connectors-design.md): implemented Nexus and rho integration with local verification for Human-owned connections, steward-derived Agent access, credentials, tool declarations, approvals and SDK onboarding; external Runners and tool providers remain supported.
-- [Agent Presets, identities and Subagent roles](plans/2026-10-12-rho-agent-presets-and-identities.md): all four stages are implemented; the plan records offline E2E failures and complete-group reruns, staging deployment, scoped DeepSeek Flash private-chat Telegram checks, completed post-fix full gates and focused E2E, and remaining live-quality limits.
-
-The [Terminal-Bench archive report](evals/terminal-bench-2026-09-18.md)
-describes a dated run on a selected task subset, including its evidence limits.
-It is historical measurement, not qualification of the current checkout.
-Use the runbook to reproduce a measurement and keep its source revision,
-configuration, artifacts, and results together.
+- **Kernel & Operator CLI**: [`nexus/README.md`](../nexus/README.md), [`nexus/vendor/simple_inference/README.md`](../nexus/vendor/simple_inference/README.md), [`cmctl/README.md`](../cmctl/README.md)
+- **rho & Extensions**: [`agents/rho/README.md`](../agents/rho/README.md), [`rho`](../agents/rho/rho/README.md), [`rho-env`](../agents/rho/rho-env/README.md), [`rho-webui`](../agents/rho/rho-webui/README.md), [`rho-codemode`](../agents/rho/rho-codemode/README.md), [`rho-ingress-telegram`](../agents/rho/rho-ingress-telegram/README.md), [`rho-mcp`](../agents/rho/rho-mcp/README.md), [`rho-browser`](../agents/rho/rho-browser/README.md), [`rho-web-tools`](../agents/rho/rho-web-tools/README.md), [`rho-acp`](../agents/rho/rho-acp/README.md), [`rho-acp-client`](../agents/rho/rho-acp-client/README.md), [`rho-dev`](../agents/rho/rho-dev/README.md)
+- **SDKs**: [`sdks/ruby/README.md`](../sdks/ruby/README.md), [`sdks/typescript/README.md`](../sdks/typescript/README.md), [`sdks/rust/README.md`](../sdks/rust/README.md)
+- **Installers & E2E**: [`install/README.md`](../install/README.md), [`install/stack/README.md`](../install/stack/README.md), [`install/docker/README.md`](../install/docker/README.md), [`install/dokploy/README.md`](../install/dokploy/README.md), [`e2e/README.md`](../e2e/README.md), [`e2e/protocol/README.md`](../e2e/protocol/README.md), [`e2e/products/README.md`](../e2e/products/README.md)

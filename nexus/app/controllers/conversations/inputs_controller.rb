@@ -2,7 +2,7 @@ class Conversations::InputsController < Conversations::BaseController
   def index
     @inputs_pagy, @inputs = pagy(:offset,
       @conversation.inputs.where(state: ::Conversations::Inputs::Update::EDITABLE_STATES)
-        .includes(:authoring_user, :answering_user, content_bodies: { content_body_entries: :content_fragment })
+        .includes(:authoring_user, :answering_user, :content_bodies)
         .in_read_order.order(:public_id), limit: 20)
   end
 

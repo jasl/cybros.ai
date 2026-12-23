@@ -1,10 +1,5 @@
 # Platform API Profile
 
-The acting Human can read their [balance windows and ledger](budgets.md) through
-`GET /api/v1/profile/budgets`, `GET /api/v1/profile/budgets/{public_id}` and
-`GET /api/v1/profile/budgets/{budget_public_id}/entries`. These are read-only;
-they do not grant authority over another member or any work content.
-
 Status: live Platform API resource.
 
 The Platform API profile identifies the acting Account member and names the

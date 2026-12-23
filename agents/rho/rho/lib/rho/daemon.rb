@@ -161,6 +161,7 @@ module Rho
       @server.stop
       @ceremony.drain_poller
       @maintenance.stop
+      @wire.close
       @announcement.delete
       @lock.release
       transition(:stopped)

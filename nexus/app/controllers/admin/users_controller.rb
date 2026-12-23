@@ -12,10 +12,12 @@ class Admin::UsersController < Admin::BaseController
       users,
       limit: PAGE_SIZE
     )
+    @usage_by_user = Users::UsageSummary.for_users(@users, account: Current.account)
   end
 
   def show
     @member = Current.account.users.members.where(kind: :human).find_by!(public_id: params[:id])
+    @usage = Users::UsageSummary.for_user(@member)
   end
 
   def new

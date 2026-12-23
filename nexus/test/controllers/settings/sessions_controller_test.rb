@@ -19,9 +19,9 @@ class Settings::SessionsControllerTest < ActionDispatch::IntegrationTest
     get settings_sessions_path
 
     assert_response :success
-    assert_select "h2", text: "Active sessions"
+    assert_select "main h1", text: "Active sessions"
     assert_select "tr[data-session-id='#{current.public_id}']" do
-      assert_select "span.badge", text: "This device"
+      assert_select "span", text: "This device"
       assert_select "form[action=?][data-turbo-frame='_top'] button", session_path, text: "Log out"
       assert_select "form[action=?]", settings_session_path(current.public_id), count: 0
     end
@@ -78,13 +78,13 @@ class Settings::SessionsControllerTest < ActionDispatch::IntegrationTest
     get settings_sessions_path
     assert_response :success
     assert_select "tbody tr", count: 10
-    assert_select "span.badge", text: "This device", count: 0
+    assert_select "span", text: "This device", count: 0
     assert_select "nav[aria-label='Active sessions pages']"
     assert_select "a[href=?]", settings_sessions_path(page: 2), text: "2"
 
     get settings_sessions_path(page: 2)
     assert_response :success
-    assert_select "span.badge", text: "This device"
+    assert_select "span", text: "This device"
   end
 
   test "revoking another session removes it and stays signed in" do

@@ -109,8 +109,7 @@ module Runs
 
         envelope = ContentBody
           .where(model_invocation_id: invocation_id, role: "tool_calls")
-          .includes(content_body_entries: :content_fragment)
-          .first&.content_body_entries&.first&.content_fragment&.payload
+          .pick(:entries)&.first
         Array(envelope && envelope["items"])
       end
     end

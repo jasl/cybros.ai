@@ -1,0 +1,77 @@
+<%# locals: (attempts:, pagy:, model_filter:, clear_filter_path:, return_to:) %>
+<% title = t("usage_reports.recent_attempts.title") %>
+<% tokens_label = t("dashboard_work.recorded_tokens") %>
+<% cost_label = t("dashboard_work.known_cost") %>
+<% unavailable = t("usage_reports.recent_attempts.unavailable") %>
+<% pagination = pagy if pagy.count.positive? && (pagy.last > 1 || pagy.page > pagy.last) %>
+<section class="space-y-4" aria-labelledby="recent-model-usage-heading">
+  <header class="space-y-2">
+    <h2 id="recent-model-usage-heading" class="section-heading scroll-mt-20" tabindex="-1"><%= title %></h2>
+    <% if model_filter %>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <p class="body-copy min-w-0 font-medium wrap-anywhere"><%= t("usage_reports.recent_attempts.filtered_by", model: model_filter) %></p>
+        <%= link_to t("usage_reports.recent_attempts.clear_model_filter"), clear_filter_path, class: "action-quiet action-small" %>
+      </div>
+    <% end %>
+  </header>
+  <%= render layout: "shared/table_panel", locals: { pagy: pagination, noun: "attempts", aria_label: title } do %>
+    <% if attempts.empty? %>
+      <% empty_state = if pagy.count.positive?
+        "empty_page"
+      elsif model_filter
+        "empty_model"
+      else
+        "empty"
+      end %>
+      <p class="description-text ruled-list py-4"><%= t("usage_reports.recent_attempts.#{empty_state}") %></p>
+    <% else %>
+      <table class="data-table" aria-labelledby="recent-model-usage-heading">
+        <thead>
+          <tr>
+            <th scope="col"><%= t("work_console.conversation") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("usage_analysis.dimensions.catalog_model_ref") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("usage_reports.recent_attempts.recorded_at") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("work_console.status") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell"><%= tokens_label %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell"><%= cost_label %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% attempts.each do |receipt, conversation| %>
+            <% timestamp = local_time_tag(receipt.recorded_at) %>
+            <% status = tag.span(t("dashboard_work.admin.statuses.#{receipt.status}"), class: status_badge_classes(receipt.status, extra: "whitespace-nowrap")) %>
+            <% tokens = receipt.total_tokens.nil? ? unavailable : number_with_delimiter(receipt.total_tokens) %>
+            <% cost = receipt.cost_amount.nil? ? unavailable : usage_cost_amount(receipt.cost_amount.to_s("F"), cost_unit: receipt.cost_unit) %>
+            <tr>
+              <td>
+                <%= link_to conversation_title(conversation), conversation_path(conversation, return_to:), class: "text-link font-medium wrap-anywhere" %>
+                <div class="mt-1 space-y-1 @3xl:hidden">
+                  <p class="text-zinc-600 wrap-anywhere dark:text-zinc-400"><%= receipt.catalog_model_ref %></p>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-zinc-500 dark:text-zinc-400">
+                    <%= timestamp %>
+                    <%= status %>
+                  </div>
+                  <dl class="flex flex-wrap gap-x-4 gap-y-1">
+                    <div class="flex flex-wrap gap-x-1.5">
+                      <dt class="text-zinc-500 dark:text-zinc-400"><%= tokens_label %></dt>
+                      <dd class="tabular-nums"><%= tokens %></dd>
+                    </div>
+                    <div class="flex flex-wrap gap-x-1.5">
+                      <dt class="text-zinc-500 dark:text-zinc-400"><%= cost_label %></dt>
+                      <dd class="tabular-nums wrap-anywhere"><%= cost %></dd>
+                    </div>
+                  </dl>
+                </div>
+              </td>
+              <td class="hidden wrap-anywhere @3xl:table-cell"><%= receipt.catalog_model_ref %></td>
+              <td class="hidden text-zinc-500 @3xl:table-cell dark:text-zinc-400"><%= timestamp %></td>
+              <td class="hidden @3xl:table-cell"><%= status %></td>
+              <td class="hidden text-end tabular-nums @3xl:table-cell"><%= tokens %></td>
+              <td class="hidden text-end tabular-nums wrap-anywhere @3xl:table-cell"><%= cost %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% end %>
+</section>

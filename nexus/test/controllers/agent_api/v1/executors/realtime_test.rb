@@ -237,6 +237,26 @@ class AgentAPI::V1::Executors::RealtimeTest < ActionDispatch::IntegrationTest
     assert_equal "executor_credential_revoked", response.parsed_body.dig("realtime", "reason")
   end
 
+  test "configured NEXUS_ICE_SERVERS projects shared relay entries onto realtime handshakes" do
+    previous = ENV["NEXUS_ICE_SERVERS"]
+    ENV["NEXUS_ICE_SERVERS"] = JSON.generate([
+      { "urls" => ["turns:turn.example.com:443?transport=tcp"], "username" => "cybros", "credential" => "secret" },
+    ])
+    get executor_path, headers: executor_headers
+    assert_response :success
+    assert_equal(
+      [{ "urls" => ["turns:turn.example.com:443?transport=tcp"], "username" => "cybros", "credential" => "secret" }],
+      response.parsed_body.dig("realtime", "ice_servers")
+    )
+
+    ENV.delete("NEXUS_ICE_SERVERS")
+    get executor_path, headers: executor_headers
+    assert_response :success
+    assert_not response.parsed_body.fetch("realtime").key?("ice_servers")
+  ensure
+    ENV["NEXUS_ICE_SERVERS"] = previous
+  end
+
   private
 
     def node = @run.tasks.find_by!(node_key: "held")

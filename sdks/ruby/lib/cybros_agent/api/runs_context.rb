@@ -41,9 +41,9 @@ module CybrosAgent
       # most-recent-first, and the cursor carries that direction, so a page
       # continued the other way is refused rather than walked backwards.
       def list(after: nil, limit: nil, status: nil, attention: nil, order: nil,
-               from: nil, to: nil, answering_user_public_id: nil, agent_public_id: nil, executor_public_id: nil, kind: nil)
+               from: nil, to: nil, answering_user_public_id: nil, agent_public_id: nil, executor_public_id: nil, kind: nil, tool_name: nil)
         params = query(after:, limit:, status: status && Array(status).join(","), attention:, order:,
-          from:, to:, answering_user_public_id:, agent_public_id:, executor_public_id:, kind:)
+          from:, to:, answering_user_public_id:, agent_public_id:, executor_public_id:, kind:, tool_name:)
         page(Run, @dispatch.call(path, params: params), "runs")
       end
 

@@ -13,9 +13,8 @@ class Conversations::ContextAssemblyCandidateWindowTest < ActiveSupport::TestCas
     @conversation = Conversation.create!(workspace: @workspace, creating_user: @user)
   end
 
-  # One REAL turn through the front door seeds the fragment; the rest are
-  # mass-inserted rows entry-copying the same fragment — the clone
-  # discipline the product itself uses, at fixture speed. Positions in
+  # One REAL turn through the front door seeds the payload; the rest are
+  # mass-inserted rows copying the same entries at fixture speed. Positions in
   # `blank` get a turn but no variant/body: a failed reply's contentless
   # shape.
   def build_timeline!(total, blank: [])
@@ -30,7 +29,7 @@ class Conversations::ContextAssemblyCandidateWindowTest < ActiveSupport::TestCas
     Conversations::Inputs::ApplyNext.drain(conversation_id: @conversation.id)
 
     seed = @conversation.turns.sole
-    seed_entry = seed.active_variant.content_bodies.sole.content_body_entries.sole
+    seed_entries = seed.active_variant.content_bodies.sole.entry_payloads
     actor_id = seed.speaker_id
     now = Time.current
 
@@ -54,17 +53,10 @@ class Conversations::ContextAssemblyCandidateWindowTest < ActiveSupport::TestCas
     variant_ids.each do |variant_id, turn_id|
       Turn.where(id: turn_id).update_all(active_variant_id: variant_id)
     end
-    body_ids = ContentBody.insert_all!(
+    ContentBody.insert_all!(
       variant_ids.map do |variant_id, _|
-        { account_id: @account.id, variant_id: variant_id,
+        { account_id: @account.id, variant_id: variant_id, entries: seed_entries,
           role: "content", sealed_at: now, created_at: now, updated_at: now }
-      end, returning: %w[id]
-    ).rows.flatten
-    ContentBodyEntry.insert_all!(
-      body_ids.map do |body_id|
-        { account_id: @account.id, content_body_id: body_id,
-          content_fragment_id: seed_entry.content_fragment_id,
-          position: seed_entry.position, created_at: now, updated_at: now }
       end
     )
     @conversation.reload.update!(timeline_position_head: total)
@@ -137,15 +129,11 @@ class Conversations::ContextAssemblyCandidateWindowTest < ActiveSupport::TestCas
     ], returning: %w[id]).rows.flatten.sole
     Turn.where(id: reply_turn_id).update_all(active_variant_id: reply_variant_id)
     @conversation.reload.update!(timeline_position_head: 2)
-    fragment_id = variant.content_bodies.sole.content_body_entries.sole.content_fragment_id
+    entries = variant.content_bodies.sole.entry_payloads
     add_body = lambda do |role|
-      body_id = ContentBody.insert_all!([
-        { account_id: @account.id, variant_id: reply_variant_id, role: role,
+      ContentBody.insert_all!([
+        { account_id: @account.id, variant_id: reply_variant_id, role: role, entries: entries,
           sealed_at: now, created_at: now, updated_at: now },
-      ], returning: %w[id]).rows.flatten.sole
-      ContentBodyEntry.insert_all!([
-        { account_id: @account.id, content_body_id: body_id, content_fragment_id: fragment_id,
-          position: 0, created_at: now, updated_at: now },
       ])
     end
 

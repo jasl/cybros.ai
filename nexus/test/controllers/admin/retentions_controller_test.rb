@@ -7,6 +7,10 @@ class Admin::RetentionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Retention settings"
     assert_select "input[name=?][value=?]", "account[execution_details_retention_days]", "90"
+    assert_select "form[action=?]", admin_retention_path do
+      assert_select "#retention-effect", text: /Conversation text remains readable and searchable/
+      assert_select "input[type=submit][aria-describedby=retention-effect]"
+    end
 
     patch admin_retention_path, params: { account: { execution_details_retention_days: "120" } }
     assert_redirected_to admin_retention_path

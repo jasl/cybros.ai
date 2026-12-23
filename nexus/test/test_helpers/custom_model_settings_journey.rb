@@ -39,6 +39,8 @@ module CustomModelSettingsJourney
       fill_in "Model ID", with: "local/model"
       fill_in "Display name", with: "Local deployment"
       within "[data-model-definition-target='defaults']" do
+        assert_no_text "65,536"
+        find("summary", text: "Definition defaults").click
         assert_text "65,536"
         assert_text "4,096"
         assert_text "Images"
@@ -97,6 +99,7 @@ module CustomModelSettingsJourney
       assert_equal false, effective.models.fetch(ref).dig("capabilities", "tool_calls")
 
       page.refresh
+      open_model_actions(ref)
       click_link "Edit #{ref}"
       assert_select "Model definition", selected: "wide-base"
       assert_field "Combined context window", with: "32768"
@@ -113,6 +116,7 @@ module CustomModelSettingsJourney
       assert_current_path admin_model_provider_path("local-inherited")
       assert_equal saved.merge("inherit" => "compact-base", "display_name" => "Renamed local deployment"), inherited_model_definition(ref)
       page.refresh
+      open_model_actions(ref)
       click_link "Edit #{ref}"
       assert_select "Model definition", selected: "compact-base"
       assert_field "Display name", with: "Renamed local deployment"
@@ -132,6 +136,7 @@ module CustomModelSettingsJourney
       assert_equal ["image"], effective.models.fetch(ref).dig("capabilities", "input_modalities")
       assert_equal({ "combined_input_output_tokens" => 65_536, "output_tokens" => 4096 }, effective.models.fetch(ref).dig("capabilities", "limits"))
       page.refresh
+      open_model_actions(ref)
       click_link "Edit #{ref}"
       assert_field "Combined context window", with: ""
       assert_inherited_limit_hint("output_tokens", "Inherited: 4,096")
@@ -182,14 +187,14 @@ module CustomModelSettingsJourney
       click_button "Save model"
       assert_current_path admin_model_provider_path("local-browser")
       assert_text "local-browser/my-team/long-model-name-for-a-local-endpoint"
-      click_button "Enable provider"
-      assert_button "Enable provider", disabled: true
+      click_button "Provider availability"
+      assert_selector "button[role=switch][aria-label='Provider availability'][aria-checked=true]:enabled"
       assert_models_omit_provider_status
       within "#provider-models" do
-        assert_button "Make local-browser/my-team/long-model-name-for-a-local-endpoint visible", disabled: true
-        assert_button "Hide local-browser/my-team/long-model-name-for-a-local-endpoint from agents", disabled: false
+        assert_selector "button[role=switch][aria-label='local-browser/my-team/long-model-name-for-a-local-endpoint visibility'][aria-checked=true]:enabled"
       end
       assert_text "No cost estimate configured"
+      open_model_actions("local-browser/my-team/long-model-name-for-a-local-endpoint")
       click_link "Edit local-browser/my-team/long-model-name-for-a-local-endpoint"
       assert_field "Display name", with: "Local assistant"
       fill_in "Display name", with: "Renamed local assistant"

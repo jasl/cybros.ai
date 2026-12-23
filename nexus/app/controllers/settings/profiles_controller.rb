@@ -25,5 +25,6 @@ class Settings::ProfilesController < Settings::BaseController
     # by the surrounding application shell.
     def set_user
       @user = Current.account.users.find(Current.user.id)
+      @usage = Users::UsageSummary.for_user(@user)
     end
 end

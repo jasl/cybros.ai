@@ -22,7 +22,6 @@ impl Client {
 }
 handle!(ProfileContext);
 impl ProfileContext {
-    child!(budgets, "budgets", BudgetReads);
     get!(fetch, "", Profile, None);
     write!(
         configure,
@@ -186,6 +185,8 @@ impl WorkspaceContext {
     child!(runs, "runs", Runs);
     child_id!(run, "runs", RunContext);
     child!(inference_requests, "inference_requests", InferenceRequests);
+    child!(triggers, "triggers", Triggers);
+    child!(outbox_messages, "outbox_messages", OutboxMessages);
     list!(
         schedules,
         "schedules",
@@ -257,4 +258,73 @@ impl Executors {
 handle!(DiscoveredExecutorContext);
 impl DiscoveredExecutorContext {
     get!(fetch, "", DiscoveredExecutor, Some("executor"));
+}
+handle!(Triggers);
+impl Triggers {
+    write!(
+        create,
+        POST,
+        "",
+        IngestTrigger,
+        Some("trigger"),
+        TriggerIngestion,
+        None
+    );
+    pub fn trigger(&self, id: &str) -> Result<TriggerContext> {
+        Ok(TriggerContext(self.0.id(id)?))
+    }
+}
+handle!(TriggerContext);
+impl TriggerContext {
+    write!(
+        handback,
+        POST,
+        "handback",
+        TriggerHandbackRequest,
+        Some("handback"),
+        TriggerHandback,
+        None
+    );
+}
+handle!(OutboxMessages);
+impl OutboxMessages {
+    query_get!(
+        list,
+        "",
+        OutboxMessageQuery,
+        Vec<OutboxMessage>,
+        Some("outbox_messages")
+    );
+    write!(
+        claim,
+        POST,
+        "claim",
+        ClaimOutboxMessages,
+        Some("claim"),
+        Vec<OutboxMessage>,
+        Some("outbox_messages")
+    );
+    create!(
+        create,
+        "",
+        CreateOutboxMessage,
+        Some("outbox_message"),
+        OutboxMessage,
+        Some("outbox_message")
+    );
+    pub fn message(&self, id: &str) -> Result<OutboxMessageContext> {
+        Ok(OutboxMessageContext(self.0.id(id)?))
+    }
+}
+handle!(OutboxMessageContext);
+impl OutboxMessageContext {
+    write!(
+        settle,
+        POST,
+        "settlement",
+        SettleOutboxMessage,
+        Some("settlement"),
+        OutboxMessage,
+        Some("outbox_message")
+    );
 }

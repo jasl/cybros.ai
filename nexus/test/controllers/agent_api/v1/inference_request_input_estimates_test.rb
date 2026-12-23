@@ -73,6 +73,6 @@ class AgentAPI::V1::InferenceRequestInputEstimatesTest < ActionDispatch::Integra
     end
 
     def persisted_counts
-      [InferenceRequest.count, ModelInvocation.count, InferenceRequestCreateReceipt.count, ContentBody.count]
+      [InferenceRequest.count, ModelInvocation.count, IdempotencyReceipt.count, ContentBody.count]
     end
 end

@@ -1,11 +1,11 @@
 # Nexus
 
 Nexus is the Cybros kernel and gateway: a Rails application that owns accounts
-and membership, workspaces, conversations and agent loops, the task inbox that
-delivers work to agents, runners and tools providers, usage
+and membership, workspaces, conversations and runs, the task inbox that
+delivers work to agents, runners and tool providers, usage
 accounting, and the human console. Every general agent mechanism is kernel;
 product policy lives in agents built on its APIs. The
-[technical manual](../docs/README.md) introduces the components and API families.
+[architecture guide](../guides/overview/architecture.md) introduces the components and API families; contributor setup is in [docs/development.md](../docs/development.md).
 
 ## Requirements
 
@@ -52,7 +52,7 @@ separately. Ordinary upgrade commands never perform that reset automatically.
 
 Normal database preparation, reset and seeding create no administrator and choose
 no Account cost unit. Open Nexus to create the first owner through `/setup`, then
-continue to the Dashboard and its remaining setup tasks. Browser setup uses USD
+continue to **Overview** and its setup actions. Browser setup uses USD
 for cost tracking; expand **Advanced options** before creating the owner to choose another unit.
 
 For an empty local development installation, the explicit shortcut is:
@@ -64,7 +64,7 @@ bin/rails development:seed
 It creates the shared local-only account `admin@example.com` / `Passw0rd!` and
 does not replace an existing installation or choose a cost unit. It runs only in
 development; never use that account in a production or publicly accessible
-installation. Sign in to the Dashboard, then open `/admin/model_providers` to configure model access.
+installation. Sign in to **Overview**, then open `/admin/model_providers` to configure model access.
 
 Local development uses Rails encrypted credentials by default. Environment
 variables are documented in [`env.sample`](env.sample) for deployments and
@@ -136,19 +136,17 @@ API-key import.
 
 ## First provider
 
-After the one-page first-owner form, Nexus opens the Dashboard. Its **To do**
-cards link to **Configure model providers** and **Connect an agent**. The provider
-card is visible to owners and administrators until a text model is available;
-pricing is optional. The Agent card disappears when the current Human has
-connected an Agent. Temporary offline status does not bring back the Agent task.
+After the one-page first-owner form, Nexus opens **Overview** with actions to
+**Connect an Agent** and **Create Workspace**, plus **Configure model providers**
+for owners and administrators while no text model is available; pricing is
+optional.
 
-Model settings use the ordinary `/admin/model_providers` pages. Saving an API key
+Model settings use the ordinary **Administration → Model providers** (`/admin/model_providers`) pages. Saving an API key
 or completing subscription authorization also enables the provider. Enable a
-credentialless provider with its availability control. Settings remain available
-after the Dashboard task is complete. Configuration does not make a model call
+credentialless provider with its availability control. Configuration does not make a model call
 or select an Agent's default model; verify inference with an ordinary request
 from the connected Agent.
-See [model settings](../docs/nexus-model-settings.md) for the complete flow.
+See [Models and providers](../guides/operate/models-and-providers.md) for the complete flow.
 
 ## Tests and checks
 

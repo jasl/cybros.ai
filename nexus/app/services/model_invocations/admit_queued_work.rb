@@ -101,7 +101,7 @@ module ModelInvocations
               .arel.exists
           )
           .select(:id, :created_at, :creating_user_id, :priority)
-          .order(:created_at, :id)
+          .order(priority: :desc, created_at: :asc, id: :asc)
           .limit(FAIRNESS_WINDOW)
       end
 
@@ -165,6 +165,7 @@ module ModelInvocations
           provider_id: invocation.provider_id,
           workload: invocation.workload,
           payer_id: principals.payer.id,
+          priority: invocation.priority,
           catalog: effective_catalog_for(invocation.account)
         )
       end
@@ -180,10 +181,10 @@ module ModelInvocations
           invocation: invocation, catalog: effective_catalog_for(invocation.account)
         )
         return terminalize(invocation, quote.refusal) unless quote.accepted?
-        if quote.shape == "priced" && budget_exhausted?(principals.payer)
+        if quote.shape == "priced" && principals.payer.cost_limit_reached?
           return terminalize(invocation, "budget_exhausted")
         end
-        if quote.shape == "priced" && principals.consumer.agent_member? && budget_exhausted?(principals.consumer)
+        if quote.shape == "priced" && principals.consumer.agent_member? && principals.consumer.cost_limit_reached?
           return terminalize(invocation, "allowance_exhausted")
         end
         if quote.shape == "priced" && conversation_cost_limit_reached?(invocation)
@@ -206,19 +207,6 @@ module ModelInvocations
         true
       end
 
-      # The soft spend guard: an unlocked read with no reservation, so already
-      # admitted work can overspend. Priced work only; no budget means no cap.
-      def budget_exhausted?(user)
-        amounts = user.usage_budgets.usable_at(DatabaseClock.now)
-          .pick(:credited_amount, :debited_amount)
-        return false if amounts.nil?
-
-        credited, debited = amounts
-        debited >= credited
-      end
-
-      # Live execution ownership, never the accounting snapshot: standalone
-      # work sharing a billing subject does not belong to a conversation.
       def conversation_cost_limit_reached?(invocation)
         conversation = invocation.conversation || invocation.run&.conversation
         conversation&.cost_limit_reached?

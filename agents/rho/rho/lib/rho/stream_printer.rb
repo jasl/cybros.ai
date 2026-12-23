@@ -64,6 +64,14 @@ module Rho
 
     def tty? = @io.respond_to?(:tty?) && @io.tty?
 
+    # Terminal control bytes do not move the visible cursor.
+    def program_status(state)
+      return unless tty?
+
+      @io.write("\e]7501;state=#{state}:app=rho\e\\")
+      @io.flush
+    end
+
     # One assistant delta into the indented block. Flushed per delta on
     # purpose: a stream nobody sees until a pipe buffer fills is not a
     # stream.

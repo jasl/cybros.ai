@@ -50,7 +50,7 @@ class OAuth::DeviceCeremonyTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "p", text: @grant.formatted_user_code
-    assert_select "p", text: "Agent program"
+    assert_select "main section h2", text: "Agent program"
     assert_select "body", text: /install-xyz/, count: 0
     assert_select "h1", text: "Connect agent program"
     assert_select "body", text: /Helper/, count: 0

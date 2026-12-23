@@ -1,28 +1,45 @@
 <% content_for :title, t("settings.profiles.show.settings") %>
 
 <%= render layout: "settings/shell", locals: { current: :profile } do %>
-  <% if @user.errors.any? %>
-    <div role="alert" class="alert alert-error alert-soft">
-      <span class="iconify lucide--circle-alert size-5" aria-hidden="true"></span>
-      <span><%= t("settings.profiles.show.the_profile_could_not_be_saved_check_the_highlighted") %></span>
-    </div>
+  <%= render layout: "settings/form_section", locals: {
+    id: "profile-details", title: t("settings.profiles.show.profile"), description: t("settings.profiles.show.choose_how_your_name_appears_in_brand", brand: t("brand.name")),
+  } do %>
+    <%= form_with url: settings_profile_path, method: :patch, scope: :profile, id: "profile", class: "space-y-6",
+      data: { turbo_frame: "_top" }, html: { aria: { labelledby: "profile-details-heading" } } do |form| %>
+      <% if @user.errors.any? %>
+        <%= render "shared/validation_alert", title: t("settings.profiles.show.the_profile_could_not_be_saved_check_the_highlighted") %>
+      <% end %>
+      <div>
+        <%= form.label :display_name, t("settings.profiles.show.display_name"), class: "form-label" %>
+        <%= validated_field form, :text_field, :display_name, @user.errors.full_messages_for(:display_name), value: @user.display_name,
+          required: true, maxlength: User::DISPLAY_NAME_MAX_LENGTH, described_by: "profile-details-description" %>
+      </div>
+      <div>
+        <%= form.label :handle, t("settings.profiles.show.handle"), class: "form-label" %>
+        <%= validated_field form, :text_field, :handle, @user.errors.full_messages_for(:handle), value: @user.handle,
+          required: true, maxlength: Constants::HANDLE_MAX_LENGTH, described_by: form.field_id(:handle, :description) %>
+        <p id="<%= form.field_id(:handle, :description) %>" class="description-text mt-3"><%= t("settings.profiles.show.how_others_address_you_handle_lowercase_letters_digits_and") %></p>
+      </div>
+      <div class="flex justify-end"><%= form.submit t("settings.profiles.show.save"), class: "action-primary" %></div>
+    <% end %>
   <% end %>
 
-  <section>
-    <h2 class="mb-1 text-xs font-medium text-base-content/60"><%= t("settings.profiles.show.profile") %></h2>
-    <p class="mb-3 text-sm text-base-content/60"><%= t("settings.profiles.show.choose_how_your_name_appears_in_brand", brand: t("brand.name")) %></p>
-    <%= form_with url: settings_profile_path, method: :patch, scope: :profile, data: { turbo_frame: "_top" } do |form| %>
-      <div class="rounded-box border border-base-300 bg-base-200">
-        <%= render layout: "shared/form_row", locals: { form:, attribute: :display_name, label: t("settings.profiles.show.display_name") } do %>
-          <%= validated_field form, :text_field, :display_name, @user.errors.full_messages_for(:display_name), size: :sm, value: @user.display_name, required: true, maxlength: User::DISPLAY_NAME_MAX_LENGTH %>
-        <% end %>
-        <%= render layout: "shared/form_row", locals: { form:, attribute: :handle, label: t("settings.profiles.show.handle"), description: t("settings.profiles.show.how_others_address_you_handle_lowercase_letters_digits_and") } do %>
-          <%= validated_field form, :text_field, :handle, @user.errors.full_messages_for(:handle), size: :sm, value: @user.handle, required: true, maxlength: Constants::HANDLE_MAX_LENGTH %>
-        <% end %>
-      </div>
-      <div class="mt-3 flex justify-end">
-        <%= form.submit t("settings.profiles.show.save"), class: "btn btn-primary btn-sm" %>
-      </div>
+  <%= render layout: "settings/form_section", locals: {
+    id: "display-language", title: label_tag(:locale, t("settings.language.label")), description: t("settings.language.description"),
+  } do %>
+    <%= form_with url: settings_language_path, method: :patch, id: "language", class: "space-y-6",
+      data: { turbo: false }, html: { aria: { label: t("settings.language.title") } } do |form| %>
+      <% options = I18n.available_locales.map { |locale| [t("settings.language.options.#{locale}"), locale.to_s, { lang: locale }] } %>
+      <%= form.select :locale, options, { selected: I18n.locale.to_s }, class: "form-select w-full",
+        aria: { describedby: "display-language-description" } %>
+      <div class="flex justify-end"><%= form.submit t("settings.language.save"), class: "action-primary" %></div>
     <% end %>
-  </section>
+  <% end %>
+
+  <%= render "shared/usage_and_cost_limit",
+    title: t("admin.users.cost_limits.personal_section_title"),
+    target: @user,
+    usage: @usage,
+    editable: false,
+    form_url: nil %>
 <% end %>

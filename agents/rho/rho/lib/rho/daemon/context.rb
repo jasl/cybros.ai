@@ -120,6 +120,10 @@ module Rho
 
       def runs_for(client, workspace_public_id) = client.workspace(workspace_public_id).runs
 
+      def channel_bot_conversation(client, target, workspace) = @host_followers.call.channel_bot_conversation(client, target, workspace)
+
+      def personal_desk(**options) = @host_followers.call.personal_desk(**options)
+
       # A conversation id resolves to the run backing its current turn
       # through the store row; a run id passes through
       # untouched. The one resolution every run-grain verb takes.

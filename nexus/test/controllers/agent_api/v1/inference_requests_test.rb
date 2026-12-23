@@ -365,7 +365,7 @@ class AgentAPI::V1::InferenceRequestsTest < ActionDispatch::IntegrationTest
       "a follower detects a gap by arithmetic, which only works if there are none to invent"
     events.each do |event|
       assert_equal event.fetch("sequence"),
-        InferenceRequestEventItem::ReplayCursor.decode(event.fetch("cursor")),
+        EventItem::ReplayCursor::InferenceRequest.decode(event.fetch("cursor")),
         "the published sequence and the opaque cursor must not be two different truths"
     end
   end
@@ -401,7 +401,7 @@ class AgentAPI::V1::InferenceRequestsTest < ActionDispatch::IntegrationTest
     page = response.parsed_body
     assert_equal 1, page.fetch("events").length
     pagination = page.fetch("pagination")
-    assert_equal 1, InferenceRequestEventItem::ReplayCursor.decode(pagination.fetch("next_after")),
+    assert_equal 1, EventItem::ReplayCursor::InferenceRequest.decode(pagination.fetch("next_after")),
       "next_after names where this page stopped, and it stays an opaque cursor"
     assert_equal head, pagination.fetch("watermark"),
       "the watermark names where the STREAM is — a sequence, because it exists to be compared"

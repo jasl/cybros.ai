@@ -1,0 +1,17 @@
+<%# locals: (return_to: nil, sidebar: false) %>
+<details class="relative" data-controller="dropdown" data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+  <summary aria-label="<%= t("layouts.application.language_menu") %>" class="toolbar-disclosure gap-1.5 p-1.5 text-sm/6 font-medium text-zinc-600 dark:text-zinc-300">
+    <span aria-hidden="true" class="iconify heroicons--language-20-solid size-4.5"></span>
+    <span><%= I18n.locale == :"zh-CN" ? "中文" : "EN" %></span>
+  </summary>
+  <div class="dropdown-panel end-0 w-36 <%= "menu-above" if sidebar %>">
+    <% { "en" => t("settings.language.options.en"), "zh-CN" => t("settings.language.options.zh-CN") }.each do |value, label| %>
+      <% current = I18n.locale.to_s == value %>
+      <%= button_to settings_language_path(return_to: return_to), method: :patch, params: { locale: value },
+            aria: { pressed: current }, class: "dropdown-item justify-between" do %>
+        <%= label %>
+        <% if current %><span aria-hidden="true" class="iconify heroicons--check-16-solid size-4"></span><% end %>
+      <% end %>
+    <% end %>
+  </div>
+</details>

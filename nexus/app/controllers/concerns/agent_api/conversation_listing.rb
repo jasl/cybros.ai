@@ -20,6 +20,7 @@ module AgentAPI
       def render_conversation_list(scope)
         order_by = params[:order_by].presence || "public_id"
         columns = ORDER_COLUMNS.fetch(order_by.to_s) { raise APIErrors::ParameterInvalid, :order_by }
+        scope = scope.select(*ConversationPresenter::BASIC_COLUMNS)
         page = keyset_page(scope, columns: columns)
 
         render json: {

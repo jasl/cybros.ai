@@ -1,0 +1,77 @@
+zh-CN:
+  activerecord:
+    attributes:
+      mcp_connection:
+        name: 名称
+        account_label: 外部账号标识
+        endpoint_url: 服务 URL
+        auth_type: 身份验证
+        bearer_token: Bearer 令牌
+  pagination:
+    nouns:
+      mcp_connections:
+        one: "连接"
+        other: "连接"
+  mcp_connections:
+    title: "MCP 连接"
+    description: "为你的 Agent 连接远程服务。在各自的应用设置中选择每个 Agent 可使用的连接和工具。"
+    new: "新建连接"
+    empty: "尚无 MCP 连接。"
+    connection_details: "连接详情"
+    auth_description: "选择 Nexus 连接服务时使用的身份验证方式。"
+    back: "所有连接"
+    name: "名称"
+    account_label: "外部账号标识"
+    endpoint_url: "服务 URL"
+    auth_type: "身份验证"
+    bearer: "静态 Bearer 令牌"
+    oauth: "OAuth 浏览器登录"
+    none: "无需身份验证"
+    bearer_token: "Bearer 令牌"
+    secret_hint: "输入服务提供的令牌。存储的凭据将加密，且不会再次显示。"
+    oauth_create_hint: "创建连接后，选择「授权服务」以登录该服务。"
+    discovery_disabled_hint: "请先启用并保存此连接，再发现工具。"
+    fixed_target: "连接创建后，服务 URL 和身份验证方式将固定。若要使用其他服务或外部账号，请创建新连接。"
+    create: "创建连接"
+    connection_settings: 连接设置
+    enabled: "已启用"
+    disabled: "已禁用"
+    configured: "已配置身份验证。"
+    authorize: "授权服务"
+    authorized: "服务已授权。请发现工具，让 Agent 可以使用它们。"
+    oauth_hint: "请在服务的浏览器登录页面继续，以授权或续期对此外部账号的访问。"
+    oauth_disabled_hint: "请先启用并保存此连接，再授权服务。"
+    disconnect: "断开服务"
+    disconnect_hint: "断开连接会清除 Nexus 中存储的凭据。请另外在外部服务中撤销访问权限。"
+    authorization_statuses:
+      not_authorized: "请先授权服务，再发现或调用工具。"
+      pending: "正在等待你在该服务的浏览器页面中完成授权。"
+      authorized: "服务已获授权。"
+      refreshing: "正在续期访问权限。请稍后重试。"
+      reauthorization_required: "无法续期访问权限。请重新授权服务。"
+    missing_credential: "请先添加 Bearer 令牌，再发现或调用工具。"
+    tools: "可用工具"
+    selection_hint: "你的 Agent 可以使用已发现的工具。在各自的应用设置中选择每个 Agent 可使用的连接和工具。"
+    no_tools: "请发现此服务提供的工具，让 Agent 可以使用它们。"
+    manage_credential: "管理凭据"
+    refresh: "发现工具"
+    save: "保存连接"
+    saved: "已保存连接。"
+    refreshed: "已刷新工具目录。"
+    rotation_hint: "仅在为同一外部账号续期访问时替换令牌。若要切换账号，请另建连接。"
+    rotate: "替换令牌"
+    clear: "清除已存储的令牌"
+    clear_hint: "只会清除存储在 Nexus 中的令牌。请另外在外部服务中撤销访问权限。重新启用连接无法恢复已清除的令牌。"
+    rate_limited: "请稍后再尝试发现工具。"
+    authorization_rate_limited: "请稍后再尝试授权服务。"
+    errors:
+      invalid: "请检查连接字段后重试。"
+      stale_object: "此连接已更改。请查看当前值后重试。"
+      not_authorized: "此连接的所有者当前无法管理它。"
+      credential_not_applicable: "此服务不使用已存储的凭据。"
+      missing_credential: "请先授权服务或添加其 Bearer 令牌，再发现工具。"
+      authorization_pending: "授权仍在进行。请完成浏览器登录，或稍后重试。"
+      reauthorization_required: "无法续期访问权限。请重新授权服务。"
+      authorization_failed: "无法授权服务。请检查服务 URL 后重试。"
+      authorization_timeout: "授权请求超时。请重新授权服务。"
+      discovery_failed: "无法读取完整的工具目录，已保存的目录保持原样。"

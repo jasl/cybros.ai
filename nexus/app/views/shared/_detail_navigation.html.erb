@@ -1,0 +1,45 @@
+<%# locals: (label:, items:, link_data: {}, status: nil, compact: false) %>
+<% compact = compact && items.length > 1 %>
+<div class="@container/detail-nav mt-4">
+  <div class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3">
+    <nav aria-label="<%= label %>" class="min-w-0 max-w-full grow">
+      <% if compact %>
+        <% selected_title = items.find { |item| item[2] }&.first || label %>
+        <details class="relative inline-block max-w-full @min-[48rem]/detail-nav:hidden" data-controller="dropdown"
+          data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+          <summary class="action-secondary toolbar-disclosure text-start">
+            <span class="min-w-0 wrap-anywhere"><%= selected_title %></span>
+            <span class="iconify heroicons--chevron-up-down-16-solid size-4 shrink-0" aria-hidden="true"></span>
+          </summary>
+          <ul role="list" class="dropdown-panel start-0 min-w-48 max-w-[calc(100vw-3rem)]">
+            <% items.each do |title, path, current| %>
+              <li>
+                <% if path %>
+                  <%= link_to path, class: "dropdown-item", aria: { current: ("page" if current) }, data: link_data do %>
+                    <%= title %>
+                    <% if current %><span class="iconify heroicons--check-16-solid ms-auto size-4 shrink-0" aria-hidden="true"></span><% end %>
+                  <% end %>
+                <% else %>
+                  <%= tag.span title, class: "dropdown-item", aria: { current: ("page" if current) } %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </details>
+      <% end %>
+      <ul role="list" class="<%= class_names("section-tabs", "hidden @min-[48rem]/detail-nav:flex" => compact) %>">
+        <% items.each do |title, path, current| %>
+          <li class="shrink-0">
+            <% classes = current ? "section-tab-current" : "section-tab" %>
+            <% if path %>
+              <%= link_to title, path, class: classes, aria: { current: ("page" if current) }, data: link_data %>
+            <% else %>
+              <%= tag.span title, class: classes, aria: { current: ("page" if current) } %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </nav>
+    <%= status %>
+  </div>
+</div>

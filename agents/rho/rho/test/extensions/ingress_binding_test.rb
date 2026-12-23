@@ -3,6 +3,17 @@ require_relative "ops_conversations_test"
 class IngressBindingTest < Minitest::Test
   include RhoTest::OpsHarness
 
+  def test_personal_desk_accepts_browser_writes
+    api = OpsConversationsTest::CatalogApi.new
+    api.row["metadata"] = { "rho.surface" => "personal_desk", Rho::BotSettings::CONVERSATION_METADATA_KEY => "personal" }
+    daemon = member_ready(boot, api)
+    detail = JSON.parse(request(daemon, :get, "/conversations/detail?public_id=c-1", token: bearer(daemon)).body)
+    assert_nil detail.fetch("conversation")["bot_public_id"]
+    status, body = browser_request(daemon, "PATCH", "/conversations", public_id: "c-1", title: "Desk")
+    assert_equal 200, status, body.inspect
+    assert_equal "Desk", api.writes.last.dig("conversation", "title")
+  end
+
   def test_a_channel_binding_is_projected_and_refuses_browser_changes_until_the_channel_moves
     binding_path = File.join(@root, "binding.json")
     File.write(binding_path, JSON.generate("current" => "c-1"))

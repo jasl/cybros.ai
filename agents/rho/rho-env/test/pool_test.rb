@@ -1,5 +1,6 @@
 require "test_helper"
 require "async"
+require "async/semaphore"
 
 class RunnerPoolTest < Minitest::Test
   Child = Data.define(:level, :path, :answer)
@@ -456,17 +457,27 @@ class RunnerPoolTest < Minitest::Test
 
     def assert_nested_work(workers:, parents:)
       pool = Rho::Env::Pool.new(worker_threads: workers, grace_seconds: 0.05)
+      capacity = Thread::Queue.new
+      pool.on_capacity = -> { capacity << true }
+      # A single waiter consumes capacity notifications. The deadline bounds
+      # the whole batch without imposing a separate timing test on each job.
+      reservations = Async::Semaphore.new(1)
+      deadline = now + 10
       requests = Thread::Queue.new
       closed = Thread::Queue.new
       seen = Thread::Queue.new
-      contexts = Thread::Queue.new
+      responses = Thread::Queue.new
       Async do |reactor|
         run = lambda do |level, path|
-          context = Rho::Env::ExecutionContext.new(task_key: path, deadline: now + 3)
-          contexts << context
+          context = Rho::Env::ExecutionContext.new(task_key: path, deadline: deadline)
           owner = Rho::Env::Extensions::Resources.new(extension: path)
           owner.own { closed << path }
-          ticket = reserve_within(pool)
+          ticket = reservations.acquire do
+            until (available = pool.reserve)
+              break unless capacity.pop(timeout: [deadline - now, 0].max)
+            end
+            available
+          end
           refute_nil ticket, "nested work must find startup capacity while its parent waits"
           pool.run(ticket, context) do
             owner.acquire
@@ -475,16 +486,13 @@ class RunnerPoolTest < Minitest::Test
             assert_same context, Rho::Env::ExecutionContext.current
             held = 20
             answer = if level.zero?
-              sleep 0.005
               2
             else
               response = Thread::Queue.new
+              responses << response
               requests << Child.new(level: level - 1, path: "#{path}/child", answer: response)
-              result = nil
-              until result
-                context.raise_if_cancelled!
-                result = response.pop(timeout: 0.01)
-              end
+              result = response.pop(timeout: [deadline - now, 0].max)
+              refute_nil result, "nested work must finish while its parent waits"
               held + result
             end
             assert_same context, Rho::Env::ExecutionContext.current
@@ -501,8 +509,9 @@ class RunnerPoolTest < Minitest::Test
         end
         roots = parents.times.map { |index| reactor.async { run.call(2, index.to_s) } }
         assert_equal Array.new(parents, 42), roots.map(&:wait)
+      ensure
         requests.close
-        controller.wait
+        controller&.wait
       end.wait
       executions = Array.new(parents * 3) { seen.pop(timeout: 1) }
       assert_equal parents * 3, executions.map(&:first).uniq.length, "every handler started exactly once"
@@ -511,11 +520,10 @@ class RunnerPoolTest < Minitest::Test
       assert_equal executions.map(&:first).sort, Array.new(parents * 3) { closed.pop(timeout: 1) }.sort
       assert_equal 0, pool.in_flight
     ensure
-      contexts&.close
-      while context = contexts&.pop
-        context.cancel(:shutdown)
+      responses&.close
+      while response = responses&.pop
+        response.close
       end
-      requests&.close
       pool&.stop
     end
 

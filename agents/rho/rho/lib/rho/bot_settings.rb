@@ -5,7 +5,13 @@ module Rho
   # declaration is derived from this audience at the ordinary declaration edge.
   class BotSettings
     NAMESPACE = "rho.bots".freeze
+    PERSONAL_ID = "personal".freeze
     CONVERSATION_METADATA_KEY = "rho_bot_public_id".freeze
+    def self.channel_bot_id(metadata)
+      id = metadata[CONVERSATION_METADATA_KEY]
+      id unless id == PERSONAL_ID
+    end
+
     AUDIENCES = %w[owner external].freeze
     KEEP = Object.new.freeze
 

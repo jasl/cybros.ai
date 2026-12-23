@@ -9,6 +9,7 @@ class DaemonCapturedToolSelectionTest < Minitest::Test
     def initialize(captured_mcp_tools: [], **options)
       super(**options)
       @job_writes = []
+      @job = { "wake" => "auto" }
       @captured_mcp_tools = captured_mcp_tools
     end
 
@@ -16,7 +17,7 @@ class DaemonCapturedToolSelectionTest < Minitest::Test
       return super unless %i[post patch].include?(method) && path.include?("/schedules") && credential == NexusDoubles::MEMBER_TOKEN
 
       @job_writes << body.fetch("schedule")
-      @job = (@job || {}).merge(body.fetch("schedule"))
+      @job.merge!(body.fetch("schedule"))
       respond(method == :post ? 201 : 200, { "schedule" => @job.merge("public_id" => "job-1", "workspace_public_id" => "ws-1", "status" => "active", "lock_version" => 0) })
     end
 

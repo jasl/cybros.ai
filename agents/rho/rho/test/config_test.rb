@@ -341,25 +341,6 @@ class ConfigTest < Minitest::Test
     end
   end
 
-  def test_t3_keeps_its_optional_extension_configuration_local_and_validates_its_schema
-    base = Rho::Config.from_hash({})
-    refute base.plugin_enabled?("rho.t3")
-    value = { "server" => "host", "url" => "http://localhost:3773", "project_id" => "project", "token" => "fixture-bearer",
-      "default_agent" => "Codex", "workspace" => { "type" => "root" } }
-    document = { "plugins" => { "rho.t3" => { "enabled" => true, "configuration_version" => 1, "configuration" => value } } }
-    config = Rho::Config.from_hash(document)
-    assert_equal value, config.plugin_configuration("rho.t3").slice(*value.keys)
-    assert_predicate config.plugin_configuration("rho.t3"), :frozen?
-    with_settings(document) { |path| assert_equal config.plugin_configuration("rho.t3"), Rho::Config.load(path).plugin_configuration("rho.t3") }
-    changed = config.with({ "plugins" => { "rho.t3" => { "enabled" => true, "configuration_version" => 1,
-      "configuration" => value.merge("default_agent" => "Claude Code") } } })
-    assert_equal "Claude Code", changed.plugin_configuration("rho.t3").fetch("default_agent")
-    assert_equal "Codex", config.plugin_configuration("rho.t3").fetch("default_agent")
-    malformed = base.catalog.fetch("rho.t3").schema.normalize("invalid")
-    assert_equal base.plugin_configuration("rho.t3"), malformed.value
-    assert_equal "type", malformed.diagnostics.first.reason
-  end
-
   def test_web_configuration_uses_its_own_schema_without_losing_valid_fields
     base = Rho::Config.from_hash({})
     assert_equal({ "allow_private_network" => false }, base.plugin_configuration("rho.web_tools"))

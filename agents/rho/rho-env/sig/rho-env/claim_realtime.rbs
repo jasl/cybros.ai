@@ -9,6 +9,7 @@ module Rho
       def remaining_ms: () -> Integer
       def received_allowed?: (age: Numeric) -> bool
       def snapshot: () -> CybrosAgent::Api::TaskRealtime?
+      def ice_servers: () -> Array[Hash[String, untyped]]
       def closed?: () -> bool
       def close: () -> nil
       def wait: (?Numeric) -> Numeric?

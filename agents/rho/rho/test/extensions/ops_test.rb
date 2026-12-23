@@ -79,7 +79,7 @@ class OpsExtensionTest < Minitest::Test
       "one model declaration even when both executor addresses serve the tool"
 
     assert_equal ["work"], answer.dig("run", "tasks").map { |row| row.fetch("key") }
-    expected_names = %w[bash code edit file_import file_publish find grep list_processes ls read read_process start_process stop_process web_fetch write] +
+    expected_names = %w[bash channel_dispatch code edit file_import file_publish find grep list_processes ls propose_skill read read_process start_process stop_process web_fetch write] +
       %w[code skill].map { |name| NexusDoubles.runner_tool_name("0199-runner", name) }
     assert_equal expected_names.sort, answer.fetch("tools").sort
     refute answer.key?("until")
@@ -118,7 +118,7 @@ class OpsExtensionTest < Minitest::Test
     assert_empty task.fetch("mcp_tools")
     assert_equal "#{TOOL_LINES}\n\nConversation kind: standalone.\n\nfix it", task.fetch("prompt"),
       "the explicit default template leaves the known kind in the input lead and the guideline in the slot"
-    expected_names = %w[bash code edit file_import file_publish find grep list_processes ls read read_process start_process stop_process web_fetch write] +
+    expected_names = %w[bash channel_dispatch code edit file_import file_publish find grep list_processes ls propose_skill read read_process start_process stop_process web_fetch write] +
       %w[code skill].map { |name| NexusDoubles.runner_tool_name("0199-runner", name) }
     assert_equal expected_names.sort, answer.fetch("tools").sort
 
@@ -286,11 +286,11 @@ class OpsExtensionTest < Minitest::Test
 
     assert_equal "201", code, answer.inspect
     task = api.run_creates.fetch(0).dig("run", "steps", 0, "model")
-    assert_equal ["code"], task.fetch("tools").map { |entry| entry.dig("function", "name") }
+    assert_equal %w[channel_dispatch code propose_skill], task.fetch("tools").map { |entry| entry.dig("function", "name") }
     assert_equal ["nexus.graph.delegate_task"], task.fetch("kernel_tools")
     assert_equal %w[0199-h 0199-runner], task.fetch("runner_executor_public_ids")
     refute task.fetch("tools").any? { |entry| entry.key?("route") }, "Nexus owns Runner schema import"
-    expected_names = %w[code delegate_task slow_read slow_write]
+    expected_names = %w[channel_dispatch code delegate_task propose_skill slow_read slow_write]
     assert_equal "#{MAIN_PROMPT}\n\nConversation kind: standalone.\n\nRelative paths resolve against /srv/elsewhere.", task.fetch("instructions")
     assert_equal "0199-h", api.run_creates.fetch(0).dig("run", "default_runner_executor_public_id")
     assert_equal expected_names.sort, answer.fetch("tools").sort
@@ -336,7 +336,7 @@ class OpsExtensionTest < Minitest::Test
     assert_equal "201", code, answer.inspect
     task = api.run_creates.last.dig("run", "steps", 0, "model")
     assert_equal ["new_read"], task.fetch("runner_tool_names")
-    assert_equal ["new_read"], answer.fetch("tools")
+    assert_equal %w[channel_dispatch propose_skill new_read], answer.fetch("tools")
     assert_equal %w[new_read code], daemon.context.remote_runner("0199-h").tools_for(:runner).map(&:name)
   end
 end

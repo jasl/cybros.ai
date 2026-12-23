@@ -150,17 +150,16 @@ class Runs::SpawnTest < ActiveJob::TestCase
     assert_equal @agent, turn.active_variant.run.answering_user
   end
 
-  test "the parent's billing pair and frozen default are copied and an ineligible inherited Runner refuses birth" do
-    subject = BillingSubject.create!(account: @account, owning_user: @human, key: "team-a")
+  test "the parent's billing tag and frozen default are copied and an ineligible inherited Runner refuses birth" do
     wide = connect_runner(manager: users(:owner), registration_identifier: "wide-1",
       assignment_scope: :account_wide).executor_access_token.executor
     @agent.update!(runner_executor_public_ids: [wide.public_id])
     @conversation = Conversation.create!(workspace: @workspace, creating_user: @human, answering_user: @agent,
-      billing_subject_key: subject.key, billing_subject_public_id: subject.public_id, default_runner_executor: wide)
+      billing_subject_key: "team-a", default_runner_executor: wide)
     run = spawning_loop({ prompt: PROMPT })
     child = child_of(run)
 
-    assert_equal [subject.key, subject.public_id], [child.billing_subject_key, child.billing_subject_public_id]
+    assert_equal "team-a", child.billing_subject_key
     assert_equal wide, child.default_runner_executor, "the parent's bound runner, eligible for the child's answerer"
 
     private_runner = connect_runner(manager: users(:owner), registration_identifier: "private-1",
@@ -383,7 +382,7 @@ class Runs::SpawnTest < ActiveJob::TestCase
     assert_equal input_id, turn.input_public_id
 
     travel 26.hours do
-      ConversationCommandReceipt.where(host: child).delete_all
+      IdempotencyReceipt.where(host: child).delete_all
       assert_no_difference "child.inputs.count" do
         Runs::ConversationToolJob.perform_now(call.id)
       end
@@ -408,7 +407,7 @@ class Runs::SpawnTest < ActiveJob::TestCase
     assert_equal "running", call.status
     assert_empty child.inputs
     assert_equal 1, run.tasks.where(node_key: "r2t0-spawn-1").count
-    assert_not ConversationCommandReceipt.exists?(host: child)
+    assert_not IdempotencyReceipt.exists?(host: child)
 
     assert_predicate Conversations::Archive.call(conversation: @conversation), :accepted?
     assert_predicate child.reload, :archived?

@@ -243,7 +243,7 @@ class ModelInvocations::DispatchTest < ActiveSupport::TestCase
         admission_shape: "admitted_free", deadline_at: 10.minutes.from_now
       )
       attempt.update!(
-        provider_started_at: Time.current, status: "running", settlement_state: "pending"
+        provider_started_at: Time.current, status: "running"
       )
       attempt
     end

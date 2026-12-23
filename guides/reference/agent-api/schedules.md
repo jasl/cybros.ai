@@ -17,11 +17,10 @@ workspace index narrows that same scope to one workspace. Each job's own doors
 stay under its conversation; administrator status does not add conversation
 access.
 
-The Human console uses these same domain commands through its browser Session.
-It creates jobs with the parent's answerer, previews creation without persistence
-or provider IO, and edits only name, prompt and rule while retaining the saved
-execution policy. See [Manage scheduled work](../../operate/schedules.md) for the
-browser procedure; the member API retains the full policy fields below.
+The Human console inspects schedules and invokes `pause`, `resume`, `run`, and
+`cancel` through its browser Session; schedule creation and editing belong to
+applications and SDKs on the member plane. See [Manage scheduled work](../../operate/schedules.md)
+for the browser procedure; the member API owns the full policy fields below.
 
 ```http
 GET   /agent_api/v1/schedules

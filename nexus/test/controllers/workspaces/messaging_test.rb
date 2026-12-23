@@ -22,6 +22,7 @@ class Workspaces::MessagingTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Agents are Public by default/
     assert_select "body", text: /automatic result replies still return/
     assert_select "body", text: /incoming contact only/
+    assert_select "form[aria-labelledby='messaging-editor']"
     assert_select "input[name='messaging[mode]'][value='public'][checked]"
     assert_select "input[name='messaging[lock_version]'][value=?]", @workspace.lock_version.to_s
     assert_select "input[type='checkbox'][value=?]", @sender.public_id

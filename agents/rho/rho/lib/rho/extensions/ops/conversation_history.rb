@@ -30,7 +30,8 @@ module Rho
             page = client.workspace(workspace_id).conversation(id).history.list(
               around_turn_public_id: query["around_turn_public_id"],
               before_position: query["before_position"], after_position: query["after_position"], limit: query["limit"],
-              include_execution: query["include_execution"], execution_before: query["execution_before"], execution_prefix: query["execution_prefix"])
+              include_execution: query["include_execution"], include_tool_outputs: query["include_tool_outputs"],
+              execution_before: query["execution_before"], execution_prefix: query["execution_prefix"])
             [200, page.to_h]
           end
         end

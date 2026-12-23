@@ -136,7 +136,8 @@ class RunSteersTest < ActionDispatch::IntegrationTest
     get observation(SecureRandom.uuid_v7)
     assert_response :success
     assert_includes response.body, I18n.t("run_steering.states.unknown")
-    assert_select "a[href^=?]", run_tasks_path(@run), count: 1 # Run header only.
+    links = assert_select "a[href^=?]", run_tasks_path(@run), count: 2
+    assert links.all? { |link| link.ancestors("nav[aria-label='Run views']").any? }
   end
 
   test "hidden original candidates do not receive a direct navigation bypass" do
@@ -179,7 +180,7 @@ class RunSteersTest < ActionDispatch::IntegrationTest
     paths = [run_steer_cancellation_path(@run, input.public_id)]
     paths.each do |path|
       [{}, { "Sec-Fetch-Site" => "cross-site" }].each do |headers|
-        assert_no_difference ["Input.count", "ConversationCommandReceipt.count"] do
+        assert_no_difference ["Input.count", "IdempotencyReceipt.count"] do
           post path, headers: headers
         end
         assert_response :unprocessable_entity

@@ -12,7 +12,7 @@ import { shape } from '../decode.js';
 import { nonempty, segment } from '../json.js';
 import type { JsonObject } from '../json.js';
 import type { Download, MutationOptions, RequestOptions } from '../http.js';
-import type { AllConversationList, ConversationAccessInput, ConversationChildrenList, ConversationList, WorkspaceConversationList, ConversationSearch, CreateConversation, EstimateInput, EventOptions, ForkConversation, HistoryOptions, ModelSelection, UpdateConversation } from '../requests.js';
+import type { AllConversationList, ConversationAccessInput, ConversationChildrenList, ConversationList, WorkspaceConversationList, ConversationSearch, CreateConversation, CreateThreadSubscription, EstimateInput, EventOptions, ForkConversation, HistoryOptions, ImportConversation, ModelSelection, UpdateConversation } from '../requests.js';
 import type { FeedOptions } from '../feeds.js';
 export class AllConversations extends Resource {
   list(query: AllConversationList = {}, options: RequestOptions = {}) { return this.paged('ConversationSummary', 'conversations', { ...options, query }); }
@@ -22,6 +22,8 @@ export class Conversations extends Resource {
   archived(query: ConversationList = {}, options: RequestOptions = {}) { return this.paged('ConversationSummary', 'conversations', { ...options, query }, '/archived'); }
   async search(query: ConversationSearch, options: RequestOptions = {}) { return shape('ConversationSearchPage', (await this.transport.call(this.path.replace(/\/conversations$/, '/conversation_search'), { ...options, query })).data); }
   create(input: CreateConversation, options: MutationOptions) { return this.receipt('Conversation', 'conversation', { ...options, method: 'POST', body: { conversation: input }, success: [201] }); }
+  /** Restore text history as a new conversation. Imported turns do not schedule execution. */
+  importHistory(input: ImportConversation, options: MutationOptions) { return this.receipt('Conversation', 'conversation', { ...options, method: 'POST', body: input, success: [201] }, '/import'); }
   fetch(id: string, options: RequestOptions = {}) { return this.one('Conversation', `/${segment(id)}`, 'conversation', options); }
 }
 export class ConversationScope extends Resource {
@@ -37,6 +39,7 @@ export class ConversationScope extends Resource {
   cancel(options: RequestOptions = {}) { return this.empty('/cancellation', { ...options, method: 'POST', success: [202] }); }
   children(query: ConversationChildrenList = {}, options: RequestOptions = {}) { return this.paged('ConversationSummary', 'conversations', { ...options, query }, '/children'); }
   get links() { return new ConversationLinks(this.transport, this.path + '/links'); }
+  get threadSubscriptions() { return new ThreadSubscriptions(this.transport, this.path + '/thread_subscriptions'); }
   get inputs() { return new ConversationInputs(this.transport, this.path + '/inputs'); }
   get schedules() { return new Schedules(this.transport, this.path + '/schedules'); }
   get memoryCollections() { return new OwnedMemoryCollections(this.transport, this.path + '/memory_collections'); }
@@ -79,4 +82,10 @@ export class ConversationLinks extends Resource {
   fetch(id: string, options: RequestOptions = {}) { return this.one('ConversationLink', `/${segment(id)}`, 'link', options); }
   create(input: import('../requests.js').CreateConversationLink, options: MutationOptions) { return this.receipt('ConversationLink', 'link', { ...options, method: 'POST', body: { link: input }, success: [200, 201] }); }
   close(id: string, options: RequestOptions = {}) { return this.one('ConversationLink', `/${segment(id)}/closure`, 'link', { ...options, method: 'POST' }); }
+}
+
+export class ThreadSubscriptions extends Resource {
+  list(options: RequestOptions = {}) { return this.many('ThreadSubscription', 'thread_subscriptions', options); }
+  create(input: CreateThreadSubscription, options: RequestOptions = {}) { return this.one('ThreadSubscription', '', 'thread_subscription', { ...options, method: 'POST', body: { thread_subscription: input }, success: [200, 201] }); }
+  delete(id: string, options: RequestOptions = {}) { return this.empty(`/${segment(id)}`, { ...options, method: 'DELETE', success: [204] }); }
 }

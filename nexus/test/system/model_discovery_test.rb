@@ -85,5 +85,6 @@ class ModelDiscoveryTest < ApplicationSystemTestCase
       visit admin_model_provider_model_discovery_url("test_api")
       click_button "Fetch model IDs"
       assert_selector "#model-directory [role=status]", text: "Model directory synced."
+      assert_link "Review model availability", href: admin_model_provider_path("test_api", anchor: "provider-models")
     end
 end

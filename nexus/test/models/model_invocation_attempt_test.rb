@@ -21,7 +21,6 @@ class ModelInvocationAttemptTest < ActiveSupport::TestCase
     attempt.save!
 
     assert_equal "prepared", attempt.status
-    assert_equal "not_applicable", attempt.settlement_state
     refute_predicate attempt, :started?
     assert_includes ModelInvocationAttempt.active, attempt
   end
@@ -68,10 +67,10 @@ class ModelInvocationAttemptTest < ActiveSupport::TestCase
       catalog_state_generation admitted_catalog_state_generation
       execution_host_kind http_transport_kind provider_id provider_endpoint
       wire_model_id adapter_profile_id profile_total_execution_deadline
-      provider_request_id send_phase
+      provider_request_id send_phase settlement_state
     ] & columns
     assert_not_includes columns, "start_frozen_catalog_revision"
-    assert_operator columns.length, :<=, 16
+    assert_operator columns.length, :<=, 15
   end
 
   test "a started attempt carries only lifecycle state" do
@@ -80,7 +79,6 @@ class ModelInvocationAttemptTest < ActiveSupport::TestCase
     assert_predicate started, :valid?
     assert_predicate started, :started?
     assert_equal "running", started.status
-    assert_equal "pending", started.settlement_state
   end
 
   test "the parent cannot be deleted out from under its attempts" do
@@ -116,7 +114,7 @@ class ModelInvocationAttemptTest < ActiveSupport::TestCase
 
     def build_started(**overrides)
       build_attempt(
-        provider_started_at: Time.current, status: "running", settlement_state: "pending",
+        provider_started_at: Time.current, status: "running",
         **overrides
       )
     end

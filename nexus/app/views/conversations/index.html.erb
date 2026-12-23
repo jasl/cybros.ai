@@ -1,43 +1,43 @@
 <% content_for :title, t("conversation_console.conversations") %>
 <div class="space-y-6">
-  <header class="space-y-1">
-    <h1 class="text-xl font-medium tracking-tight"><%= t("conversation_console.conversations") %></h1>
-    <p class="text-sm text-base-content/60"><%= t("conversation_console.scope_description") %></p>
-  </header>
-  <%= render "workspaces/navigation", workspace: @workspace, current: :work %>
-  <%= render "workspaces/work_navigation", workspace: @workspace %>
-  <%= form_with url: workspace_conversations_path(@workspace), method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
-    <div><%= form.label :archived, t("conversation_console.archive_filter"), class: "label" %>
-      <%= form.select :archived, %w[exclude include only].map { |value| [t("conversation_console.archive_options.#{value}"), value] }, { selected: @archive }, class: "select select-sm" %></div>
-    <div><%= form.label :answering_user_public_id, t("conversation_history.answerer"), class: "label" %>
-      <%= form.select :answering_user_public_id, @answerers, { include_blank: t("conversation_history.all_answerers"), selected: params[:answering_user_public_id] }, class: "select select-sm" %></div>
-    <div><%= form.label :query, t("conversation_console.search"), class: "label" %>
-      <%= form.search_field :query, value: @query, class: "input input-sm", aria: { describedby: "search-scope" } %></div>
-    <%= form.submit t("conversation_console.filter"), class: "btn btn-primary btn-sm" %>
+  <% filters = form_with url: workspace_conversations_path(@workspace), method: :get, class: "grid min-w-0 gap-4 @xl:grid-cols-2 @4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @4xl:items-end" do |form| %>
+    <div class="@xl:col-span-full @4xl:col-span-1"><%= form.label :query, t("conversation_console.search"), class: "form-label" %>
+      <%= form.search_field :query, value: @query, class: "form-input w-full", aria: { describedby: "search-scope" } %></div>
+    <div><%= form.label :archived, t("conversation_console.archive_filter"), class: "form-label" %>
+      <%= form.select :archived, %w[exclude include only].map { |value| [t("conversation_console.archive_options.#{value}"), value] }, { selected: @archive }, class: "form-select w-full" %></div>
+    <div><%= form.label :answering_user_public_id, t("conversation_history.answerer"), class: "form-label" %>
+      <%= form.select :answering_user_public_id, @answerers, { include_blank: t("conversation_history.all_answerers"), selected: params[:answering_user_public_id] }, class: "form-select w-full" %></div>
+    <%= form.submit t("conversation_console.filter"), class: "action-primary justify-self-start" %>
+    <p id="search-scope" class="description-text col-span-full"><%= t("conversation_console.search_scope") %></p>
   <% end %>
-  <p id="search-scope" class="text-sm text-base-content/60"><%= t("conversation_console.search_scope") %></p>
+  <%= render "shared/page_header", title: t("conversation_console.conversations"), description: t("conversation_console.scope_description"), filters: filters %>
   <% if @search %>
-    <section class="space-y-3" aria-label="<%= t("conversation_console.search_results") %>">
-      <% @search.fetch(:matches).each do |match| %>
-        <article class="rounded-box border border-base-300 bg-base-200 p-4">
-          <% target = if match.fetch("field") == "title"
-            conversation_path(match.fetch("conversation_public_id"), return_to: request.fullpath)
-          else
-            conversation_turn_variant_field_path(match.fetch("conversation_public_id"), match.fetch("turn_public_id"), match.fetch("variant_public_id"), match.fetch("field"), location: match.fetch("location"), return_to: request.fullpath)
-          end %>
-          <%= link_to match.fetch("title").presence || t("conversation_console.untitled"), target, class: "link link-hover font-medium" %>
-          <p class="text-sm text-base-content/60"><%= t("conversation_history.fields.#{match.fetch('field')}") %></p>
-          <p class="mt-2 whitespace-pre-wrap wrap-anywhere"><%= match.fetch("excerpt") %></p>
-          <% if match.fetch("truncated") %><p class="text-sm text-base-content/60"><%= t("conversation_history.excerpt") %></p><% end %>
-        </article>
+    <section aria-label="<%= t("conversation_console.search_results") %>">
+      <% if @search.fetch(:matches).empty? %>
+        <%= render "shared/empty_state", title: t("conversation_console.no_matches"), icon: "heroicons--magnifying-glass", standalone: true %>
+      <% else %>
+        <ul role="list" class="ruled-list">
+          <% @search.fetch(:matches).each do |match| %>
+            <li>
+              <article class="py-5">
+                <% target = if match.fetch("field") == "title"
+                  conversation_path(match.fetch("conversation_public_id"), return_to: request.fullpath)
+                else
+                  conversation_turn_variant_field_path(match.fetch("conversation_public_id"), match.fetch("turn_public_id"), match.fetch("variant_public_id"), match.fetch("field"), location: match.fetch("location"), return_to: request.fullpath)
+                end %>
+                <%= link_to match.fetch("title").presence || t("conversation_console.untitled"), target, class: "text-base/6 font-semibold wrap-anywhere hover:underline" %>
+                <p class="description-text"><%= t("conversation_history.fields.#{match.fetch('field')}") %></p>
+                <p class="mt-2 whitespace-pre-wrap wrap-anywhere"><%= match.fetch("excerpt") %></p>
+                <% if match.fetch("truncated") %><p class="description-text"><%= t("conversation_history.excerpt") %></p><% end %>
+              </article>
+            </li>
+          <% end %>
+        </ul>
       <% end %>
-      <% if @search.fetch(:matches).empty? %><p><%= t("conversation_console.no_matches") %></p><% end %>
-      <% if @search.dig(:pagination, :next_after) %>
-        <%= link_to t("conversation_console.more_results"), workspace_conversations_path(@workspace, @list_options.except("page").merge(after: @search.dig(:pagination, :next_after))), class: "btn btn-ghost btn-sm" %>
-      <% end %>
+      <%= render "shared/cursor_pagination", next_label: t("conversation_console.more_results"),
+            next_path: workspace_conversations_path(@workspace, @list_options.except("page").merge(after: @search.dig(:pagination, :next_after))) if @search.dig(:pagination, :next_after) %>
     </section>
   <% else %>
-    <%= render "conversations/list", conversations: @conversations, return_to: request.fullpath %>
-    <%= render "shared/pagination_footer", pagy: @conversations_pagy, noun: "conversations", aria_label: t("conversation_console.pages") %>
+    <%= render "conversations/list", conversations: @conversations, pagy: @conversations_pagy, return_to: request.fullpath %>
   <% end %>
 </div>

@@ -170,7 +170,7 @@ class AgentAPI::V1::RunInputsTest < ActionDispatch::IntegrationTest
     loop_id = response.parsed_body.dig("run", "public_id")
     body = loop_record(loop_id).tasks.sole.content_bodies.find_by!(role: "input")
     assert_equal %w[text upload],
-      body.content_body_entries.sole.content_fragment.payload.fetch("parts").map { |part| part["type"] }
+      body.entry_payloads.sole.fetch("parts").map { |part| part["type"] }
     assert_equal [picture.id], body.content_uploads.map(&:id)
 
     post loops_path, headers: auth("al-att-bad"), as: :json, params: {

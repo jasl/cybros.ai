@@ -71,9 +71,9 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     assert_equal original.id, new_variant.origin_variant_id
 
     new_request = new_variant.reload.model_invocation.content_bodies.find_by!(role: "request")
-    assert_equal original_request.content_body_entries.pluck(:content_fragment_id),
-      new_request.content_body_entries.pluck(:content_fragment_id),
-      "the SAME request, entry-copied — zero bytes"
+    assert_equal original_request.entry_payloads,
+      new_request.entry_payloads,
+      "the SAME request, cloned"
 
     apply_via(admitted_attempt_for(@conversation), sse_success("second answer"))
     Conversations::Turns::Converge.call
@@ -103,7 +103,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     result = regenerate!(turn)
     assert_predicate result, :accepted?, result.outcome.inspect
     request = result.value.reload.model_invocation.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |entry| entry.content_fragment.payload }
+    entries = request.entry_payloads
     assert_equal %w[developer user], entries.map { |entry| entry["role"] }
     assert_equal "Answer as Fixture Agent.", entries[0].dig("parts", 0, "text")
     assert_equal "the prompt", entries[1].dig("parts", 0, "text"), "the question rides history"
@@ -209,7 +209,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     assert_predicate result, :accepted?,
       "a bare regenerate works after edit — the trio rode onto the edit variant"
     request = result.value.reload.model_invocation.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |e| e.content_fragment.payload }
+    entries = request.entry_payloads
     assert_equal "user", entries.last["role"],
       "the re-ask ends with the asker, never the old answer"
     texts = entries.flat_map { |p| Array(p["parts"]).map { |part| part["text"] } }
@@ -219,7 +219,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
 
   def request_texts(variant)
     request = variant.reload.model_invocation.content_bodies.find_by!(role: "request")
-    request.content_body_entries.map { |e| e.content_fragment.payload }
+    request.entry_payloads
       .flat_map { |p| Array(p["parts"]).map { |part| part["text"] } }.join("\n")
   end
 
@@ -254,7 +254,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     turn = settled_reply!(answer: "two")
     origin_entries = turn.active_variant.model_invocation
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
     assert origin_entries.any? { |p| p["type"] == "reasoning_item" }
     @conversation.reload.update!(reasoning_replay_downgraded_at: Time.current)
 
@@ -263,7 +263,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     assert_predicate result, :accepted?
     entries = result.value.reload.model_invocation
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload }
+      .entry_payloads
     assert_nil entries.find { |p| p["type"] == "reasoning_item" },
       "re-cloning what the provider refused would re-fail the turn being rescued"
   end
@@ -278,7 +278,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     turn = settled_reply!(answer: "two")
     origin_request = turn.active_variant.model_invocation
       .content_bodies.find_by!(role: "request")
-    origin_entries = origin_request.content_body_entries.map { |e| e.content_fragment.payload }
+    origin_entries = origin_request.entry_payloads
     assert origin_entries.any? { |p| p["type"] == "reasoning_item" },
       "the origin's sealed request embeds the native replay — the hazard under test"
 
@@ -286,7 +286,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
 
     assert_predicate result, :accepted?
     request = result.value.reload.model_invocation.content_bodies.find_by!(role: "request")
-    entries = request.content_body_entries.map { |e| e.content_fragment.payload }
+    entries = request.entry_payloads
     assert_nil entries.find { |p| p["type"] == "reasoning_item" },
       "a model override reassembles; the model-bound blob never ships to a foreign model"
     assert_includes entries.flat_map { |entry| Array(entry["parts"]).pluck("text") }, "Prior model's reasoning summary:\nthe plan"
@@ -311,7 +311,7 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     assert_predicate result, :accepted?,
       "an oversized newest segment rides on the floor — never an empty assembly"
     request = result.value.reload.model_invocation.content_bodies.find_by!(role: "request")
-    texts = request.content_body_entries.map { |e| e.content_fragment.payload }
+    texts = request.entry_payloads
       .flat_map { |p| Array(p["parts"]).map { |part| part["text"] } }.join("\n")
     assert_not_includes texts, "the older question",
       "the budget still holds above the floor"
@@ -392,8 +392,8 @@ class Conversations::TailVerbsTest < ActiveJob::TestCase
     sibling = result.value
     prompt = sibling.content_bodies.find_by!(role: "prompt")
     assert_equal "the prompt", prompt.readable_text
-    assert_equal origin.content_bodies.find_by!(role: "prompt").content_body_entries.pluck(:content_fragment_id),
-      prompt.content_body_entries.pluck(:content_fragment_id), "cloned, zero bytes"
+    assert_equal origin.content_bodies.find_by!(role: "prompt").entry_payloads,
+      prompt.entry_payloads, "cloned"
     apply_via(admitted_attempt_for(@conversation), sse_success("second answer"))
     Conversations::Turns::Converge.call
     assert_equal sibling.id, turn.reload.active_variant_id

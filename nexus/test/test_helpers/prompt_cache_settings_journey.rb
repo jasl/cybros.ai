@@ -27,6 +27,7 @@ module PromptCacheSettingsJourney
         fill_in "Model ID", with: "cache-ui"
         click_button "Save model"
         assert_current_path admin_model_provider_path("test_api")
+        open_model_actions("test_api/cache-ui")
         click_link "Edit test_api/cache-ui"
         assert_select "Prompt cache lifetime", selected: "Use request or provider default"
         select "12 hours", from: "Prompt cache lifetime"
@@ -34,11 +35,13 @@ module PromptCacheSettingsJourney
         save_model_settings_screenshot("ttl-#{screenshot}", full_page: true)
         click_button "Save model"
         assert_current_path admin_model_provider_path("test_api")
+        open_model_actions("test_api/cache-ui")
         click_link "Edit test_api/cache-ui"
         assert_select "Prompt cache lifetime", selected: "12 hours"
         select "Use request or provider default", from: "Prompt cache lifetime"
         click_button "Save model"
         assert_current_path admin_model_provider_path("test_api")
+        open_model_actions("test_api/cache-ui")
         click_link "Edit test_api/cache-ui"
         assert_select "Prompt cache lifetime", selected: "Use request or provider default"
         assert_no_horizontal_overflow

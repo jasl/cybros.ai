@@ -95,7 +95,7 @@ module Rho
           if bindings.empty?
             workspace = Array(request.headers["x-rho-viewing-workspace"]).first
             bot = @context.member_plane(host_public_id: public_id, workspace_public_id: workspace) do |client, workspace_public_id|
-              client.workspace(workspace_public_id).conversation(public_id).fetch.metadata[BotSettings::CONVERSATION_METADATA_KEY]
+              BotSettings.channel_bot_id(client.workspace(workspace_public_id).conversation(public_id).fetch.metadata)
             end
             return bot if bot in Refusal
             return if bot.nil?

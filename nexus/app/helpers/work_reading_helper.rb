@@ -1,6 +1,10 @@
 module WorkReadingHelper
   def work_markdown(source)
     sanitize(Work::Markdown.render(source), scrubber: Work::MarkdownScrubber.new)
+  rescue Kramdown::Error => error
+    raise unless error.message.start_with?("Elements nested too deep at ")
+
+    work_plain_text(source)
   rescue ArgumentError => error
     raise unless error.message == "Document tree depth limit exceeded"
 

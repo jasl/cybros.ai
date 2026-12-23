@@ -186,7 +186,7 @@ Nexus binds 127.0.0.1 and no bridge reaches it); on this Mac a bridge with `host
   nexus suite (§1.1). `rake "evals_scorecard[<label>]"` then prints task pass % with `—` on reach and
   success; `rake evals_ledger` shows the family's rows as `r— s— p<n>/<N>` under the matching bench digest.
 - **A ledger note for a new family:** after the cell,
-  the local ledger at `e2e/artifacts/evals/runs/LEDGER.md` can support a reviewed
+  the local ledger at `e2e/products/artifacts/evals/runs/LEDGER.md` can support a reviewed
   report deriving `effective cost per pass` = Σ
   `efficiency.cost_amount` / passes off the same records, beside their published spread, with the
   caveat above (not directly comparable: agent, prompts, harness, checkpoint, and pricing differ);
@@ -204,7 +204,7 @@ Nexus binds 127.0.0.1 and no bridge reaches it); on this Mac a bridge with `host
 ## 8c. Installation journeys
 
 `install_container`, `install_compose`, and `install_host` run in group 3 of
-`e2e/support/journey_groups.rb`; `E2E::InstallLane` supplies their shared setup. An installed rho
+`e2e/products/support/journey_groups.rb`; `E2E::InstallLane` supplies their shared setup. An installed rho
 pairs with the mock world's Nexus as a runner and serves one tool call. `rake e2e` includes them;
 `rake "e2e_group[3]"` runs their group along with its other journeys. Each journey skips with a
 reason when prerequisites are absent. A skip provides no evidence that installation works.

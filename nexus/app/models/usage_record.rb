@@ -35,7 +35,7 @@ class UsageRecord < ApplicationRecord
     cache_read_tokens cache_creation_tokens total_tokens
     duration_ms time_to_first_token_ms
     unit_pricing cost_amount cost_unit
-    billing_subject_key billing_subject_public_id
+    billing_subject_key
   ])
 
   attribute :public_id, default: -> { SecureRandom.uuid_v7 }
@@ -45,18 +45,11 @@ class UsageRecord < ApplicationRecord
   enum :status, STATUSES.index_by(&:itself), validate: true, scopes: false
   validates :attempt_ordinal, numericality: { only_integer: true, greater_than: 0 }
   validates :cost_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
-  # No wire reports a negative count honestly; the row-level backstop behind
-  # the writer's own absent-on-negative read.
   validates :input_tokens, :output_tokens, :reasoning_tokens, :cache_read_tokens,
     :cache_creation_tokens, :total_tokens,
     numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
 
-  # The receipt's money shapes: `priced` may carry an amount or none,
-  # `admitted_free` exact zero, `unmetered` never any — blank is the
-  # declaration.
   validate :money_matches_the_admission_shape
-
-  scope :unsettled, -> { where(spend_settled_at: nil) }
 
   class << self
     def for_conversations(account:, conversations:, consumer: nil)

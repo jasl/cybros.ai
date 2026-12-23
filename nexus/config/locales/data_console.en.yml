@@ -14,6 +14,13 @@ en:
     filter: Filter
     clear: Clear
     read_saved: Read the saved value
+    details: Details
+    actions: More actions
+    identifier: ID
+    version: Version
+    updated_at: Last updated
+    size: Size
+    size_in_bytes: "%{bytes} bytes"
     memory:
       title: Memory collections
       description: Named collections owned by this workspace. Conversation bindings select the collections read by future turns.
@@ -27,7 +34,6 @@ en:
       skill_description: Skill description
       description_help: Required only for skills/<name>. Leave it empty for ordinary memory documents.
       content: Memory content
-      metadata: "Version %{version} · %{bytes} bytes · Written %{time}"
       save: Save memory document
       saved: Memory document saved.
       deleted: Memory document deleted.
@@ -41,7 +47,6 @@ en:
       back: Back to Workspace character
       content: Character content
       empty: This workspace has no character document.
-      metadata: "Version %{version} · %{bytes} bytes · Role: %{role}"
       replace_help: Saving replaces the current character, including changes saved by another editor. Empty text is a saved document; Delete removes it. The version counts writes and is not an edit conflict check.
       save: Save character
       saved: Character saved.
@@ -60,7 +65,6 @@ en:
       value: JSON value
       value_help: Enter any valid JSON value, including null, false or an array. JSON null is a value, not a deletion.
       identity_help: Namespace and key cannot be renamed after creation.
-      metadata: "Version %{version} · Updated %{time}"
       pages: Store pages
       save: Save Store entry
       saved: Store entry saved.

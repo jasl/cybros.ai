@@ -2,11 +2,44 @@ zh-CN:
   usage_reports:
     title: 工作用量
     summary: 最近用量
+    member_scope: 你可读取的会话中的模型用量。
+    coverage: 报表范围
+    date_selector:
+      presets: 日期范围预设
+      preset: 最近 %{days} 天
+      short_preset: '%{days} 天'
+      custom: 自定义范围
+      from: 开始日期
+      to: 结束日期
+      apply: 应用日期范围
+      hint: 最多选择 90 天。日期采用 UTC，包含开始和结束当天。
+      period: "%{from} 至 %{to}（UTC）"
+      rolling_period: "%{range} · 更新于 %{at}"
+      errors:
+        invalid_dates: 请输入有效的开始日期和结束日期。
+        invalid_preset: 请选择日期预设或输入自定义范围。
+        window_invalid: 结束日期必须为开始当天或之后。
+        window_too_wide: 请选择不超过 90 天的日期范围。
+    model_breakdown:
+      title: 按模型查看用量
+      select_hint: 选择模型可筛选下方的近期尝试。
+      empty_page: 此页没有模型。
+    recent_attempts:
+      title: 最近模型用量
+      recorded_at: 记录时间
+      empty: 此日期范围内没有模型调用尝试记录。
+      empty_model: 此模型在此日期范围内没有调用尝试记录。
+      empty_page: 此页没有调用尝试记录。
+      filtered_by: 仅显示 %{model}
+      clear_model_filter: 清除模型筛选
+      unavailable: 暂无数据
     export: 导出用量
-    window_limit: 精确 UTC 窗口，含起点、不含终点，最长 90 天。初始时间与七天摘要一致。模型筛选仅影响模型用量。
-    totals_note: 包含重试。缺失的 Token 数量和费用不会计入估算值。
-    export_note: 下载仍保留的材料，格式为 gzip JSON Lines。以下选项只影响文件，不改变七天摘要。附件字节需另行下载。
+    date_range: 日期范围
+    optional_filters: 可选筛选条件
+    file_options: 文件选项
+    window_limit: 最多选择 90 天。时间均采用 UTC，不含结束时刻。初始时间范围与报表一致。
+    totals_note: 包含重试。缺失的 token 数和费用不会纳入估算。
+    export_note: 下载仍保留的详细数据报表。在下方选择日期范围及可选筛选条件。导出格式为压缩的 JSON Lines，附件需另行下载。
     download: 下载报表
     diagnostics: 下载诊断
-    data_download: 下载 Workspace 数据
-    execution: 此窗口内创建了 %{count} 个当前可读 Run，其中 %{pruned} 个的执行详情已清理。
+    data_download: 下载工作区数据

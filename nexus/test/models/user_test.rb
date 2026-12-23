@@ -104,4 +104,28 @@ class UserTest < ActiveSupport::TestCase
       duplicate.save!(validate: false)
     end
   end
+
+  test "cost_limit validates non-negativity and sums payer or consumer usage receipts" do
+    human = users(:member)
+    agent = users(:agent)
+
+    assert_not human.update(cost_limit: -1)
+    assert human.reload.update(cost_limit: BigDecimal("1.5"))
+    assert_not_predicate human, :cost_limit_reached?
+
+    UsageRecord.create!(
+      account: human.account, idempotency_key: "user-cost-limit-1",
+      model_invocation_public_id: SecureRandom.uuid_v7, attempt_ordinal: 1,
+      consumer_user_public_id: agent.public_id, payer_user_public_id: human.public_id,
+      provider_id: "dev", catalog_model_ref: "dev/mock-priced", wire_model_id: "mock-priced",
+      workload: "text_generation", purpose: "inference_request", service_class: "interactive",
+      admission_shape: "priced", status: "succeeded", recorded_at: Time.current,
+      cost_unit: "USD", cost_amount: BigDecimal("1.5")
+    )
+
+    assert_predicate human, :cost_limit_reached?
+    assert_not_predicate agent, :cost_limit_reached?
+    agent.update!(cost_limit: BigDecimal("1.5"))
+    assert_predicate agent, :cost_limit_reached?
+  end
 end

@@ -28,7 +28,7 @@ class RhoRunDeclarationTest < Minitest::Test
     assert_equal "work", step.key
     assert_equal({ "model" => "dev/mock-text" }, step.model)
     names = step.tools.map { |entry| entry.dig("function", "name") }
-    assert_equal %w[list_extensions manage_extension], names
+    assert_equal %w[channel_dispatch list_extensions manage_extension propose_skill], names
     assert_equal %w[nexus.human.ask], step.kernel_tools
     assert_equal %w[own-runner remote-runner], step.runner_executor_public_ids
     assert_nil step.runner_tool_names
@@ -47,7 +47,7 @@ class RhoRunDeclarationTest < Minitest::Test
   def test_the_announcement_is_this_machines_tools_with_their_effect_profiles
     announcement = Rho::RunDeclaration.announcement(registry: registry)
 
-    assert_equal %w[bash checkpoint_restore checkpoints edit file_import file_publish files_bytes find git_review grep list_extensions list_processes ls manage_extension process_log read read_process skill start_process stop_process write],
+    assert_equal %w[bash channel_dispatch checkpoint_restore checkpoints edit file_import file_publish files_bytes find git_review grep list_extensions list_processes ls manage_extension process_log propose_skill read read_process skill start_process stop_process write],
       announcement.map { |entry| entry.fetch("name") }, "sorted by name, and never the kernel's"
     announcement.each do |entry|
       expected_keys = %w[name effect_profile description input_schema]

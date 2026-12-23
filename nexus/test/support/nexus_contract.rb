@@ -31,7 +31,6 @@ module Nexus
           "application_oauth.json" => application_oauth,
           "platform_agents.json" => platform_agents,
           "platform_runners.json" => platform_runners,
-          "platform_budgets.json" => platform_budgets,
           "platform_deployment.json" => platform_deployment,
           "platform_usage.json" => platform_usage,
           "sessions.json" => sessions,

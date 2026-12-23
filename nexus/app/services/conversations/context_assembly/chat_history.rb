@@ -514,10 +514,9 @@ module Conversations
 
           def trace_envelopes(bodies, key)
             bodies.where(role: "reasoning_trace")
-              .includes(content_body_entries: :content_fragment)
               .index_by(&key)
               .transform_values do |body|
-                envelope = body.content_body_entries.first&.content_fragment&.payload
+                envelope = body.entry_payloads.first
                 ModelReasoning::Trace.new(envelope: envelope) if envelope
               end.compact
           end

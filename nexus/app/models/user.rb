@@ -24,17 +24,27 @@ class User < ApplicationRecord
   has_many :executor_api_keys, -> { where(source: :api_key, credential_plane: :executor_transport) }, class_name: "AccessToken"
   has_many :refresh_tokens, dependent: :destroy
   has_many :refresh_token_families, dependent: :destroy
-  # Budget ownership: the FK is required, and budgets leave only with the
-  # Account's own cascade, which is declared ahead of `has_many :users`.
-  has_many :usage_budgets
-  # Reversible member removal keeps collections. Physical destruction waits
-  # for the owning cleanup to drain their documents and identity rows.
-  # The FK refuses an incomplete drain.
+  COST_LIMIT_PERIODS = %w[monthly total].freeze
+
+  validates :cost_limit_period, inclusion: { in: COST_LIMIT_PERIODS }
+  validate :cost_limit_is_exact
+
+  def cost_limit_reached?(now: DatabaseClock.now)
+    return false if cost_limit.nil?
+
+    column = human? ? :payer_user_public_id : :consumer_user_public_id
+    scope = UsageRecord.where(account_id: account_id, column => public_id)
+    scope = scope.where(recorded_at: now.utc.beginning_of_month..) if cost_limit_period == "monthly"
+    scope.sum(:cost_amount) >= cost_limit
+  end
+  # Reversible member removal and terminal erasure keep collections. Physical
+  # destruction waits for the owning cleanup to drain their documents and
+  # identity rows. The FK refuses an incomplete drain.
   has_many :memory_collections
   has_many :memory_documents, through: :memory_collections
   has_many :prompt_documents, dependent: :delete_all
   # The profile store rides the same cascade for the same reason: a removed
-  # User keeps its rows, erase takes them when it lands. `StoreHost`
+  # or erased User keeps its rows until physical collection. `StoreHost`
   # declares the association. An Agent owns its delivery address; a
   # human manages runners. Both are executor associations, but never the
   # same rows.
@@ -45,7 +55,7 @@ class User < ApplicationRecord
   has_many :mcp_connections, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
   # The Agents this Human is responsible for: their management surface, and
   # the scope every steward command resolves within.
-  has_many :stewarded_agents, -> { where(kind: :agent).where.not(role: :system) },
+  has_many :stewarded_agents, -> { where(kind: :agent, erased_at: nil).where.not(role: :system) },
     class_name: "User", foreign_key: :steward_id, inverse_of: :steward
 
   enum :kind, %w[human agent].index_by(&:itself), validate: true, scopes: false
@@ -53,8 +63,9 @@ class User < ApplicationRecord
 
   before_validation :freeze_initial_steward_shutdown_generation, on: :create
 
-  # Member listings and addressability exclude the synthetic system user.
-  scope :members, -> { where.not(role: :system) }
+  # Member listings and addressability exclude the synthetic system user and
+  # terminal tombstones. Direct associations still resolve erased attribution.
+  scope :members, -> { where.not(role: :system).where(erased_at: nil) }
   scope :order_by_display_name, -> { order(:display_name, :id) }
   scope :matching_name_or_handle, ->(query) {
     if query.present?
@@ -86,9 +97,11 @@ class User < ApplicationRecord
   # One instance identifier belongs to one Human in the Account; the format rule
   # already rejects NUL, so uniqueness skips it to avoid an adapter error.
   validates :agent_identifier,
-    uniqueness: { scope: :account_id },
+    uniqueness: { scope: :account_id, conditions: -> { where(erased_at: nil) } },
     if: :agent_key_changed?,
     unless: -> { agent_identifier.nil? || agent_identifier.include?("\0") }
+  validates :erased_at, absence: true, unless: :agent_member?
+  validate :erasure_is_terminal, on: :update
   validate :owner_must_be_human
   validate :system_must_be_agent
   validate :agent_member_role_is_member
@@ -99,6 +112,8 @@ class User < ApplicationRecord
   def email
     identity&.email
   end
+
+  def erased? = erased_at.present?
 
   # Gates Agent member/data authentication, unbound rotation, connection and
   # consume; bound executor transport stays independent so already-directed
@@ -261,5 +276,25 @@ class User < ApplicationRecord
       if agent_identifier && agent_identifier != agent_identifier.strip
         errors.add(:agent_identifier, :invalid)
       end
+    end
+
+    def erasure_is_terminal
+      if erased_at_in_database && will_save_change_to_erased_at?
+        errors.add(:erased_at, :invalid)
+      end
+    end
+
+    def cost_limit_is_exact
+      raw = cost_limit_before_type_cast
+      return if raw.nil?
+
+      amount = BigDecimal(raw.to_s, exception: false)
+      unless amount&.finite? && !amount.negative? &&
+          amount < BigDecimal("1e20") && amount == amount.round(18)
+        errors.add(:cost_limit, :invalid)
+        return
+      end
+
+      errors.add(:cost_limit, :cost_unit_unconfigured) if account&.cost_unit.blank?
     end
 end

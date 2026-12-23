@@ -11,7 +11,7 @@ class Settings::PersonasControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#settings" do
       assert_select "a[href=?][aria-current='page']", settings_persona_path, text: "Persona"
-      assert_select "form[action=?][data-turbo-frame='_top']", settings_persona_path
+      assert_select "form[action=?][data-turbo-frame='_top'][aria-label='Persona']", settings_persona_path
       assert_select "label[for=prompt_document_content]", text: "Persona content"
       assert_select "textarea[name='prompt_document[content]']", text: ""
       assert_select "select[name='prompt_document[role]'] option[selected]", text: "System"
@@ -55,8 +55,9 @@ class Settings::PersonasControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal settings_persona_path, request.path
     assert_select "textarea[name='prompt_document[content]'][aria-invalid=true]", text: invalid
+    assert_select "textarea[aria-describedby~='persona-content-error'][aria-describedby~='persona-content-help']"
     assert_select "select[name='prompt_document[role]'] option[selected]", text: "Developer"
-    assert_select "[role=alert]", text: /Unknown macro: unknown_macro/
+    assert_select "[role=alert] #persona-content-error", text: /Unknown macro: unknown_macro/
     assert_select "script", text: "draft", count: 0
     assert_equal "Saved", @human.prompt_documents.find_by!(slot: "persona").content
 

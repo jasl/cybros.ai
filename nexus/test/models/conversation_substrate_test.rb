@@ -371,7 +371,7 @@ class ConversationSubstrateTest < ActiveSupport::TestCase
   # untouchable. The recurring wiring rides the storage-reaper test.
   test "conversation command receipts reap strictly behind the replay window" do
     stale, fresh = [25.hours.ago, 1.minute.ago].map do |created_at|
-      receipt = ConversationCommandReceipt.create!(
+      receipt = IdempotencyReceipt.create!(
         account: @account, workspace: @workspace, host: @conversation,
         acting_user: @user, operation: "conversation_create",
         idempotency_key: SecureRandom.uuid, request_digest: SecureRandom.hex(32),
@@ -381,9 +381,9 @@ class ConversationSubstrateTest < ActiveSupport::TestCase
       receipt
     end
 
-    assert_equal 1, ConversationCommandReceipt.reap
-    assert_not ConversationCommandReceipt.exists?(stale.id)
-    assert ConversationCommandReceipt.exists?(fresh.id)
+    assert_equal 1, IdempotencyReceipt.reap
+    assert_not IdempotencyReceipt.exists?(stale.id)
+    assert IdempotencyReceipt.exists?(fresh.id)
   end
 
   test "a conversation never appears in its own closure" do
@@ -475,7 +475,7 @@ class ConversationSubstrateTest < ActiveSupport::TestCase
       account: @account, conversation: child,
       ancestor_conversation: @conversation, depth: 1, boundary_position: -1
     )
-    ConversationCommandReceipt.create!(
+    IdempotencyReceipt.create!(
       account: @account, workspace: @workspace, host: child,
       acting_user: @user, operation: "fork", idempotency_key: "k",
       request_digest: "a" * 64, response_status: 201

@@ -1,6 +1,7 @@
 module Rho
   module Speakers
+    MODES: Array[String]
     def self.owner: (client: CybrosAgent::Client, agent_public_id: String) -> CybrosAgent::Api::IngressSpeaker
-    def self.memory_context: (?audience: String) -> Hash[String, untyped]
+    def self.memory_context: (?audience: String, ?mode: String, ?speaker_public_id: String?) -> Hash[String, untyped]
   end
 end

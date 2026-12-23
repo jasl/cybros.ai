@@ -1,52 +1,70 @@
 <% content_for :title, t("sso.login_methods") %>
-<%= render layout: "settings/shell", locals: { current: :sso_connections } do %>
-  <section class="space-y-3">
-    <h2 class="text-lg font-medium"><%= t("sso.login_methods") %></h2>
-    <p><%= t(Current.account.sso_only? ? "sso.policy_sso" : "sso.policy_mixed") %></p>
-    <% if !Current.account.sso_only? %>
-      <%= link_to t(@local_password ? "sso.manage_password" : "sso.set_password"), settings_password_path, class: "link" %>
-    <% end %>
-    <% if @sources.empty? %><p><%= t("sso.no_providers") %></p><% end %>
-    <% @sources.each do |provider| %>
-      <% connection = @connections[provider.id] %>
-      <article class="space-y-2 rounded-box border border-base-300 p-4">
-        <h3 class="font-medium"><%= provider.name %></h3>
-        <p class="break-all text-sm"><%= provider.issuer %> · <%= t(provider.enabled? ? "sso.enabled" : "sso.disabled") %></p>
-        <% if connection %>
-          <% if provider.enabled? && !@available_ids.include?(provider.id) %>
-            <p class="text-sm"><%= t("sso.admission_changed", provider: provider.name) %></p>
-          <% end %>
-          <p><%= t("sso.connected_as", name: connection.display_name.presence || connection.subject) %></p>
-        <% end %>
-        <% retained = @available_ids.reject { |id| id == provider.id }.map { |id| @connections.fetch(id).sso_provider } %>
-        <% if connection && !@local_password && retained.empty? %>
-          <button type="button" class="btn btn-sm" disabled><%= t("sso.disconnect") %></button>
-          <p class="text-sm"><%= t("sso.last_method") %></p>
-        <% else %>
-          <% selected = @selected_id == provider.public_id %>
-          <details <%= "open" if selected %>>
-            <summary class="cursor-pointer"><%= t(connection ? "sso.disconnect" : "sso.connect") %></summary>
-            <div class="mt-3 space-y-2">
-              <% if selected && @verified %>
-                <p role="status"><%= t("sso_identity.verified") %></p>
-              <% else %>
-                <p class="text-sm"><%= t("sso.verify") %></p>
-                <%= render "sso/verify_sources", providers: retained, action_name: connection ? "sso_disconnect" : "sso_connect", target: provider.public_id, return_to: settings_sso_connections_path(provider: provider.public_id) %>
-              <% end %>
-              <%= form_with url: connection ? settings_sso_connection_path(provider) : sso_start_path(provider),
-                    method: connection ? :delete : :post, data: { turbo: false } do |form| %>
-                <%= form.hidden_field :purpose, value: "connect", id: nil unless connection %>
-                <%= form.hidden_field :return_to, value: settings_sso_connections_path, id: nil unless connection %>
-                <% if @local_password && !(selected && @verified) %>
-                  <%= form.label :current_password, t("sso.current_password"), for: "sso-password-#{provider.public_id}", class: "label" %>
-                  <%= form.password_field :current_password, id: "sso-password-#{provider.public_id}", autocomplete: "current-password", class: "input input-sm" %>
-                <% end %>
-                <%= form.submit t(connection ? "sso.disconnect" : "sso.connect"), class: "btn btn-sm" %>
-              <% end %>
+<% unless Current.account.sso_only? %>
+  <% password_action = link_to t(@local_password ? "sso.manage_password" : "sso.set_password"), settings_password_path, class: "action-secondary" %>
+<% end %>
+<%= render layout: "settings/shell", locals: {
+  current: :sso_connections, title: t("sso.login_methods"), actions: password_action,
+  description: t(Current.account.sso_only? ? "sso.policy_sso" : "sso.policy_mixed"),
+} do %>
+  <section aria-label="<%= t("sso.login_methods") %>">
+    <% if @sources.empty? %>
+      <%= render "shared/empty_state", title: t("sso.no_providers"), icon: "heroicons--shield-check", standalone: true %>
+    <% else %>
+      <ul role="list" class="ruled-list">
+        <% @sources.each do |provider| %>
+          <% connection = @connections[provider.id] %>
+          <li class="space-y-3 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="section-heading min-w-0 wrap-anywhere"><%= provider.name %></h2>
+              <span class="<%= badge_classes(provider.enabled?, tone: :success) %>"><%= t(provider.enabled? ? "sso.enabled" : "sso.disabled") %></span>
             </div>
-          </details>
+            <p class="description-text wrap-anywhere"><%= provider.issuer %></p>
+            <% if connection %>
+              <% if provider.enabled? && !@available_ids.include?(provider.id) %>
+                <p class="body-copy"><%= t("sso.admission_changed", provider: provider.name) %></p>
+              <% end %>
+              <p class="body-copy wrap-anywhere"><%= t("sso.connected_as", name: connection.display_name.presence || connection.subject) %></p>
+            <% end %>
+            <% retained = @available_ids.reject { |id| id == provider.id }.map { |id| @connections.fetch(id).sso_provider } %>
+            <% if connection && !@local_password && retained.empty? %>
+              <button type="button" class="action-secondary action-small" disabled><%= t("sso.disconnect") %></button>
+              <p class="body-copy"><%= t("sso.last_method") %></p>
+            <% else %>
+              <% selected = @selected_id == provider.public_id %>
+              <details class="group/sign-in-method" <%= "open" if selected %>>
+                <summary class="action-secondary action-small toolbar-disclosure w-fit">
+                  <%= t(connection ? "sso.disconnect" : "sso.connect") %>
+                  <span class="iconify heroicons--chevron-down-16-solid size-4 shrink-0 group-open/sign-in-method:rotate-180" aria-hidden="true"></span>
+                </summary>
+                <div class="mt-4 grid min-w-0 gap-x-8 gap-y-4 border-s border-zinc-950/10 ps-4 @xl/settings-content:grid-cols-2 dark:border-white/10">
+                  <div class="min-w-0 space-y-3">
+                    <% if selected && @verified %>
+                      <%= render "settings/sso_verification", action_name: nil, verified: true %>
+                    <% else %>
+                      <p class="description-text"><%= t("sso.verify") %></p>
+                      <%= render "sso/verify_sources", providers: retained, action_name: connection ? "sso_disconnect" : "sso_connect", target: provider.public_id, return_to: settings_sso_connections_path(provider: provider.public_id) %>
+                    <% end %>
+                  </div>
+                  <%= form_with url: connection ? settings_sso_connection_path(provider) : sso_start_path(provider),
+                        method: connection ? :delete : :post, class: "min-w-0 space-y-4", data: { turbo: false } do |form| %>
+                    <%= form.hidden_field :purpose, value: "connect", id: nil unless connection %>
+                    <%= form.hidden_field :return_to, value: settings_sso_connections_path, id: nil unless connection %>
+                    <% if @local_password && !(selected && @verified) %>
+                      <div>
+                        <%= form.label :current_password, t("sso.current_password"), for: "sso-password-#{provider.public_id}", class: "form-label" %>
+                        <%= form.password_field :current_password, id: "sso-password-#{provider.public_id}", autocomplete: "current-password", class: "form-input w-full" %>
+                      </div>
+                    <% end %>
+                    <div class="flex justify-end">
+                      <%= form.submit t(connection ? "sso.disconnect" : "sso.connect"), class: (connection ? "action-warning" : "action-primary") %>
+                    </div>
+                  <% end %>
+                </div>
+              </details>
+            <% end %>
+          </li>
         <% end %>
-      </article>
+      </ul>
     <% end %>
   </section>
 <% end %>

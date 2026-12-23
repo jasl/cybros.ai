@@ -8,17 +8,16 @@ module CybrosAgent
       Platform::SessionContext.new(dispatch: dispatch)
     end
 
+    def users
+      Platform::Users.new(dispatch: dispatch)
+    end
+
     def agents
       Platform::Agents.new(dispatch: dispatch)
     end
 
     def runners
       Platform::ManagedRunners.new(dispatch: dispatch)
-    end
-
-    def budgets(user_public_id)
-      Platform::Budgets.new(dispatch: dispatch,
-        path: "/api/v1/admin/users/#{path_segment(user_public_id, "user_public_id")}/budgets")
     end
 
     def model_usage

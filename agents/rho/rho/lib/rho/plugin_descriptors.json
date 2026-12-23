@@ -385,8 +385,16 @@
         "auto_enable": {
           "type": "boolean",
           "default": false,
-          "title": "Review every conversation",
-          "description": "Turn memory review on for each conversation at its first completed reply, unless that conversation switched it off. One extra model call per reply."
+          "title": "Consolidate memory automatically",
+          "description": "Enable periodic background memory consolidation on new conversations unless disabled per conversation."
+        },
+        "every_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 1,
+          "title": "Consolidation cadence (turns)",
+          "description": "Completed turns between background memory consolidations (set to 5 for quiet periodic extraction)."
         },
         "path": {
           "type": "string",

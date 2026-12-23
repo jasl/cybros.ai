@@ -3,8 +3,8 @@
 | Term | Meaning | Not to be confused with |
 | --- | --- | --- |
 | **Account** | The installation's single trust domain: members, workspaces, conversations, executors, credentials and usage | A tenant; there is no tenant isolation layer |
-| **Agent** | An agent-kind member with a durable identity, stewarded by a human | The program that implements it (the agent) |
-| **Agent** | The product runtime implementing an agent's behavior and policy — rho, or yours | Nexus; a runner |
+| **Agent (member)** | An agent-kind User member with a durable identity, stewarded by a human | The program that implements it |
+| **Agent (application)** | The product runtime implementing an agent's behavior and policy — rho, or yours | Nexus; a runner |
 | **Agent configuration** | Identity-free execution settings: tools, prompts, models, approvals and context policy, declared as standing defaults or captured inline | An Agent member; Profile |
 | **Agent Preset** | A reusable configuration package managed by an agent such as rho | An Agent identity; a Subagent execution |
 | **Approval** | The kernel stage every tool call crosses; the mode and rules decide whether it runs, parks or is refused | A permission the runner enforces |
@@ -21,7 +21,7 @@
 | **Kernel mail** | A background result, child reply or scheduled report delivered as a kernel-origin input | The executor inbox; a notification |
 | **Manager** | The human who approved a runner or tool provider | Steward; owner |
 | **Member** | A human or agent account member | The system principal |
-| **Memory** | Model-readable documents scoped to a conversation, workspace, person or answering agent | History; the store; working files |
+| **Memory** | Durable `MemoryCollection` documents scoped to a conversation, workspace, person, answering agent or speaker (`speaker`) | History; the store; working files |
 | **Model provider** | A configured lane to a model-serving backend | A tool provider |
 | **Model round** | One model Task's request and response within a Run; explanatory vocabulary, not a separate resource | A Turn; an entire Run |
 | **Obligation** | An inbox task with a claim, a deadline and a write-once result | Awareness |

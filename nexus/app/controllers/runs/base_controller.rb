@@ -42,6 +42,6 @@ class Runs::BaseController < Work::BaseController
     end
 
     def task_scope
-      @run.tasks.includes(:sources, :addressed_executor, :target_executor, :mcp_connection, :approved_by_user)
+      @run.tasks.includes(:sources, :addressed_executor, :target_executor, :approved_by_user)
     end
 end

@@ -1,5 +1,20 @@
-<h1 class="text-xl font-semibold"><%= t("sso.recovery_title") %></h1>
-<p class="my-4"><%= t("sso.recovery_help") %></p>
-<% @providers.each do |provider| %>
-  <%= button_to provider.name, sso_start_path(provider.public_id), params: { purpose: "recovery", recovery_token: @token }, class: "btn btn-primary" %>
-<% end %>
+<% content_for :title, t("sso.recovery_title") %>
+<% providers = @providers.to_a %>
+<div class="space-y-8">
+  <%= render "layouts/shared/public_heading", title: content_for(:title),
+    description: (t("sso.recovery_help") if providers.any?),
+    back: { path: new_session_path, label: t("passwords.new.back_to_sign_in") } %>
+  <% if providers.any? %>
+    <ul role="list" class="ruled-section space-y-3 pt-6">
+      <% providers.each do |provider| %>
+        <li>
+          <%= button_to sso_start_path(provider.public_id), params: { purpose: "recovery", recovery_token: @token }, class: "action-secondary w-full" do %>
+            <span class="min-w-0 wrap-anywhere"><%= provider.name %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <%= render "shared/empty_state", title: t("sso.recovery_no_provider"), description: t("sso.recovery_no_provider_help") %>
+  <% end %>
+</div>

@@ -1448,6 +1448,31 @@ module CybrosAgent
         end
       end
 
+      def test_silent_nat_blackhole_triggers_heartbeat_timeout_and_fails_subscriptions
+        behavior = lambda do |session|
+          session.welcome
+          subscribe = session.read_command
+          session.confirm(subscribe["identifier"])
+          # Simulate a silently dropped NAT mapping: neither pings nor FIN arrive.
+          sleep 5
+        end
+        run_cable(behavior:) do |server|
+          client = build_client(server, heartbeat_timeout: 0.15)
+          client.connect
+          subscription = client.subscribe(channel: Realtime::EXECUTOR_INBOX_CHANNEL)
+
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          error = assert_raises(Realtime::ConnectionLostError) do
+            subscription.each { |_frame| flunk "expected no frames on blackholed socket" }
+          end
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+          assert_operator elapsed, :<, 1.5, "blackholed NAT socket should tear down near heartbeat_timeout"
+          assert_match(/heartbeat timed out/, error.message)
+          refute client.connected?
+        end
+      end
+
       # THE PONG: every server ping after welcome is answered
       # with the channel action `pong` on each confirmed executor-inbox
       # subscription — the kernel's pong expectation closes a socket that

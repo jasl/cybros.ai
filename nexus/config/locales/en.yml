@@ -107,8 +107,8 @@ en:
       role_changed: "Role updated."
       suspended: "User suspended. They have been signed out of all devices."
       reactivated: "User reactivated. They can sign in again."
-      removed: "Member removed. Their own access ended immediately; managed Agents and Runners are shutting down. The email address stays reserved."
-      restored: "Member restored. They can sign in again and previous credentials stay revoked; managed resources still finish the accepted shutdown episode."
+      removed: "User removed. Their access ended immediately; managed Agents and Runners are shutting down. The email address stays reserved."
+      restored: "User restored. They can sign in again while previous credentials stay revoked; managed Agents and Runners still finish shutting down."
       transferred: "Ownership transferred."
       not_administrable: "You cannot change this user's role or access."
       owner_protected: "The owner cannot be changed. Transfer ownership first."
@@ -162,6 +162,7 @@ en:
       member_already_exists: "This email address already belongs to a member. Sign in instead."
   layouts:
     public:
+      console_link: "Back to the %{brand} console"
       skip_to_main: "Skip to main content"
     application:
       skip_to_main: "Skip to main content"
@@ -170,10 +171,17 @@ en:
       collapse_sidebar: "Collapse sidebar"
       expand_sidebar: "Expand sidebar"
       primary_navigation: "Primary"
+      breadcrumb: "Breadcrumb"
+      all_workspaces: "All workspaces"
+      account_menu: "Account menu"
+      language_menu: "Language"
       dashboard: "Dashboard"
       workspaces: "Workspaces"
       settings: "Settings"
       administration: "Administration"
+      admin_gateway: "Gateway & usage"
+      admin_access: "Members & access"
+      admin_operations: "Instance operations"
       model_providers: "Model providers"
       cost_unit: "Cost unit"
       back_to_console: "Back to console"
@@ -187,6 +195,9 @@ en:
       runners: "Runners"
       sign_out: "Sign out"
   activerecord:
+    attributes:
+      identity:
+        current_password: "Current password"
     errors:
       models:
         conversation:
@@ -198,12 +209,12 @@ en:
             host:
               not_found: "is gone"
               conversation_archived: "is archived; unarchive it to send new messages"
-              conversation_hosted: "is a loop-backed loop; its door is its conversation's"
-              run_settled: "is settled; a loop with no next boundary takes no input"
+              conversation_hosted: "belongs to a Conversation; submit input through its Conversation instead"
+              run_settled: "is settled; a finished Run takes no further input"
             tool_names:
-              not_declared: "includes %{name}, which is not one of the declaring profile's tools"
+              not_declared: "includes %{name}, which is not one of the Agent's declared tools"
             approval_mode:
-              not_tightening: "only tightens the declaring profile's approval mode (bypass → ask → rules)"
+              not_tightening: "can only tighten the Agent's declared approval mode (bypass → ask → rules)"
             context_options:
               macro_unknown: "names a macro outside the registry ({{%{name}}}) in an inline slot override; the registry is agent, user, workspace, date, and the addressee's declared variables on system_prompt"
               variable_undeclared: "names a variable the addressee's template does not declare (%{name})"
@@ -235,6 +246,8 @@ en:
               member_already_exists: "already belongs to a member"
         identity:
           attributes:
+            current_password:
+              invalid: "is invalid"
             email:
               held_by_invitation: "is held by an invitation"
             base:
@@ -266,7 +279,7 @@ en:
               blank: "is required under the assembly mechanism"
               invalid: "must be a JSON object"
               invalid_template: "is outside the template grammar (%{detail}) at %{path}"
-              variable_in_use: "drops {{%{name}}}, which the profile's %{slot} still uses"
+              variable_in_use: "drops {{%{name}}}, which the Agent's %{slot} still uses"
               content_too_large: "exceeds the prompt document size bound"
               unsupported_number: "contains an unsupported number; encode exponent-form values as strings"
               unsupported_text: "contains text this store cannot carry; remove U+0000 and use valid UTF-8"
@@ -296,7 +309,7 @@ en:
               unsupported_number: "contains an unsupported number; encode exponent-form values as strings"
               unsupported_text: "contains text this store cannot carry; remove U+0000 and use valid UTF-8"
               namespace_not_overridable: "names a namespace no provider may serve (%{namespace})"
-              provider_unknown: "names no live tools provider of this account (%{provider})"
+              provider_unknown: "names no live tool provider of this account (%{provider})"
         content_upload:
           attributes:
             base:
@@ -363,10 +376,6 @@ en:
             observation:
               readonly: "cannot change after it has been recorded"
               partial_fact: "an observation and its position are recorded together"
-        billing_subject:
-          attributes:
-            owning_user:
-              other_account: "must belong to the same Account"
         content_body:
           readonly: "cannot change once the body is sealed"
           attributes:
@@ -374,10 +383,6 @@ en:
               not_exactly_one_owner: "a content body carries exactly one owner"
             sealed_at:
               readonly: "is set once and never changes"
-        content_body_entry:
-          attributes:
-            content_body:
-              sealed: "is sealed"
         turn:
           attributes:
             active_variant:
@@ -444,26 +449,6 @@ en:
               entry_upsert_without_model: "entry %{ref} upsert requires one complete model mapping"
               entry_remove_with_payload: "entry %{ref} remove carries no payload"
               entry_unknown_op: "entry %{ref} op must be one of %{ops}"
-        usage_budget:
-          attributes:
-            user:
-              system_user: "the system User cannot own a budget in either role"
-            user_kind:
-              stale_snapshot: "must be the live User's kind"
-            user_public_id:
-              stale_snapshot: "must be the live User's public id"
-            account_id:
-              not_the_owners: "must be the owner's Account"
-            expires_at:
-              not_after_starts_at: "must fall strictly after starts_at (half-open window)"
-            starts_at:
-              overlaps_usable_window: "overlaps another usable window for this User"
-            base:
-              torn_revoke: "a revoke freezes its instant, actor, and operation identity together — never partially"
-        usage_budget_entry:
-          attributes:
-            base:
-              human_authored_carries_receipt: "a Human-authored entry carries no receipt identity"
         usage_record:
           attributes:
             cost_amount:
@@ -511,9 +496,9 @@ en:
               not_human: "must be a human member"
             bound_agent:
               incomplete_binding: "requires exactly one Agent or Runner binding"
-              foreign_account: "must be an Agent stewarded by this family’s Human in this account"
+              foreign_account: "must be an Agent stewarded by this family's Human in this account"
             bound_runner:
-              foreign_account: "must be a Runner managed by this family’s Human in this account"
+              foreign_account: "must be a Runner managed by this family's Human in this account"
             executor:
               foreign_executor: "must be an address of this family's member in this account"
   errors:

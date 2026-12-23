@@ -8,7 +8,7 @@ Start with `rho status`, `rho doctor --strict` and the relevant channel or plugi
 | First login has not finished | Complete account creation and authorization in the same browser tab. For device login, finish setup, choose **Continue after setup**, then approve the displayed code. |
 | Optional terminal setup was canceled | Rerun `rho setup` or `./cybros setup`. Earlier saved steps remain saved. |
 | Nexus or rho is not healthy | `./cybros status` and `./cybros logs`; `./cybros logs nexus` or `rho` for one service. |
-| No usable text models | Check provider enablement, credentials, model visibility, limits and tool support in Nexus; run `rho setup model` or `./cybros setup model`. Prices may stay unset. |
+| No usable text models | Check provider enablement, credentials, model visibility, limits and tool support in rho's **Nexus** sidebar page or Nexus administration; or run `rho setup model` / `./cybros setup model`. Prices may stay unset. |
 | Change the default model | **Settings › Defaults › Default model** in the browser, or `rho setup model` / `./cybros setup model`; the running daemon applies it immediately. |
 | The connection is missing, incomplete or revoked | `rho connect` or `./cybros connect` and complete the displayed browser flow. |
 | Login or device code expired | Start a new Nexus login from the rho page. |
@@ -16,7 +16,7 @@ Start with `rho status`, `rho doctor --strict` and the relevant channel or plugi
 | A LAN browser cannot open the printed link | Check the saved public origins, bind address and host firewall; see [Deployment layouts](../operate/deployment-layouts.md). |
 | The agent is waiting | Open its conversation and answer the pending question or approval, or inspect the reported execution failure. |
 | A project is absent from the runner | Check the selected runner and bind mount; container paths refer to the container's filesystem. |
-| Telegram needs a token or access-list change | Rerun the Telegram setup section; it preserves routes, offsets and pending deliveries. |
+| Telegram needs a token or access-list change | Update the shared bot token in **Settings › Connections**, or update allowed users and chats in the Bot's **People and groups** card (or via `/access` and `/ignore` in Telegram); routes, offsets and pending deliveries are preserved. |
 | Stack settings saved but health failed | `./cybros logs rho`, then `./cybros up`. |
 | Stack secrets are missing | Restore `secrets.env` from the deployment backup before starting; never generate replacement encryption keys for existing data. |
 

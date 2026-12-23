@@ -32,7 +32,7 @@ class Runs::TextReasoningReplayTest < ActiveJob::TestCase
     assert_equal "completed", source.status
     assert_empty source.output_body&.effective_text.to_s
     trace = ModelReasoning::Trace.new(
-      envelope: source.invocation_body("reasoning_trace").content_body_entries.sole.content_fragment.payload
+      envelope: source.invocation_body("reasoning_trace").entry_payloads.sole
     )
     assert_equal "responses_reasoning_text", trace.origin_format_variant
     assert_equal [REASONING], trace.reasoning_items.filter_map { |item| item["text"] },

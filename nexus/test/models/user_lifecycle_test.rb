@@ -17,7 +17,8 @@ class UserLifecycleTest < ActiveSupport::TestCase
     end
 
     assert @member.reload.suspended?
-    assert_not session.reload.usable?
+    assert_not Session.exists?(session.id)
+    assert_nil Session.find_usable(session.public_id)
   end
 
   test "reactivate restores access without reviving old credentials" do
@@ -29,7 +30,7 @@ class UserLifecycleTest < ActiveSupport::TestCase
     end
 
     assert @member.reload.active?
-    assert_not session.reload.usable?
+    assert_nil Session.find_usable(session.public_id)
 
     fresh = create_browser_session(identities(:member))
     assert fresh.usable?
@@ -61,7 +62,8 @@ class UserLifecycleTest < ActiveSupport::TestCase
     # status check is what blocks access.
     assert_equal identities(:member), @member.identity
     assert_equal 1, @member.authority_generation
-    assert_not session.reload.usable?
+    assert_not Session.exists?(session.id)
+    assert_nil Session.find_usable(session.public_id)
     assert_equal "member@example.com", @member.identity.email
     assert_not @member.identity.password_resettable?
   end
@@ -96,7 +98,7 @@ class UserLifecycleTest < ActiveSupport::TestCase
     end
 
     assert @member.reload.active?
-    assert_not session.reload.usable?
+    assert_nil Session.find_usable(session.public_id)
 
     fresh = create_browser_session(identities(:member))
     assert fresh.usable?

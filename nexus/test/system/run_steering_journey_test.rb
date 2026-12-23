@@ -76,12 +76,15 @@ class RunSteeringJourneyTest < ApplicationSystemTestCase
     follow_path = run_steering_observation_path(run, input_public_id: input.public_id, return_to: origin)
     visit follow_path
     assert_current_path follow_path
-    assert_selector "[data-input-id='#{input.public_id}'] .badge", text: "Waiting", exact_text: true
+    assert_selector "[data-input-id='#{input.public_id}'] span", text: "Waiting", exact_text: true
     assert_equal run.public_id, input.expected_steering_run_public_id
     assert_equal "steer", input.delivery_mode
     click_link "Text corrections", exact: true
-    assert_selector "[data-input-id='#{input.public_id}']", text: input.text
-    click_link "Follow this correction", exact: true
+    within("article[data-input-id='#{input.public_id}']") do
+      assert_text input.text
+      identity = I18n.t("run_steering.correction_identity", author: input.authoring_user.display_name, mode: I18n.t("run_steering.modes.steer"))
+      click_link identity, href: follow_path, exact: true
+    end
     assert_current_path follow_path
     assert_no_button "Process as soon as possible"
     assert_selector "form[action='#{run_steer_cancellation_path(run, input.public_id, return_to: origin)}']"
@@ -149,7 +152,7 @@ class MobileRunSteeringJourneyTest < MobileSystemTestCase
     assert_selector "form[action='#{run_steer_cancellation_path(current_run, input.public_id, return_to: origin)}']"
     submit_correction_form "Cancel correction"
     assert_current_path follow_path
-    assert_selector "[data-input-id='#{input.public_id}'] .badge", text: "Canceled", exact_text: true
+    assert_selector "[data-input-id='#{input.public_id}'] span", text: "Canceled", exact_text: true
     assert_text I18n.t("run_steering.canceled_scope")
     assert_no_button "Cancel correction"
     assert_no_button "Process as soon as possible"
@@ -158,12 +161,18 @@ class MobileRunSteeringJourneyTest < MobileSystemTestCase
     assert_correction_page_fits
     page.save_screenshot(Rails.root.join("tmp/screenshots/run-correction-canceled-mobile.png"))
 
-    click_link "Text corrections", exact: true
+    within("nav[aria-label='Run views']") do
+      find("summary", text: "Text corrections").click
+      click_link "Text corrections", exact: true
+    end
     assert_current_path corrections
     assert_text "No waiting corrections"
     visit follow_path
-    assert_selector "[data-input-id='#{input.public_id}'] .badge", text: "Canceled", exact_text: true
-    assert_text "Original Run: #{current_run.public_id}"
+    assert_selector "[data-input-id='#{input.public_id}'] span", text: "Canceled", exact_text: true
+    within("section[aria-labelledby='work-diagnostics-heading']") do
+      assert_text "Run ID"
+      assert_selector "code", text: current_run.public_id, exact_text: true
+    end
     click_link "Back to work", exact: true
     assert_current_path origin
     assert_select "Run type", selected: "All runs"

@@ -35,6 +35,7 @@ module Rho
       def report_progress: (Hash[String, untyped] frame) -> untyped
       def nudged: (run_public_id: String?, task_key: String?, ?tool_name: String?, ?role: String?) -> untyped
       def cancel: (run_public_id: String?, task_key: String?) -> bool
+      def operation_ready: (run_public_id: String?, task_key: String?) -> bool
       ANSWER_WAIT_SECONDS: Float
       def stop: (?answer_wait: Float) -> nil
       def answering?: () -> bool

@@ -23,7 +23,7 @@ module Nexus
           node = CONTRACT_NODE_TYPE.new(id: 1, node_key: "mcp-search", task_kind: "tool_task", status: "needs_approval",
             on_failure: "halt", transcript_visibility: "visible", created_at: Time.utc(2026, 10, 14),
             tool_name: "search", tool_alias: "work_search", tool_input: { "query" => "invoice" },
-            mcp_connection_public_id: connection.public_id, mcp_connection: connection,
+            mcp_connection_public_id: connection.public_id, mcp_display_name: connection.name, mcp_account_label: connection.account_label,
             effect_profile: McpConnection::EFFECT_PROFILE)
           {
             "member_fixture" => { "mcp_connection" => AgentAPI::McpConnectionPresenter.basic(connection) },

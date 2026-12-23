@@ -44,7 +44,7 @@ class Schedules::RelayTest < ActiveJob::TestCase
     assert_equal ["read_file"], mail.tool_names
     assert_equal envelope(job, child, "Mock: #{REPLY}"), mail.text
     assert_not_nil turn.reload.relayed_at
-    assert_equal 1, ConversationCommandReceipt.where(host: @conversation,
+    assert_equal 1, IdempotencyReceipt.where(host: @conversation,
       idempotency_key: "scheduled:#{child.public_id}:#{turn.public_id}").count
 
     relay(child)
@@ -423,7 +423,7 @@ class Schedules::RelayTest < ActiveJob::TestCase
     assert_equal 1, Conversations::Inputs::ApplyNext.drain(conversation_id: @conversation.id), "the result wakes a supplementary reply after final delivery"
     assert_equal 1, job.execution_conversations.count
     assert_equal original.public_id, child.scheduled_turn_public_id
-    assert_equal 1, ConversationCommandReceipt.where(host: @conversation,
+    assert_equal 1, IdempotencyReceipt.where(host: @conversation,
       idempotency_key: "mail:#{sender.public_id}:#{call.spawn_delegation.node_key}").count
   end
 

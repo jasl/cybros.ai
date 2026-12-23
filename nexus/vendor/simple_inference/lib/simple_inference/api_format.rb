@@ -94,8 +94,8 @@ module SimpleInference
       capabilities: %w[streaming].freeze,
     }.freeze
     UNARY_LANE = {
-      primary_execution_pair: ExecutionProfile::SOLID_QUEUE_HTTPX_PAIR,
-      allowed_execution_pairs: [ExecutionProfile::SOLID_QUEUE_HTTPX_PAIR].freeze,
+      primary_execution_pair: ExecutionProfile::MODEL_RUNNER_ASYNC_HTTP_PAIR,
+      allowed_execution_pairs: ExecutionProfile::EXECUTION_PAIRS,
       stream_idle_timeout_seconds: ExecutionProfile::DEFAULT_STREAM_IDLE_TIMEOUT_SECONDS,
       capabilities: [].freeze,
     }.freeze

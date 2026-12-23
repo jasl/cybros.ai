@@ -13,7 +13,7 @@ memory or channel credentials.
 This is rho's application library. Nexus [inspects the published declaration](../operate/configure-an-agent.md)
 and captures execution values; Preset editing and selection remain in rho.
 
-The initial library contains **Probius**, **Adjutant**, **worker**,
+The initial library contains **Personal**, **Peer**, **worker**,
 **planner**, **explorer** and **reviewer**. Their names and descriptions
 are editable. Selecting or copying one does not create a Bot identity.
 
@@ -73,8 +73,7 @@ and [plugins](plugins-and-code-mode.md) for local MCP.
 
 The **Default Presets** card selects the Preset for **Web conversations**
 and the default for **New Bots**. These are references to library entries,
-not separately editable copies. The main Agent's **Settings** action on
-the Agents page opens this section.
+not separately editable copies.
 
 Accepted work retains the configuration captured for it. Editing a Preset
 or a default does not rewrite an execution already accepted by Nexus.
@@ -97,7 +96,7 @@ an omitted or null Preset override inherits, an array replaces the list
 whole, and `[]` disables fallback.
 
 Model selection also offers **Use the Preset's initial model** and
-**Follow the initiating conversation**. For a published Subagent role, the
+**Follow the delegator**. For a published Subagent role, the
 latter uses the calling task's current actual model and inherits its selection
 constraints. A model explicitly requested for that delegation takes precedence.
 The child's later messages keep its own current model; they do not follow the
@@ -178,10 +177,7 @@ rho presets rm PRESET_PUBLIC_ID
 
 ## Publish role metadata
 
-The **Delegation role** card saves a role name and a description of when
-to use it. It references this Preset's configuration. **Unpublish role**
-removes that metadata without deleting the Preset. Publication does not
-create an Agent identity, a conversation or a running task.
+Inside a Preset editor, the **Subagent roles** card provides **Manage Subagent role**, which opens **Settings › Subagent roles**. There you publish a role name and selection description referencing this Preset, or choose **Unpublish role** to remove that metadata without deleting the Preset. Publication does not create an Agent identity, a conversation or a running task.
 
 The Main Agent and Bots use published roles to delegate tasks with captured
 configuration and separate child-Conversation memory. [Agents, Bots and

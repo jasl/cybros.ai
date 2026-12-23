@@ -9,12 +9,14 @@ module Conversations
 
       def initialize(conversation:, user:, conversations: nil, around_turn_public_id: nil,
                      after_position: nil, before_position: nil, limit: 20, include_execution: false,
-                     execution_before: nil, execution_prefix: nil)
+                     include_tool_outputs: false, execution_before: nil, execution_prefix: nil)
         @conversation, @around = conversation, around_turn_public_id
         @after, @before, @limit = after_position, before_position, limit
         @user = user
         @conversations = conversations || Conversation.visible_to(user, workspace: conversation.workspace)
-        @include_execution, @execution_before, @execution_prefix = include_execution, execution_before, execution_prefix
+        @include_execution = include_execution || include_tool_outputs
+        @include_tool_outputs = include_tool_outputs
+        @execution_before, @execution_prefix = execution_before, execution_prefix
         @remaining, @truncated = MAX_CHARACTERS, false
       end
 
@@ -76,13 +78,33 @@ module Conversations
 
             result[:rounds] = page.rounds
             result[:pagination] = { next_before: page.next_before, has_older: page.has_older }
+            full_tasks = if @include_tool_outputs
+              call_keys = page.rounds.flat_map { |r| r.fetch(:calls).fetch(:items).map { |c| c[:task_key] } }.compact
+              run.tasks.where(node_key: call_keys).includes(:output_body).index_by(&:node_key)
+            else
+              {}
+            end
             page.rounds.reverse_each do |round|
               result[:truncated] = preview(round, :text_preview) || result[:truncated]
               result[:truncated] = preview(round[:error], :detail) || result[:truncated] if round[:error]
               round.fetch(:calls).fetch(:items).reverse_each do |call|
-                # Presentation-only executor fields never become model context.
                 call.delete(:title)
                 call.delete(:metadata)
+                if @include_tool_outputs && (task_row = full_tasks[call[:task_key]])
+                  input_size = JSON.generate(task_row.tool_input).length
+                  if input_size <= @remaining
+                    call[:tool_input] = task_row.tool_input
+                    @remaining -= input_size
+                  else
+                    result[:truncated] = true
+                  end
+                  full_text = task_row.output_body&.effective_text.to_s
+                  budget = [@remaining, MAX_CHARACTERS / 2].min
+                  sliced = full_text.first(budget)
+                  call[:output] = sliced
+                  @remaining -= sliced.length
+                  result[:truncated] = true if sliced.length < full_text.length
+                end
                 result[:truncated] = preview(call, :output_preview) || result[:truncated]
               end
             end

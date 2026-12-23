@@ -113,7 +113,7 @@ module Nexus
     # symbol there crashes every verified browser POST with NoMethodError.
     config.action_controller.forgery_protection_verification_strategy = :header_only
 
-    config.i18n.available_locales = %i[en]
+    config.i18n.available_locales = %i[en zh-CN]
     config.i18n.load_path += Dir[Rails.root.join("config", "locales", "**", "*.{rb,yml}")]
     # Fallback to English if translation key is missing
     config.i18n.fallbacks = true

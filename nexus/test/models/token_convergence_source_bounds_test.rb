@@ -55,7 +55,7 @@ class TokenConvergenceSourceBoundsTest < ActiveJob::TestCase
     insert_access_tokens(2, expires_at: 31.days.ago, revoked_at: nil)
 
     statements = capture_sql do
-      AccessToken.stub(:delete_reap_window, ->(_window) { 0 }) do
+      stub_id_delete_loss(AccessToken) do
         @access_reap = AccessToken.send(:reap_batch, now:, batch_size: 2)
       end
     end
@@ -67,75 +67,6 @@ class TokenConvergenceSourceBoundsTest < ActiveJob::TestCase
     assert_equal 1, discoveries.count { |sql, _binds| sql.include?('"revoked_at" <=') }
     assert_equal 0, discoveries.count { |sql, _binds| sql.include?('"expires_at" <=') },
       "a full materialized revoked window leaves no budget for the next cause"
-  end
-
-  test "access marker parks after a partial window and a fresh pass revisits later rows" do
-    now = Time.current
-    stale = insert_access_tokens(
-      4,
-      expires_at: now - AccessToken::REAP_RETENTION - 1.day,
-      revoked_at: nil
-    )
-    marker_start = AccessToken.maximum(:id)
-    first_candidate = insert_access_tokens(
-      1, expires_at: now + 1.day, revoked_at: nil
-    ).sole
-    fence_access_tokens(first_candidate)
-
-    first = AccessToken.where(id: stale + [first_candidate]).converge(
-      now: now, batch_size: 4, marker_after_id: marker_start
-    )
-    assert_equal [1, 3, 4, true],
-      [first[:marked], first[:reaped], first[:scanned], first.more?]
-    assert_nil first.cursor,
-      "a partial marker window parks even while reaping needs another hop"
-
-    late_candidate = insert_access_tokens(
-      1, expires_at: now + 1.day, revoked_at: nil
-    ).sole
-    fence_access_tokens(late_candidate)
-    probe = AccessToken.where(id: stale + [first_candidate, late_candidate])
-    continuation_sql = capture_sql do
-      @parked_access_result = probe.converge(
-        now: now, batch_size: 4, marker_after_id: first.cursor
-      )
-    end
-
-    assert continuation_sql.none? { |sql, _binds| access_marker_window?(sql) },
-      "a parked marker must not chase rows created during the continuation chain"
-    assert_not AccessToken.find(late_candidate).revoked?
-    assert_not @parked_access_result.more?
-
-    fresh = probe.converge(now: now, batch_size: 10, marker_after_id: 0)
-    assert_operator fresh[:marked], :>=, 1
-    assert AccessToken.find(late_candidate).revoked?,
-      "the next fresh recurring pass restarts the marker from zero"
-  end
-
-  test "refresh marker enters the unrevoked token index before joining family authority" do
-    now = Time.current
-    live_family = insert_families(1, last_used_at: now, revoked_at: nil).sole
-    revoked_family = insert_families(1, last_used_at: now, revoked_at: now).sole
-    insert_refresh_tokens(4_000, family_id: live_family, consumed_at: now, revoked_at: now)
-    insert_refresh_tokens(4_000, family_id: live_family, consumed_at: now, revoked_at: nil)
-    candidate = insert_refresh_tokens(
-      1, family_id: revoked_family, consumed_at: now, revoked_at: nil
-    ).sole
-    analyze("refresh_tokens")
-    analyze("refresh_token_families")
-
-    statements = capture_sql do
-      RefreshToken.mark_revoked_families(now:, batch_size: 100)
-    end
-    window = statements.find { |sql, _binds| refresh_marker_window?(sql) }
-
-    assert window, "the marker must materialize a bare unrevoked-token window"
-    assert_no_match(/JOIN/, window.first)
-    plan = explain_analyze(window)
-    assert_match(/index_refresh_tokens_on_unrevoked_id/, plan)
-    assert_no_match(/Seq Scan on refresh_tokens(?:\s|$)/, plan)
-    assert_nil RefreshToken.find(candidate).revoked_at,
-      "the bounded first window does not jump across the clean source corpus"
   end
 
   test "refresh evidence source rows spend budget even when the applying delete loses" do
@@ -152,7 +83,7 @@ class TokenConvergenceSourceBoundsTest < ActiveJob::TestCase
     )
 
     statements = capture_sql do
-      RefreshToken.stub(:delete_evidence_window, ->(_window) { 0 }) do
+      stub_id_delete_loss(RefreshToken) do
         @refresh_reap = RefreshToken.reap(now:, batch_size: 2)
       end
     end
@@ -166,77 +97,44 @@ class TokenConvergenceSourceBoundsTest < ActiveJob::TestCase
       "a full materialized revoked window leaves no budget for the next cause"
   end
 
-  test "refresh convergence carries and parks its two source cursors independently" do
-    now = Time.current
-    lapsed_at = now - RefreshTokenFamily::INACTIVITY_WINDOW -
-      RefreshToken::POST_LAPSE_RETENTION - 1.day
-    insert_families(3, last_used_at: lapsed_at, revoked_at: nil)
-    live_family = insert_families(1, last_used_at: now, revoked_at: nil).sole
-    revoked_family = insert_families(1, last_used_at: now, revoked_at: now).sole
-    clean = insert_refresh_tokens(
-      5, family_id: live_family, consumed_at: now, revoked_at: nil
-    )
-    candidate = insert_refresh_tokens(
-      1, family_id: revoked_family, consumed_at: now, revoked_at: nil
-    ).sole
-    marker_start = clean.first - 1
-
-    first = RefreshToken.converge(
-      now:, batch_size: 4, lapsed_after: nil, marker_after_id: marker_start
-    )
-    assert_equal 4, first[:scanned]
-    assert_instance_of Array, first.cursor.first
-    assert_equal clean.second, first.cursor.last
-    assert first.more?
-
-    second = RefreshToken.converge(
-      now:, batch_size: 4,
-      lapsed_after: first.cursor.first,
-      marker_after_id: first.cursor.last
-    )
-    assert_equal false, second.cursor.first,
-      "the completed lapsed walk parks instead of restarting at the top"
-    assert_equal clean.fifth, second.cursor.last
-    assert second.more?
-
-    third_sql = capture_sql do
-      @third = RefreshToken.converge(
-        now:, batch_size: 4,
-        lapsed_after: second.cursor.first,
-        marker_after_id: second.cursor.last
-      )
-    end
-    assert third_sql.none? { |sql, _binds| lapsed_family_window?(sql) },
-      "a parked lapsed walk does not rescan while the marker finishes"
-    assert_nil @third.cursor.last
-    assert_not @third.more?
-    assert_equal now.to_i, RefreshToken.find(candidate).revoked_at.to_i
-  end
-
-  test "refresh converge job preserves both active cursors" do
+  test "refresh convergence carries and parks its lapsed-family cursor" do
     now = Time.current
     lapsed_at = now - RefreshTokenFamily::INACTIVITY_WINDOW -
       RefreshToken::POST_LAPSE_RETENTION - 1.day
     lapsed = insert_families(3, last_used_at: lapsed_at, revoked_at: nil)
     live_family = insert_families(1, last_used_at: now, revoked_at: nil).sole
-    clean = insert_refresh_tokens(
-      3, family_id: live_family, consumed_at: now, revoked_at: nil
+    insert_refresh_tokens(
+      2, family_id: live_family, consumed_at: nil,
+      revoked_at: now - RefreshToken::EVIDENCE_RETENTION - 1.day
     )
-    marker_start = clean.first - 1
-    expected_lapsed = RefreshTokenFamily.where(id: lapsed)
-      .order(:last_used_at, :id).second
-
-    stub_const(RefreshTokens::ConvergeJob, :BATCH, 4) do
-      assert_enqueued_with(
-        job: RefreshTokens::ConvergeJob,
-        args: [
-          [expected_lapsed.last_used_at.iso8601(6), expected_lapsed.id],
-          clean.second,
-        ]
-      ) do
-        RefreshTokens::ConvergeJob.perform_now(nil, marker_start)
-      end
+    lapsed.each do |family_id|
+      insert_refresh_tokens(1, family_id: family_id, consumed_at: nil, revoked_at: nil)
     end
+
+    first = RefreshToken.converge(now:, batch_size: 4, lapsed_after: nil)
+    assert_equal 4, first[:scanned]
+    assert_instance_of Array, first.cursor.first
+    assert_nil first.cursor.last
+    assert first.more?
+
+    second = RefreshToken.converge(
+      now:, batch_size: 4,
+      lapsed_after: first.cursor.first
+    )
+    assert_equal false, second.cursor.first,
+      "the completed lapsed walk parks instead of restarting at the top"
+    assert_nil second.cursor.last
+    assert_not second.more?
+
+    third_sql = capture_sql do
+      @third = RefreshToken.converge(
+        now:, batch_size: 4,
+        lapsed_after: second.cursor.first
+      )
+    end
+    assert third_sql.none? { |sql, _binds| lapsed_family_window?(sql) },
+      "a parked lapsed walk does not rescan on subsequent continuation calls"
+    assert_not @third.more?
   end
 
   private
@@ -330,27 +228,19 @@ class TokenConvergenceSourceBoundsTest < ActiveJob::TestCase
       ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     end
 
+    def stub_id_delete_loss(model, &block)
+      original_where = model.method(:where)
+      stubbed_where = lambda do |*args, **kwargs|
+        relation = original_where.call(*args, **kwargs)
+        relation.define_singleton_method(:delete_all) { 0 } if kwargs.key?(:id)
+        relation
+      end
+      model.stub(:where, stubbed_where, &block)
+    end
+
     def access_token_discovery?(sql)
       sql.start_with?('SELECT "access_tokens"."id" FROM "access_tokens"') &&
         (sql.include?('"revoked_at" <=') || sql.include?('"expires_at" <='))
-    end
-
-    def access_marker_window?(sql)
-      sql.start_with?('SELECT "access_tokens"."id" FROM "access_tokens"') &&
-        sql.include?('"access_tokens"."id" >=') &&
-        !sql.include?('"revoked_at" <=') &&
-        !sql.include?('"expires_at" <=')
-    end
-
-    def fence_access_tokens(*ids)
-      AccessToken.where(id: ids).update_all(
-        user_authority_generation: users(:member).authority_generation + 1
-      )
-    end
-
-    def refresh_marker_window?(sql)
-      sql.start_with?('SELECT "refresh_tokens"."id" FROM "refresh_tokens"') &&
-        sql.include?('"revoked_at" IS NULL') && sql.include?('"id" >=')
     end
 
     def refresh_token_evidence_discovery?(sql)

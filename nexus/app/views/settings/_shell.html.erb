@@ -1,37 +1,70 @@
+<%# locals: (current:, title: t("settings.shell.settings"), description: nil, actions: nil, back: nil, badge: nil) %>
 <% content_for :page_owned_flash, "settings" %>
+<% content_for :settings_navigation, "settings" %>
 
-<%= turbo_frame_tag "settings", data: { turbo_action: "replace" } do %>
-  <div class="space-y-8">
-    <header class="space-y-1">
-      <h1 class="text-xl font-medium tracking-tight"><%= t("settings.shell.settings") %></h1>
-      <p class="text-sm text-base-content/60"><%= t("settings.shell.manage_your_profile_sign_in_credentials_and_active_sessions") %></p>
-    </header>
+<%
+  groups = [
+    [t("settings.shell.account_group"), [
+      [:profile, t("settings.shell.profile"), settings_path, "heroicons--user-circle-20-solid"],
+      [:persona, t("personas.title"), settings_persona_path, "heroicons--sparkles-20-solid"],
+    ]],
+    [t("settings.shell.security_group"), [
+      [:email, t("settings.shell.email"), settings_email_path, "heroicons--envelope-20-solid"],
+      [:password, t("settings.shell.password"), settings_password_path, "heroicons--key-20-solid"],
+      [:sso_connections, t("sso.login_methods"), settings_sso_connections_path, "heroicons--shield-check-20-solid"],
+      [:sessions, t("settings.shell.sessions"), settings_sessions_path, "heroicons--computer-desktop-20-solid"],
+      [:tokens, t("settings.shell.tokens"), settings_tokens_path, "heroicons--key-20-solid"],
+    ]],
+    [t("settings.shell.integrations_group"), [
+      [:mcp_connections, t("mcp_connections.title"), settings_mcp_connections_path, "heroicons--puzzle-piece-20-solid"],
+    ]],
+  ]
+%>
 
-    <nav class="tabs tabs-border tabs-sm overflow-x-auto" aria-label="<%= t("settings.shell.settings") %>">
-      <%= link_to t("settings.shell.profile"), settings_path, class: class_names("tab", "tab-active": current == :profile), aria: { current: ("page" if current == :profile) } %>
-      <%= link_to t("budget_console.my_balance"), settings_budgets_path, class: class_names("tab", "tab-active": current == :budgets), aria: { current: ("page" if current == :budgets) } %>
-      <%= link_to t("personas.title"), settings_persona_path, class: class_names("tab", "tab-active": current == :persona), aria: { current: ("page" if current == :persona) } %>
-      <%= link_to t("settings.shell.email"), settings_email_path, class: class_names("tab", "tab-active": current == :email), aria: { current: ("page" if current == :email) } %>
-      <%= link_to t("settings.shell.password"), settings_password_path, class: class_names("tab", "tab-active": current == :password), aria: { current: ("page" if current == :password) } %>
-      <%= link_to t("sso.login_methods"), settings_sso_connections_path, class: class_names("tab", "tab-active": current == :sso_connections), aria: { current: ("page" if current == :sso_connections) } %>
-      <%= link_to t("settings.shell.sessions"), settings_sessions_path, class: class_names("tab", "tab-active": current == :sessions), aria: { current: ("page" if current == :sessions) } %>
-      <%= link_to t("settings.shell.tokens"), settings_tokens_path, class: class_names("tab", "tab-active": current == :tokens), aria: { current: ("page" if current == :tokens) } %>
-      <%= link_to t("mcp_connections.title"), settings_mcp_connections_path, class: class_names("tab", "tab-active": current == :mcp_connections), aria: { current: ("page" if current == :mcp_connections) } %>
-    </nav>
-
+<%= turbo_frame_tag "settings", class: "@container/settings-content mx-auto block w-full min-w-0 max-w-4xl", data: { turbo_action: "replace" } do %>
+  <header class="space-y-4">
+    <%= render "shared/back_navigation", **back, turbo_frame: nil if back %>
+    <div class="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div class="min-w-0 flex-1 basis-full space-y-2 @lg/settings-content:basis-52">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 class="page-title"><%= title %></h1>
+          <%= badge %>
+        </div>
+        <% if description.present? %><p class="description-text max-w-prose wrap-anywhere"><%= description %></p><% end %>
+      </div>
+      <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:gap-3">
+        <nav aria-label="<%= t("settings.shell.settings") %>" class="min-w-0 max-w-full">
+          <details class="relative" data-controller="dropdown" data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+            <summary class="action-secondary toolbar-disclosure max-sm:px-2.5">
+              <span class="min-w-0 wrap-anywhere"><%= t("settings.shell.section") %></span>
+              <span class="iconify heroicons--chevron-up-down-16-solid size-4 shrink-0" aria-hidden="true"></span>
+            </summary>
+            <div class="dropdown-panel start-0 w-64 max-w-[calc(100vw-3rem)] divide-y divide-zinc-950/5 @lg/settings-content:start-auto @lg/settings-content:end-0 dark:divide-white/5">
+              <% groups.each do |heading, items| %>
+                <div class="py-1">
+                  <p class="px-3 py-1 text-xs/6 font-medium text-zinc-500 dark:text-zinc-400"><%= heading %></p>
+                  <ul role="list">
+                    <% items.each do |key, label, path, icon| %>
+                      <li>
+                        <%= link_to path, class: "dropdown-item", aria: { current: ("page" if key == current) } do %>
+                          <span class="iconify <%= icon %>" data-slot="icon" aria-hidden="true"></span>
+                          <span class="min-w-0 wrap-anywhere"><%= label %></span>
+                          <% if key == current %><span class="iconify heroicons--check-16-solid" data-slot="trailing" aria-hidden="true"></span><% end %>
+                        <% end %>
+                      </li>
+                    <% end %>
+                  </ul>
+                </div>
+              <% end %>
+            </div>
+          </details>
+        </nav>
+        <%= actions %>
+      </div>
+    </div>
+  </header>
+  <div class="mt-6 space-y-10">
     <%= render "layouts/shared/flash" %>
     <%= yield %>
-
-    <% if current == :profile && Current.user.admin? %>
-      <section class="border-t border-base-300 pt-6">
-        <h2 class="text-sm font-medium"><%= t("settings.shell.system_settings") %></h2>
-        <p class="mt-1 text-sm text-base-content/60"><%= t("settings.shell.as_an_administrator_you_can_configure_models_and_installation") %></p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <%= link_to t("settings.shell.model_providers"), admin_model_providers_path, class: "btn btn-sm", data: { turbo_frame: "_top" } %>
-          <%= link_to t("settings.shell.cost_unit"), admin_cost_unit_path, class: "btn btn-sm", data: { turbo_frame: "_top" } %>
-          <%= link_to t("settings.shell.retention"), admin_retention_path, class: "btn btn-sm", data: { turbo_frame: "_top" } %>
-        </div>
-      </section>
-    <% end %>
   </div>
 <% end %>

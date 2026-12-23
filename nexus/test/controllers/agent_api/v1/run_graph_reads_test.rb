@@ -70,6 +70,6 @@ class AgentAPI::V1::RunGraphReadsTest < ActionDispatch::IntegrationTest
     end
 
     def assert_no_graph_payload_or_lock_queries(queries)
-      assert_no_match(/content_bodies|content_body_entries|content_fragments|FOR UPDATE|FOR SHARE|FOR KEY SHARE/, queries.join("\n"))
+      assert_no_match(/content_bodies|FOR UPDATE|FOR SHARE|FOR KEY SHARE/, queries.join("\n"))
     end
 end

@@ -77,6 +77,9 @@ module Runs
             elsif @execution.needs_attention? && @execution.overridden?
               Stop.stop_now(@execution)
               false
+            elsif @execution.needs_attention? && @execution.deliverable_node&.error_key == ModelInvocation::DECLINED_KEY
+              invocation = @execution.deliverable_node.selected_model_invocation
+              settle(RefusalSentence.for_reply(invocation), "failed", ModelInvocation::DECLINED_KEY)
             else
               false
             end

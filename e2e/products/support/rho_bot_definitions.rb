@@ -10,7 +10,8 @@ module E2E
       visit_console
       first_home = @daemon.control(:get, "/workspaces").fetch("workspaces").first.fetch("public_id")
       second_home = @daemon.control(:post, "/workspaces", body: { "name" => "Later Bot home" }).fetch("workspace").fetch("public_id")
-      @page.click_link "Bots", exact: true
+      @page.click_link "Channels & Peers", exact: true
+      @page.click_button "Scoped Peers (Bots)", exact: true
       @page.click_button "New bot"
       @page.fill_in "Bot name", with: "history-helper", exact: true
       @page.fill_in "Display name", with: "History helper"
@@ -107,7 +108,8 @@ module E2E
       end
 
       def open_browser_bot(name)
-        @page.click_link "Bots", exact: true
+        @page.click_link "Channels & Peers", exact: true
+        @page.click_button "Scoped Peers (Bots)", exact: true
         @page.within(%(article[data-bot="#{name}"])) { @page.click_button "Settings", exact: true }
         assert @page.has_field?("Bot name", with: name, wait: WAIT)
       end

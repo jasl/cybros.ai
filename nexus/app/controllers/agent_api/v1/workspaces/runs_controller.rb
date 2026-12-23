@@ -23,6 +23,7 @@ class AgentAPI::V1::Workspaces::RunsController <
   # @summary List runs
   # @tags Member, runs
   # @parameter workspace_public_id(path) [!String] Public UUIDv7. format: (uuid)
+  # @parameter tool_name(query) [String] Retained tool task name filter.
   # @response_ref (400) #/components/responses/APIError
   # @response_ref (401) #/components/responses/APIError
   # @response_ref (403) #/components/responses/APIError
@@ -97,7 +98,7 @@ class AgentAPI::V1::Workspaces::RunsController <
       fallback_models: envelope["fallback_models"],
       memory_context: envelope["memory_context"],
       idempotency_key: optional_idempotency_key(
-        max_bytes: RunCreateReceipt::IDEMPOTENCY_KEY_MAX_BYTES
+        max_bytes: IdempotencyReceipt::IDEMPOTENCY_KEY_MAX_BYTES
       )
     ))
 

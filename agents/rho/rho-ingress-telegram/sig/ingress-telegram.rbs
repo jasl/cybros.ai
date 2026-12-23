@@ -37,8 +37,7 @@ module Rho
         attr_accessor state: ConnectionState?
         attr_accessor connection: Connection?
         attr_accessor worker: untyped
-        attr_accessor verified_bot: document?
-        def self.new: (settings: ConnectionSettings, ?state: ConnectionState?, ?connection: Connection?, ?worker: untyped, ?verified_bot: document?) -> instance
+        def self.new: (settings: ConnectionSettings, ?state: ConnectionState?, ?connection: Connection?, ?worker: untyped) -> instance
       end
       def initialize: (host: Rho::Extensions::Host, settings: Hash[String, Settings], connections: Hash[String, ConnectionSettings]) -> void
       def start: () -> void
@@ -46,7 +45,6 @@ module Rho
       def configure: (Rho::Config | Rho::Config::Current config) -> untyped
       def change_access: (list: String, action: String, id: String | Integer, agent_public_id: String) -> String
       def admit_connection: (connection_public_id: String, token: String, bot: document?) -> untyped
-      def remember_bot: (String token, document? bot, connection_public_id: String) -> untyped
       def bot_id: (connection_public_id: String?) -> String?
       def close: () -> void
       def connections: () -> Array[document]
@@ -109,6 +107,8 @@ module Rho
     class Settings
       KEYS: Array[String]
       UUID: Regexp
+      PERSONAL_ID: String
+      def self.valid_agent_key?: (untyped value) -> bool
       def self.bindings: (document settings) -> Hash[String, Settings]
       def self.connections: (document settings) -> Hash[String, ConnectionSettings]
       attr_reader connection_public_id: String?

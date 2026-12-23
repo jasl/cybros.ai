@@ -62,7 +62,7 @@ class Runs::DoctrineExperimentsTest < ActiveJob::TestCase
 
     texts = ModelInvocation.find(node(run, "r1").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.filter_map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.filter_map { |e| e.dig("parts", 0, "text") }
     assert_equal ["summarize instead"], texts.last(1),
       "it lands at the MERGE POINT — the continuation, after the whole fan, " \
         "as the request's final word"
@@ -111,7 +111,7 @@ class Runs::DoctrineExperimentsTest < ActiveJob::TestCase
     Runs::ScheduleReady.call(run_id: run.id)
     texts = ModelInvocation.find(node(run, "reduce").selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.filter_map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.filter_map { |e| e.dig("parts", 0, "text") }
     assert_equal ["<task_result task=\"probe-a\" status=\"completed\">\n<prompt>probe a</prompt>\nMock: finding a\n</task_result>",
                   "<task_result task=\"probe-b\" status=\"completed\">\n<prompt>probe b</prompt>\nMock: finding b\n</task_result>",
                   "combine"],

@@ -185,7 +185,11 @@ and operation for these endpoints.
 rho's browser uses member HTTP reads for handshake discovery and recovery. Once
 connected, it observes the Runner's remaining window over the same authenticated
 peer instead of repeating the full Nexus permission read. The Runner's projection
-still checks both original credentials and all execution authority.
+still checks both original credentials and all execution authority. When the
+deployment configures `NEXUS_ICE_SERVERS`, the `realtime` projection also includes
+`ice_servers` (`[{ "urls": […], "username"?: "…", "credential"?: "…" }]`) so
+intranet Runners and browsers inherit shared STUN/TURN relays automatically when
+local ICE server lists are empty.
 
 ### Relayed permission
 

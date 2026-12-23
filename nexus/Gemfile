@@ -49,10 +49,9 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 # MIME detection
 gem "marcel"
 
-# Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
+# Use the primary database for shared cache counters and Solid Queue for jobs.
 gem "solid_cache"
 gem "solid_queue"
-gem "solid_cable"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", ">= 1.24.1", require: false
@@ -97,7 +96,7 @@ group :development, :test do
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 
-  gem "archspec", require: false
+  gem "archspec", ">= 1.2.2", require: false # archspec >= 1.3.0 depends on prism ~> 2.0 and rails main not yet support
 
   gem "simplecov", require: false
 end

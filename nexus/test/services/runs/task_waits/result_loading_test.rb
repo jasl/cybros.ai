@@ -39,7 +39,7 @@ class Runs::TaskWaits::ResultLoadingTest < ActiveJob::TestCase
       queries
     end
 
-    assert counts.first.values.all?(&:positive?), "the measurement must observe all three content tables"
+    assert counts.first.values.all?(&:positive?), "the measurement must observe the content_bodies table"
     assert_equal counts.first, counts.last,
       "wait results need bounded content queries: 1 result #{counts.first.inspect}; 20 results #{counts.last.inspect}"
   end
@@ -82,11 +82,11 @@ class Runs::TaskWaits::ResultLoadingTest < ActiveJob::TestCase
     end
 
     def content_queries
-      counts = %w[content_bodies content_body_entries content_fragments].index_with { 0 }
+      counts = { "content_bodies" => 0 }
       observer = lambda do |*, payload|
         next if payload[:cached]
 
-        table = payload.fetch(:sql)[/\ASELECT .*?FROM "(content_bodies|content_body_entries|content_fragments)"/m, 1]
+        table = payload.fetch(:sql)[/\ASELECT .*?FROM "(content_bodies)"/m, 1]
         counts[table] += 1 if table
       end
       ActiveSupport::Notifications.subscribed(observer, "sql.active_record") do

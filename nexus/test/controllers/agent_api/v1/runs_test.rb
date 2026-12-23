@@ -339,7 +339,7 @@ class AgentAPI::V1::RunsTest < ActionDispatch::IntegrationTest
     assert_response :created
     tasks_path = "#{loops_path}/#{response.parsed_body.dig("run", "public_id")}/tasks"
 
-    assert_no_difference [-> { Run.count }, -> { RunCreateReceipt.count }] do
+    assert_no_difference [-> { Run.count }, -> { IdempotencyReceipt.where(operation: "run_create").count }] do
       post loops_path, headers: auth(key + "a"), as: :json, params: payload
     end
     assert_response :bad_request
@@ -405,7 +405,7 @@ class AgentAPI::V1::RunsTest < ActionDispatch::IntegrationTest
       assert_response :created
       original = response.parsed_body.dig("run", "public_id")
 
-      travel_to started_at + RunCreateReceipt::RETENTION
+      travel_to started_at + IdempotencyReceipt::RETENTION
       assert_no_difference -> { Run.count } do
         post loops_path, headers: auth("seed-window"), as: :json, params: payload
       end
@@ -602,5 +602,47 @@ class AgentAPI::V1::RunsTest < ActionDispatch::IntegrationTest
 
     assert_response :bad_request
     assert_equal "parameter_missing", response.parsed_body.dig("error", "code")
+  end
+
+  test "create freezes a normalized billing subject tag across members and refuses overlong tags" do
+    seed = { ask: { key: "gate", prompt: "Continue?" } }
+    owner_token = create_access_token_fixture(user: users(:owner), name: "Owner member", plane: :member)
+
+    post loops_path,
+      headers: { "Authorization" => "Bearer #{owner_token.secret}", "Idempotency-Key" => SecureRandom.uuid },
+      as: :json,
+      params: { run: { approval_mode: "bypass", billing_subject: "shared-tag", steps: [seed] } }
+    assert_response :created
+
+    post loops_path, headers: auth(SecureRandom.uuid), as: :json,
+      params: { run: { approval_mode: "bypass", billing_subject: "  shared-tag  ", steps: [seed] } }
+    assert_response :created
+    assert_equal "shared-tag", loop_record(response.parsed_body.dig("run", "public_id")).billing_subject_key
+
+    post loops_path, headers: auth(SecureRandom.uuid), as: :json,
+      params: { run: { approval_mode: "bypass", billing_subject: "x" * (Nexus::BillingTag::MAX_LENGTH + 1), steps: [seed] } }
+    assert_response :unprocessable_entity
+  end
+
+  test "list filters standalone runs by retained tool_name" do
+    post loops_path, headers: auth(SecureRandom.uuid), as: :json,
+      params: { run: { approval_mode: "bypass", prompt_mechanism: "raw",
+                       default_runner_executor_public_id: suite_runner.public_id,
+                       steps: [{ tool: { key: "call_tool", name: "shell", input: { cmd: "pwd" } } }] } }
+    assert_response :created
+    shell_run_id = response.parsed_body.dig("run", "public_id")
+
+    post loops_path, headers: auth(SecureRandom.uuid), as: :json,
+      params: { run: { approval_mode: "bypass", prompt_mechanism: "raw",
+                       steps: [{ ask: { key: "gate", prompt: "Proceed?" } }] } }
+    assert_response :created
+
+    get loops_path, headers: auth, params: { kind: "standalone", tool_name: "shell" }
+    assert_response :ok
+    assert_equal [shell_run_id], response.parsed_body.fetch("runs").map { |row| row.fetch("public_id") }
+
+    get loops_path, headers: auth, params: { kind: "standalone", tool_name: "nonexistent_tool" }
+    assert_response :ok
+    assert_empty response.parsed_body.fetch("runs")
   end
 end

@@ -15,7 +15,7 @@ class ModelRunner::HostTest < ActiveJob::TestCase
     @host = ModelRunner::Host.new(max_in_flight: 4, shutdown_grace: 0.2, logger: Rails.logger)
   end
 
-  test "the claim selector takes prepared runner-pair text work and nothing else" do
+  test "the claim selector takes prepared streaming and unary work alike" do
     text = admitted_attempt
     embedding = admitted_attempt(workload: "embedding", model: "dev/mock-embedding",
       input: "embed me")
@@ -23,8 +23,8 @@ class ModelRunner::HostTest < ActiveJob::TestCase
     claimed = @host.send(:claim_batch)
 
     assert_includes claimed.map(&:id), text.id
-    assert_not_includes claimed.map(&:id), embedding.id,
-      "a unary lane's only allowed host is the queue"
+    assert_includes claimed.map(&:id), embedding.id,
+      "the unified Async host executes both streaming and unary workloads"
 
     @host.instance_variable_get(:@in_flight)[text.id] =
       ModelRunner::Host::InFlight.new(attempt: text)
@@ -77,12 +77,12 @@ class ModelRunner::HostTest < ActiveJob::TestCase
 
     attempt.reload
     assert_equal "completed", attempt.status
-    assert_equal "settled", attempt.settlement_state, "the receipt landed"
+    assert UsageRecord.exists?(model_invocation_public_id: attempt.model_invocation.public_id), "the receipt landed"
     assert_empty @host.instance_variable_get(:@in_flight)
 
     invocation = attempt.model_invocation.reload
     assert_equal "completed", invocation.status
-    texts = InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id, item_type: "text_delta")
+    texts = EventItem.where(host_type: "InferenceRequest", host_id: invocation.inference_request_id, item_type: "text_delta")
       .order(:sequence).map { |item| item.payload.fetch("text") }
     assert_equal "Mock: streamed answer", texts.join,
       "the durable narration is the runner's addition over the queue host"
@@ -112,13 +112,13 @@ class ModelRunner::HostTest < ActiveJob::TestCase
       end
     end
 
-    texts = InferenceRequestEventItem.where(inference_request_id: attempt.model_invocation.inference_request_id,
+    texts = EventItem.where(host_type: "InferenceRequest", host_id: attempt.model_invocation.inference_request_id,
       item_type: "text_delta").order(:sequence).map { |item| item.payload.fetch("text") }
     assert_equal "first second", texts.join,
       "the second fragment rode the pending tail; losing it is losing replay"
   end
 
-  test "a cut parent's stream is aborted and the row left to the converger" do
+  test "a cut parent's stream is aborted and converged immediately" do
     attempt = admitted_attempt
     adapter = SlowStreamAdapter.new
 
@@ -138,8 +138,7 @@ class ModelRunner::HostTest < ActiveJob::TestCase
 
     assert_empty @host.instance_variable_get(:@in_flight)
     attempt.reload
-    assert_equal "running", attempt.status,
-      "the host writes no row; the cut attempt is the post-cut converger's"
+    assert_equal "canceled", attempt.status
     assert_equal "canceled", attempt.model_invocation.reload.status
   end
 
@@ -195,11 +194,27 @@ class ModelRunner::HostTest < ActiveJob::TestCase
       "the kernel's cancel still cuts the stream"
     assert_not_includes log.string, "model_runner_execution_aborted attempt=#{finishing.public_id}",
       "an attempt that settled its own parent is finishing, not cut"
-    assert_equal "running", cut.reload.status, "the cut row is the post-cut converger's"
+    assert_equal "canceled", cut.reload.status
     assert_equal "completed", finishing.reload.status
     wakes = enqueued_jobs.map { |job| job["job_class"] }
     %w[InferenceRequests::ConvergeTerminalEventsJob ModelInvocations::AdmitQueuedWorkJob].each do |job|
       assert_includes wakes, job, "the post-terminal wake #{job} must run; the floor is a minute away"
+    end
+  end
+
+  test "SIGTERM wakes an idle claim loop" do
+    host = ModelRunner::Host.new(logger: Logger.new(IO::NULL))
+    Sync do |task|
+      task.with_timeout(2) do
+        host.stub(:listen_loop, nil) do
+          host.stub(:with_executor, []) do
+            runner = task.async { host.run }
+            Process.kill("TERM", Process.pid)
+            runner.wait
+            assert_predicate runner, :completed?
+          end
+        end
+      end
     end
   end
 

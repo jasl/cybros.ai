@@ -461,6 +461,7 @@ Tasks; fetch the Run for its execution trace.
 | `answering_user_public_id` | Captured Conversation Turn answerer UUID |
 | `agent_public_id` | Captured answering Agent or standalone creator UUID |
 | `executor_public_id` | Retained Task target or current claimant UUID |
+| `tool_name` | Retained tool task name (`terminal`, `bash`, etc.) |
 | `kind` | `all` (default), `standalone`, or `conversation` |
 | `order`, `after`, `limit` | Common keyset pagination |
 

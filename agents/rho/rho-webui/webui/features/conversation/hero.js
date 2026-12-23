@@ -1,6 +1,7 @@
 import { el } from "../../kernel/dom.js";
 import { t, statusText } from "../../kernel/i18n.js";
 import { alert, button, glyphMark, menuButton, namedMark } from "../../primitives/index.js";
+import { mountHeroQuickStart } from "../../bundle/superagent.js";
 
 // The daemon resolves its implicit own Runner and any saved selection. Keep a
 // deliberate browser choice, but never guess a default from inventory order.
@@ -42,9 +43,12 @@ export function createHero({ conversations, shell }) {
   // and its name take the title.
   const markSlot = el("span", { class: "hero__mark" }, namedMark({ own: true, size: "lg" }));
   const title = el("h2", { class: "hero__title", text: t("hero.title") });
+  const quickStart = shell.workspaces && shell.call
+    ? mountHeroQuickStart(shell, (prompt) => conversations.setDraft?.(prompt))
+    : null;
   const element = el("div", { class: "hero" },
     el("div", { class: "hero__column" }, markSlot, title,
-      notice, failure.element, composerSlot,
+      notice, failure.element, composerSlot, quickStart?.element,
       el("div", { class: "hero__location", role: "group", "aria-label": t("hero.runner") },
         el("span", { class: "hero__location-label", text: t("hero.runner") }), runner.element)));
 
@@ -92,6 +96,6 @@ export function createHero({ conversations, shell }) {
   ];
   return {
     element, composerSlot,
-    dispose() { for (const stop of stops) stop(); runner.dispose(); },
+    dispose() { for (const stop of stops) stop(); quickStart?.dispose?.(); runner.dispose(); },
   };
 }

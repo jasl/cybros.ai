@@ -11,7 +11,7 @@ module ModelInvocations
       invocation_ids = invocations.order(:id).lock.pluck(:id)
       return 0 if invocation_ids.empty?
 
-      ContentBody.where(model_invocation_id: invocation_ids).delete_all
+      ContentBody.delete_bodies(ContentBody.where(model_invocation_id: invocation_ids))
       ModelInvocation.purge_output_files_later(invocation_ids)
       ModelInvocationAttempt.where(model_invocation_id: invocation_ids).delete_all
       ModelInvocation.where(id: invocation_ids).delete_all

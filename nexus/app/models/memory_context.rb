@@ -1,9 +1,10 @@
 # Author selection and execution capture share one codec. A capture fixes
 # kernel identity without changing whether the author selected a scope or UUID.
-class MemoryContext < Data.define(:bindings, :automatic)
-  def initialize(automatic: false, **) = super
+class MemoryContext < Data.define(:bindings, :automatic, :mode)
+  def initialize(automatic: false, mode: "full", **) = super
 
   MAX_BINDINGS = 16
+  MODES = %w[full index].freeze
   NAME = /\A[a-z][a-z0-9_-]{0,31}\z/
   UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
   SCOPES = %i[conversation workspace user agent speaker].freeze
@@ -55,17 +56,20 @@ class MemoryContext < Data.define(:bindings, :automatic)
 
   def self.from_h(value)
     fields = value.to_h
-    raise ArgumentError, "memory context requires bindings" unless (fields.keys - %w[bindings automatic]).empty? && fields.key?("bindings")
+    raise ArgumentError, "memory context requires bindings" unless (fields.keys - %w[bindings automatic mode]).empty? && fields.key?("bindings")
+
+    mode = (fields["mode"] || "full").to_s
+    raise ArgumentError, "invalid memory context mode" unless MODES.include?(mode)
 
     entries = fields.fetch("bindings").to_ary
     raise ArgumentError, "too many memory bindings" if entries.length > MAX_BINDINGS
 
-    new(bindings: entries.map { |binding| Binding.from_h(binding) }, automatic: fields["automatic"] == true)
+    new(bindings: entries.map { |binding| Binding.from_h(binding) }, automatic: fields["automatic"] == true, mode: mode)
   end
 
   def self.capture(configuration:, speaker:)
     selected = configuration.nil? ? DEFAULT : from_h(configuration)
-    new(automatic: selected.automatic, bindings: selected.bindings.map do |binding|
+    new(automatic: selected.automatic, mode: selected.mode, bindings: selected.bindings.map do |binding|
       if binding.scope == :speaker && binding.speaker_public_id.nil?
         binding.with(speaker_public_id: speaker&.public_id)
       else
@@ -77,7 +81,7 @@ class MemoryContext < Data.define(:bindings, :automatic)
   def self.inherit(configuration:, source:, conversation_public_id:)
     selected = configuration.nil? ? DEFAULT : from_h(configuration)
     inherited = from_h(source).bindings.group_by(&:natural_scope)
-    new(automatic: selected.automatic, bindings: selected.bindings.filter_map do |binding|
+    new(automatic: selected.automatic, mode: selected.mode, bindings: selected.bindings.filter_map do |binding|
       candidates = inherited.fetch(binding.natural_scope, [])
       if binding.collection_public_id
         candidates = candidates.select { |entry| entry.collection_public_id == binding.collection_public_id }
@@ -105,7 +109,7 @@ class MemoryContext < Data.define(:bindings, :automatic)
 
     selected = configuration.nil? ? DEFAULT : from_h(configuration)
     ceiling = from_h(limit).bindings.index_by(&:scope)
-    new(automatic: selected.automatic, bindings: selected.bindings.filter_map do |binding|
+    new(automatic: selected.automatic, mode: selected.mode, bindings: selected.bindings.filter_map do |binding|
       scope = binding.natural_scope
       allowed = ceiling[scope]
       next unless allowed
@@ -119,7 +123,15 @@ class MemoryContext < Data.define(:bindings, :automatic)
     end).to_h
   end
 
-  def to_h = { "bindings" => bindings.map(&:to_h), "automatic" => (true if automatic) }.compact
+  def to_h
+    {
+      "bindings" => bindings.map(&:to_h),
+      "automatic" => (true if automatic),
+      "mode" => (mode unless mode == "full"),
+    }.compact
+  end
+
+  def index_only? = mode == "index"
 
   def valid?
     bindings.length <= MAX_BINDINGS && bindings.map(&:name).uniq.length == bindings.length && bindings.all?(&:valid?)

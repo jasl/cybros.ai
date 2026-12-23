@@ -10,7 +10,7 @@ module Rho
       end
 
       def prepare(input, agent_public_id:)
-        raise Rho::ConfigurationError, "telegram: an Agent UUID is required" unless Settings::UUID.match?(agent_public_id.to_s)
+        raise Rho::ConfigurationError, "telegram: an Agent UUID or 'personal' is required" unless Settings.valid_agent_key?(agent_public_id)
 
         input = input.to_h.transform_keys(&:to_s)
         unknown = input.keys - Settings::KEYS

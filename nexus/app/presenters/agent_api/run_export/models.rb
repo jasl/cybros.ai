@@ -32,22 +32,9 @@ module AgentAPI
           scope = invocation.content_bodies.where(role: %w[request response reasoning tool_calls])
           bodies = read { scope.order(:id).to_a }
           bodies.each do |body|
-            cursor = -1
-            ceiling = read { body.content_body_entries.maximum(:position) }
-            while ceiling && cursor < ceiling
-              page = read do
-                body.content_body_entries.where(position: (cursor + 1)..ceiling).order(:position)
-                  .limit(DiagnosticExport::PAGE_SIZE).preload(:content_fragment).map do |entry|
-                    [entry.position, entry.content_fragment.payload]
-                  end
-              end
-              break if page.empty?
-
-              cursor = page.last.first
-              page.each do |position, payload|
-                yield envelope("model_content", model_invocation_public_id: invocation.public_id,
-                  role: body.role, position: position, content: payload)
-              end
+            body.entry_payloads.each_with_index do |payload, position|
+              yield envelope("model_content", model_invocation_public_id: invocation.public_id,
+                role: body.role, position: position, content: payload)
             end
             files(body, invocation) { |record| yield record }
           end

@@ -34,7 +34,11 @@ export class RealtimeClient {
   }
   conversationEvents(workspaceId: string, conversationId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::ConversationEventsChannel', { workspace_id: workspaceId, conversation_id: conversationId }, message => shape('Event', message, 'event'), options); }
   runEvents(workspaceId: string, runId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::RunEventsChannel', { workspace_id: workspaceId, run_id: runId }, message => shape('Event', message, 'event'), options); }
-  inferenceEvents(workspaceId: string, requestId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::InferenceRequestEventsChannel', { workspace_id: workspaceId, inference_request_id: requestId }, message => shape('InferenceRequestEvent', message, 'event'), options); }
+  inferenceEvents(workspaceId: string, requestId: string, options: RequestOptions & { items?: 'lifecycle' } = {}) {
+    const params: JsonObject = { workspace_id: workspaceId, inference_request_id: requestId };
+    if (options.items !== undefined) params.items = options.items;
+    return this.subscribe('AgentAPI::V1::InferenceRequestEventsChannel', params, message => shape('InferenceRequestEvent', message, 'event'), options);
+  }
   conversationTranscript(workspaceId: string, conversationId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::ConversationEventsChannel', { workspace_id: workspaceId, conversation_id: conversationId, items: 'transcript' }, message => shape('TranscriptItem', message, 'event'), options); }
   runTranscript(workspaceId: string, runId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::RunEventsChannel', { workspace_id: workspaceId, run_id: runId, items: 'transcript' }, message => shape('TranscriptItem', message, 'event'), options); }
   conversationProgress(workspaceId: string, conversationId: string, options: RequestOptions = {}) { return this.subscribe('AgentAPI::V1::ConversationEventsChannel', { workspace_id: workspaceId, conversation_id: conversationId, items: 'progress' }, message => shape('ProgressFrame', message, 'frame'), options); }

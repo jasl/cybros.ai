@@ -1,8 +1,8 @@
 # @cybros/agent
 
-Typed server SDK for the Nexus member, executor and Platform APIs. Supports Node 22 and Node 24, with ESM JavaScript and declarations. This package is currently built from this repository; it is not published to a registry.
+Typed server SDK for the Nexus member, executor and Platform APIs. Supports Node 24 and Node 26 (compatible with Node 22.13+), with ESM JavaScript and declarations. This package is currently built from this repository; it is not published to a registry.
 
-Development uses Node 22.13+ or Node 24 and pnpm 12.15.0, pinned in `packageManager`.
+Development uses Node 24 or Node 26 and pnpm 12.15.0, pinned in `packageManager`.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -27,11 +27,11 @@ Methods use camelCase. Request and response fields preserve the protocol's snake
 
 Human stewards use `platform.agents.agent(id).configuration()` to inspect the saved declaration and its owned prompt documents. Applications publish configuration through `client.profile.declareConfiguration()`. Editors and Presets belong to the application; accepted execution snapshots remain independent of later declarations. See [Agent configuration](../../guides/operate/configure-an-agent.md).
 
-Full Conversation documents expose `cost_limit: string | null` and `cost_limit_reached: boolean`. Conversation create/update accepts optional `cost_limit`; a decimal string sets it and `null` clears it. This runtime limit is separate from Human balances and Agent allowances. A limit reached by known cumulative cost refuses the next positively priced request with `conversation_cost_limit_reached`; unknown pricing remains eligible. Raising or clearing it does not restart work: use the existing Run task retry operation to retain completed graph work.
+Full Conversation documents expose `cost_limit: string | null` and `cost_limit_reached: boolean`. Conversation create/update accepts optional `cost_limit`; a decimal string sets it and `null` clears it. A limit reached by known cumulative cost refuses the next positively priced request with `conversation_cost_limit_reached`; unknown pricing remains eligible. Raising or clearing it does not restart work: use the existing Run task retry operation to retain completed graph work.
 
 `client.work.analysis()` and `platform.modelUsage.analysis()` return model group totals, Top-N remainder, amount sample counts and nearest-rank latency percentiles. Exact UTC windows retain fractional seconds and span at most 90 days. Member analysis additionally reports its currently readable Run cohort and retained tools; model filters affect only model receipts. Money remains decimal strings, missing percentiles remain `null`, and unknown group, rank and status-map keys survive parsing. See [work analysis](../../guides/reference/agent-api/work-analysis.md).
 
-`client.schedules.list({ workspace_public_id })` narrows currently readable schedules to a Workspace; global and scoped lists share its status filter. Schedule execution references include `variant_public_id`; use `conversation.turns.variant(turnId, variantId)` to read that exact retained result as `{ variant, turn_public_id, turn_inherited }`. Human budget reads are available through `client.profile.budgets` and `platform.profile.budgets`. Administrators use `platform.budgets(humanId)`, while current Agent stewards use `platform.agents.agent(agentId).budgets` for allowance reads and explicit-key mutations. Lists preserve `current_budget`, measurement time, exact headroom and pagination; `fetch()` returns the budget with its measurement time, and `entries()` exposes amount ledger metadata. See [budgets and allowances](../../guides/reference/platform-api/budgets.md).
+`client.schedules.list({ workspace_public_id })` narrows currently readable schedules to a Workspace; global and scoped lists share its status filter. Schedule execution references include `variant_public_id`; use `conversation.turns.variant(turnId, variantId)` to read that exact retained result as `{ variant, turn_public_id, turn_inherited }`.
 
 `client.memoryCollections` exposes global list/fetch/update/archive/restore/delete
 and `documents(collectionId)`. Owner-scoped `memoryCollections` on profile,
@@ -55,4 +55,4 @@ Durable feeds freeze replay watermarks, reconcile live gaps and reconnects, and 
 
 Coverage is checked against `contracts/nexus/v1/operations.json`: all supported routes have actual public-method dispatch tests. Administrator Human removal is deliberately excluded. Ruby ModelPattern/ModelAdaptations policy loaders are application policy and are not included. No compatibility aliases or generic raw HTTP API are exported.
 
-See [the guide](../../guides/build/sdk-typescript.md), [the compiled example](examples/server.ts), and [the shared API contracts](../../contracts/nexus/v1). `pnpm run test` runs behavior and contract tests with Vitest. After building, `pnpm run test:node` runs native HTTP, binary streaming, multipart, SSE and Cable tests against the build; `pnpm run test:package` repeats those checks against a tarball and compiles its exported declarations, guide and example. CI runs the complete `pnpm run check` under Node 22 and Node 24, including strict types, shared fixtures, route coverage and both package checks.
+See [the guide](../../guides/build/sdk-typescript.md), [the compiled example](examples/server.ts), and [the shared API contracts](../../contracts/nexus/v1). `pnpm run test` runs behavior and contract tests with Vitest. After building, `pnpm run test:node` runs native HTTP, binary streaming, multipart, SSE and Cable tests against the build; `pnpm run test:package` repeats those checks against a tarball and compiles its exported declarations, guide and example. CI runs the complete `pnpm run check` under Node 24 and Node 26, including strict types, shared fixtures, route coverage and both package checks.

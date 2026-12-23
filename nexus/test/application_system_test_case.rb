@@ -36,30 +36,47 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
 
   def after_teardown
-    super
+    discard_browser_session
   ensure
-    Capybara.current_session.quit
+    super
   end
 
   private
+
+    def discard_browser_session
+      session = page
+      # Chrome 158 rejects the wildcard origin in Capybara's storage reset.
+      # Close the disposable browser first so Capybara can still drain requests and report server errors.
+      session.driver.quit
+      session.reset_session!
+    ensure
+      session&.quit
+    end
 
     def assert_focused(selector, message)
       assert page.has_css?("#{selector}:focus"), message
     end
 
+    def choose_settings_section(label)
+      within("nav[aria-label='Settings']") do
+        find("summary").click
+        click_link label, exact: true
+      end
+    end
+
     def open_user_menu
-      find("aside details > summary").click
-      assert_selector "aside details[open]"
+      find("summary[aria-label='Account menu']").click
+      assert_selector ".account-menu[open]"
     end
 
     def close_user_menu_with_escape(from: nil)
-      (from || find("aside details > summary")).send_keys(:escape)
-      assert_no_selector "aside details[open]"
+      (from || find("summary[aria-label='Account menu']")).send_keys(:escape)
+      assert_no_selector ".account-menu[open]"
     end
 
     def close_user_menu_by_outside_click
       find("main#main").click
-      assert_no_selector "aside details[open]"
+      assert_no_selector ".account-menu[open]"
     end
 
     def confirm_through_dialog
@@ -103,12 +120,15 @@ class MobileSystemTestCase < ApplicationSystemTestCase
     end
 
     def close_mobile_sidebar_via_overlay
-      find("label[for='sidebar'].drawer-overlay").click(x: 130, y: 0)
+      find("dialog:modal form[method=dialog] button").click
       wait_for_drawer(open: false)
     end
 
     def wait_for_drawer(open:)
-      assert_field "sidebar", checked: open, visible: :all
-      assert_matches_style find(".drawer-side", visible: :all), opacity: (open ? "1" : "0")
+      if open
+        assert_selector "dialog:modal[aria-label='Primary']"
+      else
+        assert_no_selector "dialog:modal[aria-label='Primary']"
+      end
     end
 end

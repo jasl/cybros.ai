@@ -1,8 +1,18 @@
 require "test_helper"
+require "open3"
 require "rbconfig"
 require "support/sdk_process"
 
 class SDKProcessTest < Minitest::Test
+  def test_prebuilt_drivers_need_no_build_tools_in_the_smoke_process
+    output, status = Open3.capture2e(
+      { "E2E_SDK_DRIVERS_PREPARED" => "1", "PATH" => "" },
+      Gem.ruby, "-I..", "-rsupport/sdk_process", "-e", "E2E::SDKProcess.prepare!",
+      chdir: File.expand_path("..", __dir__),
+    )
+    assert_predicate status, :success?, output
+  end
+
   def test_private_stdin_and_incremental_facts_are_available_before_exit
     script = <<~RUBY
       require "json"

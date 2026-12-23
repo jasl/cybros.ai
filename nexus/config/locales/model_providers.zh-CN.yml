@@ -1,0 +1,22 @@
+zh-CN:
+  admin:
+    model_providers:
+      lane_updated: "已保存提供商可用性设置。"
+      key_saved: "已保存 API 密钥。"
+      key_removed: "已移除 API 密钥。"
+      visibility_updated: "已保存模型可见性设置。"
+      availability_updated: "已保存模型可用性设置。"
+      invalid_availability: "无法更改模型可用性。请先配置该提供商。"
+      test_rate_limited: "模型测试次数过多。请等待几分钟后重试。"
+      authorization_cleared: "已清除订阅授权。"
+      authorization_rate_limited: "授权尝试过多。请等待几分钟后重试。"
+      stale: "打开表单后，该提供商的设置已发生变化。请查看当前设置后再提交。"
+      invalid_lane: "无法更改提供商可用性。"
+      invalid_key: "请输入此提供商的有效 API 密钥。"
+      invalid_visibility: "无法更改模型可见性。请先启用此提供商，再更改其模型。"
+      provider_disabled: "请先启用此提供商，再开始授权。"
+      oauth_session_in_progress: "另一项授权正在进行。只有确实需要替换它时才重新开始。"
+    cost_units:
+      updated: "已设置账户的费用单位。"
+      conflict: "此账户的费用单位已设置，无法更改。"
+      invalid: "请输入 1 至 64 个字符的费用单位。"

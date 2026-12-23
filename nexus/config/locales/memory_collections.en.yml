@@ -64,7 +64,9 @@ en:
     owned_by: "Collections owned by %{owner}"
     create_for: "Create a collection owned by %{owner}."
     create_help: Ownership stays fixed after creation. To create workspace or conversation memory, open Memory collections from that workspace or conversation.
-    empty_help: Try another name, scope or status, or create a collection to keep notes for future work.
+    empty_help: "Create a collection to keep notes for future work."
+    no_matches: "No matching collections"
+    no_matches_help: "Try another name, scope or status."
     documents_empty_help: Add a document to keep notes here. Archived collections remain readable and must be restored before editing.
     inventory_help: This list shows collections you can manage or read, not every collection an agent uses. Agent and speaker memory remain private to their owning agent.
     scopes:

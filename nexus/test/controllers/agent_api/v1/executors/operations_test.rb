@@ -1,6 +1,7 @@
 require "test_helper"
 
 class AgentAPI::V1::Executors::TaskOperationsTest < ActionDispatch::IntegrationTest
+  include ActionCable::TestHelper
   setup do
     @human = users(:member)
     @workspace = workspaces(:shared)
@@ -545,6 +546,21 @@ class AgentAPI::V1::Executors::TaskOperationsTest < ActionDispatch::IntegrationT
     assert_nil response.parsed_body.fetch("observation")
     assert_equal "dispatched", @loop.tasks.find_by!(node_key: keys.fetch("waiting")).status
     assert_equal @token, @parent.reload.claim_token
+  end
+
+  test "settling an expansion child broadcasts operation_ready to the parent claimant" do
+    submit("child_op", { kind: "tool", name: "read_file", input: { path: "one" } })
+    assert_response :created
+    key = response.parsed_body.dig("operation", "receipt", "task_keys").sole
+    stream = Nexus::RealtimeStreams.executor_inbox(@runner.public_id)
+
+    assert_broadcast_on(stream, event: {
+      type: "operation_ready",
+      run_public_id: @loop.public_id,
+      task_key: @parent.node_key,
+    }) do
+      finish(key, structured_content: { "ok" => true })
+    end
   end
 
   private

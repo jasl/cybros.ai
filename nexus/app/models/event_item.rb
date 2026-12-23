@@ -1,13 +1,19 @@
-# One replayable narration item on the one hosted plane (a Conversation, a
-# standalone Run, or — for `handle_changed` alone — a member). Unlike the InferenceRequest plane, items age out while the
-# host lives — Turn + ContentBody are the record, items are replay evidence.
 class EventItem < ApplicationRecord
   include AgeReapable
 
   RETENTION = 30.days
-  # One closed vocabulary for every host: not every type appears on every
-  # host; `handle_changed` appears on a member only.
-  ITEM_TYPES = %w[
+  INFERENCE_REQUEST_ITEM_TYPES = %w[
+    run_status
+    text_delta
+    reasoning_delta
+    provider_output_item_started
+    provider_output_item_delta
+    provider_output_item_completed
+    usage
+    result
+    rollback
+  ].freeze
+  ITEM_TYPES = (%w[
     input_accepted
     input_edited
     input_deleted
@@ -35,10 +41,8 @@ class EventItem < ApplicationRecord
     conversation_link_changed
     conversation_taken_over
     conversation_ended
-  ].freeze
+  ] | INFERENCE_REQUEST_ITEM_TYPES).freeze
 
-  # `payload` deliberately NOT readonly, mirroring InferenceRequestEventItem: the
-  # writer composes items before append and the mirror's shape is the law.
   attr_readonly :account_id, :event_id, :host_type, :host_id,
     :public_id, :sequence, :item_type, :occurred_at
 
@@ -53,6 +57,11 @@ class EventItem < ApplicationRecord
   validates :item_type, inclusion: { in: ITEM_TYPES }
   validates :sequence, numericality: { only_integer: true, greater_than: 0 }
   validates :occurred_at, presence: true
-
   validates :payload, bounded_json: { bound: :envelope_bound }
+
+  def self.reap(batch: 1_000, retention: RETENTION)
+    ids = where.not(host_type: "InferenceRequest")
+      .older_than(retention).order(:created_at, :id).limit(batch).pluck(:id)
+    where(id: ids).delete_all
+  end
 end

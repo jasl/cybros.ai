@@ -111,9 +111,10 @@ cd "$HOME/.local/share/cybros"
    instance already bound to the same Human is reused. A different Human cannot
    take over that instance. Nexus returns to rho and the original tab finishes
    login. There is no separate rho password or pairing step.
-4. Open rho **Settings**. Configure optional Telegram and follow the Nexus model
-   settings link to configure a provider and enable a model. Provider keys stay
-   in Nexus. See [Model settings](../../docs/nexus-model-settings.md).
+4. In rho, click **Open Nexus model settings** in the setup banner (or open
+   **Nexus** in the bottom-left sidebar) to configure a provider and enable a
+   model. Provider keys stay in Nexus. See
+   [Models and providers](../../guides/operate/models-and-providers.md).
 5. Return to rho. A sole eligible model is selected automatically; choose a
    default when several are available. The bundled Runner and base tools are
    ready. Model selection makes no inference request; your first conversation
@@ -170,9 +171,9 @@ to remove in Nexus settings.
 `./cybros rho status` reports connection state; `./cybros rho models` lists usable
 models. The current browser tab remains signed in across daemon restarts while
 its Nexus grant is valid. `./cybros instructions` displays the saved browser URLs. The
-[first-conversation guide](../../docs/getting-started.md#open-your-first-conversation)
+[rho onboarding guide](../../guides/use/index.md)
 walks through the runner and working directory.
-For configuration ownership and recovery, see [Getting started](../../docs/getting-started.md#where-configuration-lives).
+For configuration ownership and recovery, see [Install the stack](../../guides/get-started/install.md#where-configuration-lives).
 
 ## Configuration and LAN access
 
@@ -636,49 +637,6 @@ For an online database-only logical export:
 That file, like the automatic pre-migration export, does not include uploaded bytes or rho credentials, and its separate
 database snapshots are not a full-stack point-in-time backup. Use the stopped
 directory backup when moving the complete personal installation.
-
-## Optional coding agents
-
-The rho image includes T3, Codex and Claude Code; the coding plugin is disabled
-until selected. To run its service inside the same rho container:
-
-```sh
-./cybros t3 local
-./cybros t3 login codex
-# Or: ./cybros t3 login claude
-./cybros t3 create /home/runner
-./cybros t3 check
-```
-
-Open the native login URL on your own browser and enter any returned code in the
-terminal. For an existing T3 service instead, use
-`./cybros t3 host http://host.docker.internal:3773` and supply its dedicated bearer
-at the hidden prompt. The host service must be reachable from the container.
-`./cybros t3 projects` lists native project IDs; `./cybros t3 project ID` selects
-one. A project path is in the service's execution environment.
-
-Local T3, Codex, Claude and the native programs' provider credentials are all
-retained in `data/rho/home/plugins/rho.t3/`; the T3 bearer itself is saved in
-rho's own settings by `t3 local` and `t3 host`, and can be replaced from the
-page's **T3 › Options** without touching the container. Setup runs as the same
-container UID as rho and keeps `rho.env` private (`0600`); it is not copied
-into `secrets.env`.
-Setup and startup refuse a credential file owned by another UID or readable by
-group/others. Inspect any exposure and explicitly restore `chmod 600` before
-retrying; neither path silently repairs the file.
-`./cybros t3 secret ANTHROPIC_API_KEY` supports a hidden prompt or stdin for API
-access. `./cybros t3 login codex --api-key` reads a Codex API key from stdin.
-Local setup and project selection restart rho to apply their saved configuration;
-before restart the result says `saved: true`, `applied: false` and
-`restart_required: true`. A failed save does not restart the container.
-Ordinary assignment Stop does not stop T3. Back up the entire rho home together
-with its native login state.
-
-`status` is an offline configuration check; `check` verifies T3 authentication,
-protocol, selected project and the reported provider directory without invoking
-a model. A successful coding assignment remains a separate verification step.
-See [rho-t3](../../agents/rho/rho-t3/README.md#docker-setup) for the full setup and
-standalone Compose commands.
 
 ## Development verification
 

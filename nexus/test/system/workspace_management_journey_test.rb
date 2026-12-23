@@ -1,6 +1,56 @@
 require "application_system_test_case"
 
 class WorkspaceManagementJourneyTest < ApplicationSystemTestCase
+  test "workspace settings sit beside the heading on desktop and below a long title on phones" do
+    workspace = workspaces(:shared)
+    sign_in_directly(users(:owner))
+    visit workspace_url(workspace)
+    title = find("main h1", text: workspace.name)
+    settings = find("main header a[href='#{workspace_settings_path(workspace)}']")
+    assert_operator settings.rect.x, :>, title.rect.x + title.rect.width
+    assert_operator settings.rect.y, :<, title.rect.y + title.rect.height
+
+    workspace.update!(name: "运营工作区 · " + "BuildReadiness" * 4)
+    browser = page.driver.browser
+    browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, mobile: true, deviceScaleFactor: 1)
+    browser.manage.add_cookie(name: "locale", value: "zh-CN")
+    visit workspace_url(workspace)
+    assert_selector "html[lang='zh-CN']"
+    title = find("main h1", text: workspace.name)
+    settings = find("main header a[href='#{workspace_settings_path(workspace)}']")
+    assert_operator settings.rect.y, :>=, title.rect.y + title.rect.height
+    assert_equal 390, page.evaluate_script("document.documentElement.scrollWidth")
+    settings.click
+    assert_current_path workspace_settings_path(workspace)
+  end
+
+  test "the owner can rename one of two agent workspaces with the same name" do
+    workspace = workspaces(:dedicated)
+    duplicate = travel_to(workspace.created_at - 1.day) do
+      Workspaces::Create.call(creator: workspace.creator, name: workspace.name).workspace
+    end
+    sign_in_directly(workspace.owner)
+    visit workspaces_url
+
+    date = I18n.l(workspace.created_at.to_date, format: :long)
+    duplicate_date = I18n.l(duplicate.created_at.to_date, format: :long)
+    assert_link "Settings for #{duplicate.name} (created #{duplicate_date})", href: workspace_settings_path(duplicate)
+    click_link "Settings for #{workspace.name} (created #{date})"
+
+    assert_current_path workspace_settings_path(workspace)
+    assert_field "Name", with: workspace.name
+    fill_in "Name", with: "Renamed agent workspace"
+    click_button "Save changes"
+
+    assert_current_path workspace_settings_path(workspace)
+    assert_selector "h1", text: "Renamed agent workspace"
+    assert_text "Agent workspace"
+
+    visit workspaces_url
+    assert_link "Renamed agent workspace", href: workspace_path(workspace)
+    assert_link duplicate.name, href: workspace_path(duplicate)
+  end
+
   test "confirm dialogs stay keyboard operable and Escape backs out safely" do
     workspace = workspaces(:shared)
     sign_in_directly(users(:owner))
@@ -10,7 +60,7 @@ class WorkspaceManagementJourneyTest < ApplicationSystemTestCase
     click_button "Archive"
     within("#turbo-confirm[open]") do
       assert_text "Archive Shared?"
-      find(".modal-box button[value='cancel']").send_keys(:escape)
+      find_button("Cancel").send_keys(:escape)
     end
     assert_no_selector "#turbo-confirm[open]"
     assert_no_text "Archive accepted"
@@ -44,8 +94,12 @@ class MobileWorkspaceManagementJourneyTest < MobileSystemTestCase
       creator: owner, owner: owner, name: "W" * Workspace::NAME_MAX_LENGTH
     )
     sign_in_directly(owner)
-    visit workspace_url(workspace.public_id)
-    within("main") { click_link "Settings" }
+    visit workspaces_url
+    within("tr[data-workspace-id='#{workspace.public_id}']") do
+      click_link "Settings for #{workspace.name}"
+    end
+    assert_current_path workspace_settings_path(workspace)
+    assert_field "Name", with: workspace.name
 
     assert_button "Archive"
     viewport_width = page.evaluate_script("document.documentElement.clientWidth")

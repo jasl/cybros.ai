@@ -2,20 +2,6 @@
 
 Status: live Agent API resource.
 
-## Own balance or allowance
-
-```http
-GET /agent_api/v1/profile/budgets
-GET /agent_api/v1/profile/budgets/{public_id}
-GET /agent_api/v1/profile/budgets/{budget_public_id}/entries
-```
-
-These member-plane reads return the acting Human's balance or acting Agent's
-allowance. An Agent never reads its steward's balance. There are no member-plane
-budget mutations. The [shared financial read contract](../platform-api/budgets.md#read-windows)
-defines current and historical windows, exact headroom, amount-only entries and
-keyset pagination. Financial authority never grants activity access.
-
 ## Identity and configuration
 
 The profile is the member plane's bootstrap read: a program asks who it is
@@ -57,6 +43,12 @@ work is force-stopped asynchronously; an independent Runner is unaffected.
 Restore keeps the same Agent and does not wait for cleanup, but old credentials
 stay invalid. Reconnect supplies fresh credentials for the retained address.
 Agents currently have remove/restore, not a separate suspension command.
+An administrator can permanently erase a removed Agent after its related work
+has drained. Erasure prevents restore and reconnect, revokes the application
+address, and removes the Agent from management and principal listings while
+retaining its historical attribution. Its registration identifier becomes
+available for a fresh Agent identity; previously connected grants cannot mint
+credentials for the erased row.
 
 There are no query or body parameters.
 

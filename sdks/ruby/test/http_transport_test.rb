@@ -316,15 +316,10 @@ class HttpTransportTest < Minitest::Test
     server&.close
   end
 
-  # A BODILESS ANSWER THROUGH THE STREAM PLUGIN: httpx answers a
-  # streamed response's status once its first chunk has landed, and the
-  # 304 of a conditional read has none — the plugin's enumerator ended in
-  # StopIteration under `status` on the first attachment read that sent a
-  # tag. The answer is the status with its headers, nothing written, and
-  # the request sent ONCE: a second `each` on that response would send it
-  # again. An empty 200 is the same shape.
+  # Looking up the status before iterating can exhaust a bodyless HTTPX
+  # stream, and a subsequent #each can send the request again.
   def test_a_bodiless_response_streamed_into_a_sink_answers_its_status_and_headers_once
-    { "304 Not Modified" => 304, "200 OK" => 200 }.each do |status_line, status|
+    { "304 Not Modified" => 304, "200 OK" => 200, "404 Not Found" => 404 }.each do |status_line, status|
       response, sink, connections = stream_response(status_line)
 
       assert_equal status, response.status
@@ -496,5 +491,80 @@ class HttpTransportTest < Minitest::Test
       nil
     ensure
       socket&.close
+    end
+
+  public
+
+    def test_persistent_keep_alive_reuses_connections_evicts_stale_idle_sockets_and_never_retries_midflight_posts
+      mode = :keepalive
+      accepted = 0
+      posts_received = 0
+      server = TCPServer.new("127.0.0.1", 0)
+      worker = Thread.new do
+        loop do
+          socket = server.accept
+          accepted += 1
+          Thread.new(socket) do |client|
+            loop do
+              line = client.gets or break
+              posts_received += 1 if line.start_with?("POST ")
+              content_length = 0
+              while (header = client.gets) && header != "\r\n"
+                content_length = header.split(":", 2)[1].to_i if header.downcase.start_with?("content-length:")
+              end
+              client.read(content_length) if content_length.positive?
+              case mode
+              when :keepalive
+                client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\n{}")
+              when :close_after_reply
+                client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\n{}")
+                sleep 0.03
+                client.close
+                break
+              else
+                client.close
+                break
+              end
+            end
+          rescue IOError, SystemCallError
+            nil
+          ensure
+            begin
+              client.close
+            rescue IOError
+              nil
+            end
+          end
+        end
+      rescue IOError
+        nil
+      end
+
+      transport = CybrosAgent::HttpTransport.new(base_url: "http://127.0.0.1:#{server.local_address.ip_port}")
+      4.times do
+        res = transport.call("/ok", timeout: 5)
+        assert_equal 200, res.status
+      end
+      assert_equal 1, accepted, "sequential requests must reuse one keep-alive TCP socket"
+
+      mode = :close_after_reply
+      assert_equal 200, transport.call("/before_idle_close", timeout: 5).status
+      sleep 0.08
+      mode = :keepalive
+      after_close = transport.call("/mutate", method: :post, body: { "x" => 1 }, timeout: 5)
+      assert_equal 200, after_close.status
+      assert_equal 2, accepted
+      assert_equal 1, posts_received
+
+      posts_received = 0
+      mode = :drop_midflight
+      assert_raises(CybrosAgent::TransportError) do
+        transport.call("/mutate", method: :post, body: { "x" => 2 }, timeout: 5)
+      end
+      assert_equal 1, posts_received, "a mid-flight POST failure must never be retried automatically"
+    ensure
+      transport&.close
+      server&.close
+      worker&.join(1)
     end
 end

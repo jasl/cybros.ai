@@ -61,11 +61,12 @@ module CybrosAgent
     class Client
       DEFAULT_WELCOME_TIMEOUT: Integer
       DEFAULT_SUBSCRIBE_TIMEOUT: Integer
+      DEFAULT_HEARTBEAT_TIMEOUT: Integer
       ALPN_PROTOCOLS: Array[String]
 
       attr_reader last_ping_at: Float?
 
-      def initialize: (endpoint: Endpoint) -> void
+      def initialize: (endpoint: Endpoint, ?heartbeat_timeout: Numeric?) -> void
       def connect: (?welcome_timeout: Numeric) -> self
       def connected?: () -> bool
       def connect_for_feed: (?welcome_timeout: Numeric) -> self

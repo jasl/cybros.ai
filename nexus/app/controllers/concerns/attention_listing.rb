@@ -10,7 +10,7 @@ module AttentionListing
       end
       scope = Run::AvailableActions.attention_tasks(runs: runs)
         .select("tasks.*", "runs.public_id AS run_public_id")
-        .includes(:sources, :addressed_executor, :target_executor, :mcp_connection, :approved_by_user,
+        .includes(:sources, :addressed_executor, :target_executor, :approved_by_user,
           run: [:workspace, :variant, { turn: [:conversation, :answering_user] }])
       # Task keys are unique inside their Run; together with the Run UUID
       # they provide a public, stable cursor without exposing database ids.

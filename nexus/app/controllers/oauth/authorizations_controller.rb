@@ -2,7 +2,6 @@
 # receive a response; the code carries no authority without its verifier.
 class OAuth::AuthorizationsController < OAuth::BrowserController
   include OAuthParameters
-  layout "public"
 
   skip_before_action :ensure_verified_grant_context, only: %i[show create]
   prepend_before_action :validate_authorization_request

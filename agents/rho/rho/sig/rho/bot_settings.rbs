@@ -1,9 +1,12 @@
 module Rho
   class BotSettings
+    PERSONAL_ID: String
     CONVERSATION_METADATA_KEY: String
     NAMESPACE: String
     AUDIENCES: Array[String]
     KEEP: Object
+
+    def self.channel_bot_id: (Hash[String, untyped] metadata) -> String?
 
     class Snapshot < ::Data
       attr_reader home_workspace_public_id: String?

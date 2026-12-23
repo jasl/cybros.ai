@@ -23,10 +23,13 @@ class ModelInvocations::ExecutionClaimTest < ActiveSupport::TestCase
   test "a pair must be one the platform implements and one this profile allows" do
     assert described.pair_allowed?(profile: @streamed, host: "model_runner")
     assert described.pair_allowed?(profile: @streamed, host: "solid_queue")
-
-    # Globally legal, but this profile declares only the queue pair.
-    assert_not described.pair_allowed?(profile: @blob, host: "model_runner")
+    assert described.pair_allowed?(profile: @blob, host: "model_runner")
     assert described.pair_allowed?(profile: @blob, host: "solid_queue")
+
+    queue_only = SimpleInference::ExecutionProfile::SOLID_QUEUE_HTTPX_PAIR
+    restricted = @blob.with(primary_execution_pair: queue_only, allowed_execution_pairs: [queue_only])
+    assert_not described.pair_allowed?(profile: restricted, host: "model_runner")
+    assert described.pair_allowed?(profile: restricted, host: "solid_queue")
   end
 
   test "an unknown host is refused" do

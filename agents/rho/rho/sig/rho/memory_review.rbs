@@ -24,7 +24,8 @@ module Rho
       attr_reader auto_enable: bool
       attr_reader path: String
       attr_reader model: String?
-      def self.new: (auto_enable: bool, path: String, model: String?) -> instance
+      attr_reader every_turns: Integer
+      def self.new: (auto_enable: bool, path: String, model: String?, ?every_turns: Integer) -> instance
       def self.none: () -> instance
       def self.from_configuration: (Hash[String, untyped] configuration) -> instance
     end

@@ -97,7 +97,7 @@ class Runs::StandaloneSeedTest < ActiveJob::TestCase
     admitted.fetch(run.tasks.find_by!(node_key: key).selected_model_invocation_id).attempt
   end
 
-  def payloads_of(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload }
+  def payloads_of(body) = body.entry_payloads
 
   # FACT 1 + 2: the Source (the creator's slots, the room's memory, no
   # history) compiled once at create with no model resolved, sealed as

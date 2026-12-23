@@ -479,7 +479,7 @@ class Runs::DelegationsTest < ActiveJob::TestCase
     assert_equal published_id, delegation(parent).delegated_input_public_id
     assert_equal "completed", call.reload.status
     assert_ladder_order("delegated input materialization") { start_child(parent) }
-    ConversationCommandReceipt.where(host: child).delete_all
+    IdempotencyReceipt.where(host: child).delete_all
     assert_empty child.inputs
 
     Runs::Spawn::Run.call(node: call.reload)
@@ -625,7 +625,7 @@ class Runs::DelegationsTest < ActiveJob::TestCase
     release_row_lock(held) if held
     calls&.each { |call| stop_database_call(call) }
     [child, @conversation].compact.each do |conversation|
-      ConversationCommandReceipt.where(host: conversation).delete_all
+      IdempotencyReceipt.where(host: conversation).delete_all
       conversation.hosted_runs.each do |run|
         UsageRecord.where(model_invocation_public_id: run.model_invocations.select(:public_id)).delete_all
         Runs::Reap.destroy_aggregate(run)
@@ -695,7 +695,7 @@ class Runs::DelegationsTest < ActiveJob::TestCase
     stop_database_call(writer) if writer
     UsageRecord.where(model_invocation_public_id: invocation_ids).delete_all if invocation_ids
     [child, @conversation].compact.each do |conversation|
-      ConversationCommandReceipt.where(host: conversation).delete_all
+      IdempotencyReceipt.where(host: conversation).delete_all
       conversation.hosted_runs.each do |run|
         Runs::Stop.stop_now(run) unless run.terminal?
         Runs::Reap.destroy_aggregate(run)

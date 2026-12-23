@@ -1,0 +1,15 @@
+<%# locals: (details:) %>
+<td class="w-full max-w-0 align-top text-sm/6 font-semibold text-zinc-950 wrap-anywhere dark:text-white @3xl:w-auto @3xl:max-w-none @3xl:font-medium">
+  <%= yield %>
+  <dl class="paired-facts mt-3 text-start text-sm/6 font-normal @3xl:hidden">
+    <% details.each do |label, value, attributes| %>
+      <div>
+        <dt class="text-zinc-500 dark:text-zinc-400"><%= label %></dt>
+        <%= tag.dd value, class: "min-w-0 text-zinc-950 wrap-anywhere dark:text-white", **(attributes || {}) %>
+      </div>
+    <% end %>
+  </dl>
+</td>
+<% details.each do |_label, value, attributes| %>
+  <%= tag.td value, class: "hidden text-zinc-500 @3xl:table-cell dark:text-zinc-400", **(attributes || {}) %>
+<% end %>

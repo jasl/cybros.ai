@@ -49,7 +49,7 @@ class Runs::ResultDeliveryRecoveryTest < ActiveJob::TestCase
     answer(run, "r2t0-model-1", "the check passed")
     mailer = Runs::ResultDelivery.new(run.reload)
 
-    assert_no_difference [-> { @conversation.inputs.count }, -> { ConversationCommandReceipt.count }] do
+    assert_no_difference [-> { @conversation.inputs.count }, -> { IdempotencyReceipt.count }] do
       mailer.stub(:stamp, ->(_tip) { raise IOError, "delivery interrupted" }) do
         assert_raises(IOError) { mailer.call }
       end

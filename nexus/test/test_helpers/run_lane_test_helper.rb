@@ -104,8 +104,7 @@ module RunLaneTestHelper
 
   # The sealed request behind an invocation: the entries' payloads in order.
   def sealed_request_entries(invocation)
-    invocation.content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |entry| entry.content_fragment.payload }
+    invocation.content_bodies.find_by!(role: "request").entry_payloads
   end
 
   def round_request_entries(node)

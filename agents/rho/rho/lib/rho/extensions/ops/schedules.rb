@@ -6,7 +6,7 @@ module Rho
       # Human surfaces share the member-plane resource; no local recurrence
       # state or timer participates in acceptance or progress.
       module JobRoutes
-        AUTHORING_FIELDS = %w[prompt rule name model model_selection fallback_models reasoning_effort reasoning_enabled configuration tool_names approval_mode to speaker_public_id].freeze
+        AUTHORING_FIELDS = %w[prompt rule wake name model model_selection fallback_models reasoning_effort reasoning_enabled configuration tool_names approval_mode to speaker_public_id].freeze
         PROVENANCE_FIELDS = %w[source_run_public_id source_task_key].freeze
 
         class << self

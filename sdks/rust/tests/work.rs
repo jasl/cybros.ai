@@ -61,6 +61,7 @@ async fn work_queries_decode_canonical_documents_and_keep_filters() {
             agent_public_id: Some("agent".into()),
             executor_public_id: Some("runner".into()),
             kind: Some(RunKind::Conversation),
+            tool_name: None,
             status: Some("running,paused".into()),
             attention: Some("any".into()),
             order: Some(Order::Desc),

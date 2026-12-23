@@ -50,6 +50,12 @@ export interface CreateConversation {
   default_runner_executor_public_id?: string | null; answering_user_public_id?: string;
   access?: ConversationAccessInput; memory_context?: MemorySelection | null;
 }
+export interface ImportedTurn {
+  role: 'user' | 'assistant' | 'system' | 'tool'; content: string; prompt?: string;
+  created_at?: string; visibility?: 'visible' | 'excluded_from_context' | 'hidden';
+  status?: 'completed' | 'failed' | 'canceled' | 'timed_out';
+}
+export interface ImportConversation { conversation: CreateConversation; history: ImportedTurn[]; }
 export interface ConversationList extends ListOptions { order_by?: 'public_id' | 'last_activity_at'; answering_user_public_id?: string; }
 export interface WorkspaceConversationList extends ConversationList { side?: boolean; }
 export interface AllConversationList extends ConversationList { archived?: boolean; metadata_key?: string; metadata_value?: string; }
@@ -76,14 +82,14 @@ export interface RunInput { kind: 'message'; text?: string; entries?: JsonObject
 export type UpdateRunInput = Partial<Pick<RunInput, 'text' | 'entries' | 'attachments' | 'delivery_mode'>> & { expected_lock_version?: number };
 export type UpdateInput = Partial<Omit<CreateInput, 'kind' | 'role' | 'speaker_public_id' | 'answering_user_public_id' | 'expected_context_revision' | 'expected_tail_turn_public_id' | 'expected_steering_run_public_id'>> & { expected_lock_version?: number };
 export interface TurnList { after_position?: number; before_position?: number; limit?: number; include_hidden?: boolean; }
-export interface HistoryOptions { after_position?: number; before_position?: number; limit?: number; around_turn_public_id?: string; include_execution?: boolean; execution_before?: string; execution_prefix?: string; }
+export interface HistoryOptions { after_position?: number; before_position?: number; limit?: number; around_turn_public_id?: string; include_execution?: boolean; include_tool_outputs?: boolean; execution_before?: string; execution_prefix?: string; }
 export interface EstimateInput extends Pick<InputConfiguration, 'model' | 'configuration' | 'agent_configuration' | 'model_selection' | 'fallback_models' | 'history' | 'reasoning_replay' | 'inline' | 'variables'> { prompt?: string; render?: boolean; answering_user_public_id?: string; speaker_public_id?: string; template?: JsonObject; }
 export interface CreateRun {
   steps: Step[]; approval_mode: 'bypass' | 'ask' | 'rules'; billing_subject?: string | null;
   prompt_mechanism?: 'default' | 'raw' | 'assembly'; approval_rules?: ApprovalRule[]; default_runner_executor_public_id?: string | null;
   speaker_public_id?: string; memory_context?: MemorySelection | null; model_selection?: ModelSelectionIntent | null; fallback_models?: string[] | null;
 }
-export interface RunList extends ListOptions { status?: string | string[]; attention?: string; from?: string; to?: string; answering_user_public_id?: string; agent_public_id?: string; executor_public_id?: string; kind?: 'all' | 'standalone' | 'conversation'; }
+export interface RunList extends ListOptions { status?: string | string[]; attention?: string; from?: string; to?: string; answering_user_public_id?: string; agent_public_id?: string; executor_public_id?: string; kind?: 'all' | 'standalone' | 'conversation'; tool_name?: string; }
 export interface AllRunList extends RunList { workspace_public_id?: string; }
 export interface AttentionList extends ListOptions { workspace_public_id?: string; view?: 'actionable' | 'following'; }
 export interface WorkReportQuery { workspace_public_id?: string; agent_public_id?: string; from?: string; to?: string; unit?: 'hour' | 'day'; }
@@ -100,7 +106,7 @@ export type MemorySource =
   | { scope: 'workspace' | 'user' | 'agent'; collection_public_id?: never; conversation_public_id?: never; speaker_public_id?: never }
   | { collection_public_id: string; scope?: never; conversation_public_id?: never; speaker_public_id?: never };
 export interface MemoryBinding { name: string; source: MemorySource; access: MemoryAccess; }
-export interface MemorySelection { bindings: MemoryBinding[]; }
+export interface MemorySelection { bindings: MemoryBinding[]; mode?: 'full' | 'index'; }
 export interface MemoryContextLimit { bindings: { name: MemoryScope; source: { scope: MemoryScope }; access: MemoryAccess }[]; }
 export interface MemoryCollectionCondition { expected_collection_public_id: string; }
 export interface OwnedMemoryCollectionList extends ListOptions { default?: boolean; speaker_public_id?: string; }
@@ -116,7 +122,7 @@ export interface CreateSchedule extends Pick<InputConfiguration, 'executor_conte
   prompt: string; rule: ScheduleRuleInput; wake?: 'auto' | 'passive'; name?: string; answering_user_public_id?: string; speaker_public_id?: string;
   source_run_public_id?: string; source_task_key?: string;
 }
-export interface UpdateSchedule extends Partial<Omit<CreateSchedule, 'source_run_public_id' | 'source_task_key'>> { expected_lock_version: number; }
+export interface UpdateSchedule extends Partial<Omit<CreateSchedule, 'source_run_public_id' | 'source_task_key' | 'name'>> { expected_lock_version: number; name?: string | null; }
 export type DecisionQuestion =
   | { name: string; type: 'predicate'; instructions: string }
   | { name: string; type: 'choice'; instructions: string; choices: {value: string | boolean; description: string}[] }
@@ -149,3 +155,19 @@ export interface ExecutorAnnouncement { services: Partial<Record<'agent' | 'runn
 
 export interface CreateConversationLink { agent_public_id: string; peer_conversation_public_id: string; peer_agent_public_id: string; }
 export interface ConversationLinkList { state?: 'active' | 'closed' | 'all'; after?: string; limit?: number; }
+export interface CreateThreadSubscription { source_key: string; thread_key: string; mode?: 'active' | 'context_only'; }
+export interface IngestTrigger {
+  source_key: string; external_id: string; thread_key: string; text: string;
+  actor_id?: string; actor_kind?: 'human' | 'bot' | 'system'; addressed?: boolean;
+  delivery_mode?: 'steer' | 'steer_now' | 'queue';
+  router_conversation_public_id?: string; model?: string; payload?: Record<string, unknown>;
+}
+export interface TriggerHandbackInput { conversation_public_id: string; reason: string; router_conversation_public_id?: string; model?: string; }
+export interface OutboxMessageList { channel_key?: string; limit?: number; }
+export interface ClaimOutboxMessages { channel_key?: string; limit?: number; lease_seconds?: number; }
+export interface CreateOutboxMessage {
+  channel_key: string; thread_key: string; body: string;
+  purpose?: 'acknowledgement' | 'answer' | 'result' | 'attention' | 'message'; conversation_public_id?: string; metadata?: Record<string, unknown>;
+}
+export interface SettleOutboxMessage { action: 'sent' | 'failed' | 'dropped'; error?: string; reason?: string; }
+export interface CostLimitInput { amount: string | null; period?: 'monthly' | 'total'; }

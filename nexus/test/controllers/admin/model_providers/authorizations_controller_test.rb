@@ -110,12 +110,12 @@ class Admin::ModelProviders::AuthorizationsControllerTest < ActionDispatch::Inte
     assert_select "[data-provider-authorization-url-value=?]", exact
     assert_select "turbo-stream[action=refresh]", count: 0
     assert_select "section[aria-label=Subscription]", count: 1 do
-      assert_select "h2", text: "No subscription connected"
+      assert_select "[role=status]", text: "No subscription connected"
       assert_select "[data-provider-authorization-url-value=?]", exact
       assert_select "button", text: "Connect", count: 1
       assert_select "input[name=?][value=false]", "authorization[restart]"
       assert_select "button", text: "Disconnect", count: 0
-      assert_select "h2", text: "Sign-in status", count: 0
+      assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
     end
     assert_select "turbo-frame#provider_authorization a", text: "Back to dashboard", count: 0
     assert_select "a", text: "Continue setup", count: 0
@@ -141,7 +141,7 @@ class Admin::ModelProviders::AuthorizationsControllerTest < ActionDispatch::Inte
     assert_response :success
     assert_select "turbo-frame#provider_authorization turbo-stream[action=refresh]", count: 1
     assert_select "turbo-stream[action=refresh][request-id]", count: 0
-    assert_select "h2", text: "Sign-in status", count: 0
+    assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
     assert_select "a", text: "Manage models", count: 0
     assert_select "section[aria-label=Subscription]", count: 1 do
       assert_select "button", text: "Disconnect", count: 1
@@ -153,20 +153,20 @@ class Admin::ModelProviders::AuthorizationsControllerTest < ActionDispatch::Inte
       get path
       assert_response :success
       assert_select "turbo-stream[action=refresh]", count: 0
-      assert_select "h2", text: "Subscription connected", count: 1
-      assert_select "h2", text: "Sign-in status", count: 0
+      assert_select "[role=status]", text: "Subscription connected", count: 1
+      assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
       assert_select "a", text: "Manage models", count: path == exact ? 1 : 0
     end
 
     get @path
-    assert_select "h2", text: "Sign-in status", count: 0
+    assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
     assert_select "a[href=?]", admin_model_provider_path(AUTH::PROVIDER_ID, anchor: "provider-models"), text: "Manage models"
 
     AUTH::AcceptSession.call(account: @account, issuing_user: @owner, kind: "device_start", restart: true)
     get exact, headers: { "Turbo-Frame" => "provider_authorization" }
     assert_response :success
     assert_select "turbo-stream[action=refresh]", count: 0
-    assert_select "h2", text: "Sign-in status", count: 0
+    assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
     assert_select "p", text: "This sign-in finished. The current subscription status is shown above."
     assert_predicate session.reload, :completed?
   end
@@ -181,8 +181,8 @@ class Admin::ModelProviders::AuthorizationsControllerTest < ActionDispatch::Inte
       session.terminalize(state: state, outcome: "test-#{state}")
       get admin_model_provider_path(AUTH::PROVIDER_ID)
       assert_response :success
-      assert_select "h2", text: "Subscription connected"
-      assert_select "h2", text: "Sign-in status", count: 0
+      assert_select "[role=status]", text: "Subscription connected"
+      assert_select "h1, h2, h3, h4, h5, h6", text: "Sign-in status", count: 0
       assert_select "p", text: description
       assert_select "section[aria-label=Subscription]" do
         assert_select "button", text: "Disconnect", count: 1
@@ -204,7 +204,7 @@ class Admin::ModelProviders::AuthorizationsControllerTest < ActionDispatch::Inte
 
     assert_response :success
     assert_select "section[aria-label=Subscription]", count: 1 do
-      assert_select "h2", text: "No subscription connected"
+      assert_select "[role=status]", text: "No subscription connected"
       assert_select "button", text: "Connect", count: 1
       assert_select "button", text: "Disconnect", count: 0
     end

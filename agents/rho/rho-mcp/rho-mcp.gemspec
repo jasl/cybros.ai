@@ -40,7 +40,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rho-env"
   # Pin to the minor series because rho-mcp subclasses the official stdio and HTTP
   # transports and tests the SDK hooks those subclasses rely on.
-  spec.add_dependency "mcp", "~> 1.11.0"
+  spec.add_dependency "mcp", "~> 1.14.0"
   # The gem's HTTP transport's two undeclared needs: its env-aware `on_data`
   # (the SSE path) wants Faraday >= 2.1, and its SSE parser is this gem. The
   # adapter is Faraday's DEFAULT (`net_http`) — the one the gem's streaming

@@ -5,6 +5,20 @@ class Runs::ScheduleSweepTest < ActiveJob::TestCase
   include RunLaneTestHelper
   include InvocationHarness
 
+  test "consolidated recovery passes each schedule continuation separately" do
+    pass = Sweeps::Pass.new(counts: {}, cursor: [13, nil], more: true)
+    Runs::ScheduleSweep.stub(:call, pass) do
+      assert_enqueued_with(job: Runs::ScheduleSweepJob, args: [13, nil]) { Sweeps::Maintenance.recover }
+    end
+  end
+
+  test "consolidated recovery preserves the independent spawn relay cursors" do
+    pass = Sweeps::Pass.new(counts: {}, cursor: { "after_id" => 2, "input_after_id" => 7 }, more: true)
+    Runs::Spawn::Relay.stub(:call, pass) do
+      assert_enqueued_with(job: Runs::Spawn::RelayJob, args: [nil, pass.cursor]) { Sweeps::Maintenance.recover }
+    end
+  end
+
   test "both recovery sources stop at their indexed window above retained history" do
     now = Time.current
     common = { account_id: accounts(:cybros).id, workspace_id: workspaces(:shared).id,

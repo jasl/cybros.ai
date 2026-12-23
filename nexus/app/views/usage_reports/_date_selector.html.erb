@@ -1,0 +1,29 @@
+<%# locals: (scope:, from_date:, to_date:, error:, rolling_days:) %>
+<div class="@container/range">
+  <%= tag.details class: "detail-disclosure", open: rolling_days.nil? || error.present? do %>
+    <summary><%= t("usage_reports.date_selector.custom") %></summary>
+    <%= form_with url: usage_path, method: :get do |form| %>
+      <% scope.each do |name, value| %><%= form.hidden_field name, value:, id: nil %><% end %>
+      <fieldset class="min-w-0" aria-describedby="report-date-hint<%= " report-date-error" if error %>">
+        <legend class="sr-only"><%= t("usage_reports.date_selector.custom") %></legend>
+        <div class="grid min-w-0 gap-x-4 gap-y-3 @sm/range:grid-cols-2 @3xl/range:grid-cols-[minmax(0,14rem)_minmax(0,14rem)_auto] @3xl/range:items-end">
+          <div class="min-w-0">
+            <%= form.label :from_date, t("usage_reports.date_selector.from"), class: "form-label" %>
+            <%= form.date_field :from_date, value: from_date, class: "form-input w-full", required: true %>
+          </div>
+          <div class="min-w-0">
+            <%= form.label :to_date, t("usage_reports.date_selector.to"), class: "form-label" %>
+            <%= form.date_field :to_date, value: to_date, class: "form-input w-full", required: true %>
+          </div>
+          <div class="@sm/range:col-span-2 @3xl/range:col-span-1">
+            <%= form.submit t("usage_reports.date_selector.apply"), name: nil, class: "action-primary" %>
+          </div>
+        </div>
+        <p id="report-date-hint" class="description-text mt-2"><%= t("usage_reports.date_selector.hint") %></p>
+        <% if error %>
+          <p id="report-date-error" class="notice-error mt-3" role="alert"><%= t("usage_reports.date_selector.errors.#{error}") %></p>
+        <% end %>
+      </fieldset>
+    <% end %>
+  <% end %>
+</div>

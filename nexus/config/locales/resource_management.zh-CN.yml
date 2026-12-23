@@ -18,9 +18,10 @@ zh-CN:
     deployed: 连接已部署的程序
     deploy_instructions: 按部署指南安装并启动 Runner，然后在程序中发起连接。打开程序提供的验证链接，或在下方输入设备码。
     deployment_guide: Runner 部署指南
+    code_heading: 输入设备代码
     enter_code: 我已有设备码
-    scope: 新的独立 Runner 默认仅供你管理的 Agent 使用。账号管理员接入自己管理的 Runner 时可选择账号共享。重新连接保留现有使用范围。
-    bundled: 应用的 Local Runner 能力复用应用连接，请在 Agents 中管理该连接。只有需要独立执行环境时，才在此接入独立 Runner。
+    scope: 新的独立 Runner 默认仅供你管理的 Agent 使用。账户管理员接入自己管理的 Runner 时可选择账户共享。重新连接保留现有使用范围。
+    bundled: 应用的 Local Runner 能力复用应用连接，请在「Agent」页面中管理该连接。仅在需要独立执行环境时，才在此接入独立 Runner。
     check: 检查连接并开始使用
-    check_instructions: 程序领取凭证后，打开 Runner 详情查看凭证、最近联系和保存的能力。这些事实不能证明执行成功。请在应用或 SDK 中为新工作选择 Runner，再在此检查对应的运行和任务。
+    check_instructions: 程序领取凭据后，可打开 Runner 详情查看凭据、最近联系时间和已保存的能力。这些信息不代表执行成功；请在应用或 SDK 中为新工作选择该 Runner，再在此检查对应的运行和任务。
     refresh: 刷新连接状态

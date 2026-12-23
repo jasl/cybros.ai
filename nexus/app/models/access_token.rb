@@ -94,7 +94,7 @@ class AccessToken < ApplicationRecord
       wire = DIGESTED.parse(raw)
       return nil unless wire
 
-      token = includes(:refresh_token_family, user: :identity)
+      token = eager_load(:refresh_token_family, user: [:identity, :steward])
         .find_by(lookup_id: wire.lookup_id)
       token if token && DIGESTED.digest_matches?(token.secret_digest, lookup_id: wire.lookup_id, secret: wire.secret)
     end

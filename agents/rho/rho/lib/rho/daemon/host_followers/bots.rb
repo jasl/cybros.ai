@@ -7,6 +7,7 @@ module Rho
       module Bots
         BOT_CONVERSATIONS_NAMESPACE = "rho.bot_conversations".freeze
         BOT_OPERATION_RETENTION = 86_400
+        PersonalTarget = Data.define(:public_id, :name, :display_name, :description, :answering_user_public_id)
         BOT_COMMAND_FIELDS = {
           "current" => %w[agent_public_id operation_id],
           "new" => %w[agent_public_id operation_id home_workspace_public_id],
@@ -28,8 +29,23 @@ module Rho
             bot = editable_bot(client, fields["agent_public_id"].to_s)
             next bot if bot in Refusal
 
-            projection = named_listing(client, workspace).fetch(:bots).find { |row| row.fetch(:public_id) == bot.public_id }
             settings = bot_settings(client, bot.public_id).read
+            projection = if bot.public_id == BotSettings::PERSONAL_ID
+              home_id = settings.home_workspace_public_id || workspace
+              {
+                public_id: BotSettings::PERSONAL_ID,
+                name: "personal",
+                handle: "personal",
+                display_name: "Personal Agent",
+                description: "Direct personal reach for the owner.",
+                audience: "owner",
+                home_workspace_public_id: home_id,
+                model: @context.config.default_model,
+                subagent: settings.subagent,
+              }
+            else
+              named_listing(client, workspace).fetch(:bots).find { |row| row.fetch(:public_id) == bot.public_id }
+            end
             current = bot_document(client, bot.public_id).read.to_h["current"]
             welcome = settings.welcome_message || "Hello, I'm #{bot.display_name || bot.name}. #{bot.description}"
             [200, { bot: projection, current: current, effective_welcome_message: welcome }]
@@ -49,7 +65,8 @@ module Rho
             next bot if bot in Refusal
 
             archived = %w[1 true].include?(fields["archived"]) if fields.key?("archived")
-            page = client.conversations.list(answering_user_public_id: bot.public_id,
+            answerer_id = bot.public_id == BotSettings::PERSONAL_ID ? @context.own_user_public_id : bot.public_id
+            page = client.conversations.list(answering_user_public_id: answerer_id,
               metadata_key: BotSettings::CONVERSATION_METADATA_KEY, metadata_value: bot.public_id,
               after: fields["after"], limit: limit, archived: archived, order_by: "last_activity_at", order: "desc")
             [200, { conversations: page.items.map { |row| Extensions::Ops::Conversations.summary(row, ctx).merge(bot_public_id: bot.public_id) },
@@ -72,6 +89,37 @@ module Rho
           end
         end
 
+        def channel_bot_conversation(client, target, workspace)
+          bot = editable_bot(client, target, allow_name: true)
+          raise Channels::Error, bot.message if bot in Refusal
+
+          bot_settings_gate(client, bot.public_id) do
+            current = bot_document(client, bot.public_id).read.to_h["current"]
+            if current
+              conversation = bot_conversation(client, current).fetch
+              unless conversation.archived?
+                raise Channels::Error, "Target agent is active in another workspace" unless conversation.workspace_public_id == workspace
+                next conversation
+              end
+            end
+            home = bot_settings(client, bot.public_id).read.home_workspace_public_id
+            raise Channels::Error, "Target agent has a different home workspace" if home && home != workspace
+
+            answer = switch_bot(client, bot, "current", { "operation_id" => SecureRandom.uuid_v7, "workspace_public_id" => workspace })
+            raise Channels::Error, answer.message if answer in Refusal
+
+            bot_conversation(client, answer.fetch(:current)).fetch
+          end
+        end
+
+        def personal_desk(client:, workspace_public_id:, **options)
+          bot_settings_gate(client, BotSettings::PERSONAL_ID) do
+            current = bot_document(client, BotSettings::PERSONAL_ID).read.to_h["current"]
+            current_id = current["public_id"] if current && current["workspace_public_id"] == workspace_public_id
+            desk_store(client).ensure_personal_desk(client: client, workspace_public_id: workspace_public_id, current_id: current_id, **options)
+          end
+        end
+
         # Settings writes share the switch gate. A later Home edit must not be
         # overwritten by recovery of an earlier /workspace switch.
         def bot_settings_gate(client, agent_public_id)
@@ -82,6 +130,10 @@ module Rho
         end
 
         private
+
+          def desk_store(client)
+            Channels.new(store: -> { client.profile.store_entries }, clock: @clock)
+          end
 
           def bot_open_refusal(client, answerer)
             return if answerer.nil? || answerer.public_id == @context.own_user_public_id
@@ -96,11 +148,20 @@ module Rho
               message: "Open this Bot through its current conversation, or create a new Bot conversation")
           end
 
-          def editable_bot(client, public_id)
+          def editable_bot(client, public_id, allow_name: false)
             return Refusal.malformed("agent_public_id is required") if public_id.empty?
+            if public_id == BotSettings::PERSONAL_ID
+              return PersonalTarget.new(
+                public_id: BotSettings::PERSONAL_ID,
+                name: "personal",
+                display_name: "Personal Agent",
+                description: "Direct personal reach for the owner.",
+                answering_user_public_id: @context.own_user_public_id,
+              )
+            end
 
             row = client.profile.agents.list.find do |candidate|
-              candidate.public_id == public_id && candidate.derived_from_public_id == @context.own_user_public_id &&
+              (candidate.public_id == public_id || (allow_name && candidate.name == public_id)) && candidate.derived_from_public_id == @context.own_user_public_id &&
                 !registered_names.include?(candidate.name)
             end
             row || Refusal.new(status: 404, code: "not_found", message: "No editable Bot with public id #{public_id}")
@@ -167,7 +228,8 @@ module Rho
                 return Refusal.malformed("conversation_public_id and workspace_public_id are required")
               end
               source = bot_conversation(client, locator).fetch
-              unless source.metadata[BotSettings::CONVERSATION_METADATA_KEY] == bot.public_id && source.answering_user_public_id == bot.public_id && !source.subagent? && !source.side?
+              expected_answerer = bot.public_id == BotSettings::PERSONAL_ID ? @context.own_user_public_id : bot.public_id
+              unless source.metadata[BotSettings::CONVERSATION_METADATA_KEY] == bot.public_id && source.answering_user_public_id == expected_answerer && !source.subagent? && !source.side?
                 return Refusal.new(status: 409, code: "bot_conversation_mismatch", message: "Choose a root conversation from this Bot's history")
               end
               if action == "resume"
@@ -179,17 +241,25 @@ module Rho
             end
 
             settings = bot_settings(client, bot.public_id).read
-            workspace_id = fields.fetch("home_workspace_public_id", settings.home_workspace_public_id)
+            default_home = settings.home_workspace_public_id
+            if default_home.to_s.empty? && bot.public_id == BotSettings::PERSONAL_ID
+              default_home = client.workspaces.list(limit: 1).items.first&.public_id
+            end
+            workspace_id = fields.fetch("home_workspace_public_id") { fields.fetch("workspace_public_id", default_home) }
             if workspace_id.to_s.empty?
               return Refusal.new(status: 409, code: "bot_home_required", message: "Choose this Bot's Home Workspace before opening its conversation")
             end
             workspace = Workspaces.fetch(client, workspace_id)
             return workspace if workspace in Refusal
 
-            runner = settings.audience == "external" ? nil : @context.runner_selection({})
+            audience = bot.public_id == BotSettings::PERSONAL_ID ? "owner" : settings.audience
+            answerer_id = bot.public_id == BotSettings::PERSONAL_ID ? @context.own_user_public_id : bot.public_id
+            meta = { BotSettings::CONVERSATION_METADATA_KEY => bot.public_id }
+            meta["rho.surface"] = Channels::PERSONAL_DESK_SURFACE if bot.public_id == BotSettings::PERSONAL_ID
+            runner = audience == "external" ? nil : @context.runner_selection({})
             pending.merge("workspace_public_id" => workspace_id,
-              "create" => { "answering_user_public_id" => bot.public_id, "metadata" => { BotSettings::CONVERSATION_METADATA_KEY => bot.public_id },
-                "default_runner_executor_public_id" => runner, "memory_context" => Speakers.memory_context(audience: settings.audience) })
+              "create" => { "answering_user_public_id" => answerer_id, "metadata" => meta,
+                "default_runner_executor_public_id" => runner, "memory_context" => Speakers.memory_context(audience: audience) })
           end
 
           def recover_bot_switch(client, public_id)
@@ -202,6 +272,9 @@ module Rho
               created = if pending["source"]
                 bot_conversation(client, pending.fetch("source")).fork(idempotency_key: pending.fetch("operation_id"),
                   **pending.fetch("fork").transform_keys(&:to_sym)).conversation
+              elsif public_id == BotSettings::PERSONAL_ID && pending.fetch("action") == "current"
+                desk_store(client).ensure_personal_desk(client: client, workspace_public_id: pending.fetch("workspace_public_id"),
+                  default_runner_executor_public_id: pending.fetch("create")["default_runner_executor_public_id"])
               else
                 client.workspace(pending.fetch("workspace_public_id")).conversations.create(idempotency_key: pending.fetch("operation_id"),
                   **pending.fetch("create").transform_keys(&:to_sym)).conversation
@@ -233,6 +306,7 @@ module Rho
                 bot_conversation(client, previous).archive
               end
             end
+            desk_store(client).select_personal_desk(conversation) if public_id == BotSettings::PERSONAL_ID
             adopt_bot_conversation(client, conversation)
             document.change do |value|
               value["current"] = selected
@@ -263,7 +337,7 @@ module Rho
           # steer can use the kernel's existing authority.
           def admit_bot_input(client, document, hosted)
             public_id = document&.metadata&.[](BotSettings::CONVERSATION_METADATA_KEY)
-            return yield(true) unless public_id
+            return yield(true) unless public_id && public_id != BotSettings::PERSONAL_ID
 
             with_bot_gate(public_id) do
               recovered = recover_bot_switch(client, public_id)

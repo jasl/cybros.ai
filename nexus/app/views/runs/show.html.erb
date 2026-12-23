@@ -1,41 +1,70 @@
 <% content_for :title, t("runs_console.title", id: @run.public_id.first(8)) %>
-<%= tag.div class: "space-y-6", data: run_refresh_data(@run) do %>
-  <%= render "runs/header", run: @run, actions: @actions %>
-  <%= current_agent_configuration_link(@run.answering_user, class: "link link-hover text-sm") %>
-  <details class="rounded-box border border-base-300 p-4">
-    <summary class="cursor-pointer font-medium"><%= t("work_reading.captured_configuration") %></summary>
-    <%= render "work/captured_configuration", configuration: @run.agent_configuration, initial_model: @run.variant, actual_model: @current_model, model_selection: @run.model_selection, fallback_models: @run.fallback_models, approval_mode: @run.approval_mode, conversation_reach: @run.conversation_reach %>
-  </details>
-  <% if @run.details_pruned_at %><p class="alert"><%= t("runs_console.details_pruned") %></p><% end %>
-  <%= render "shared/facts_panel", facts: {
-    t("runs_console.identifier") => @run.public_id,
-    t("runs_console.status") => work_status_label(@run.status),
-    t("runs_console.attention") => @run.attention_reason.presence || t("runs_console.none"),
-    t("runs_console.failure") => @run.failure_reason.presence || t("runs_console.none"),
-    t("runs_console.actor") => @run.creating_user.display_name,
-    t("runs_console.created") => l(@run.created_at, format: :long),
-    t("runs_console.started") => @run.started_at ? l(@run.started_at, format: :long) : t("runs_console.not_started"),
-    t("runs_console.completed") => @run.completed_at ? l(@run.completed_at, format: :long) : t("runs_console.not_finished"),
-    t("runs_console.updated") => l(@run.updated_at, format: :long),
-  } %>
-  <% unless @run.details_pruned_at %>
-    <% if @attention_tasks.any? %>
-      <section class="space-y-3" aria-label="<%= t('work_console.attention') %>">
-        <h2 class="font-medium"><%= t("work_console.attention") %></h2>
-        <% @attention_tasks.each do |task| %>
-          <p><%= link_to "#{work_status_label(task.status)} · #{task.node_key}", run_task_path(@run, task.node_key, return_to: request.fullpath), class: "link link-hover" %></p>
-        <% end %>
-      </section>
-    <% end %>
-    <section class="space-y-3" aria-label="<%= t('runs_console.output') %>">
-      <h2 class="font-medium"><%= t("runs_console.output") %></h2>
-      <% @result_tasks.each do |task| %>
-        <article class="space-y-3 rounded-box border border-base-300 p-4">
-          <%= render "work/content", text: task.output_preview if task.output_preview.present? %>
-          <%= link_to t("management_console.execution_details"), run_task_path(@run, task.node_key, return_to: request.fullpath), class: "link link-hover text-sm" %>
-        </article>
-      <% end %>
-      <% if @result_tasks.empty? %><p class="text-sm text-base-content/60"><%= t("runs_console.no_rounds") %></p><% end %>
-    </section>
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%
+  return_target = work_return_path(workspace_runs_path(@run.workspace))
+  issue = if @run.attention_reason.present?
+    t("work_console.attention_reason", reason: work_reason_label(@run.attention_reason))
+  elsif @run.failure_reason.present?
+    t("runs_console.failure_detail", key: work_reason_label(@run.failure_reason))
+  end
+%>
+<%= render layout: "runs/shell", locals: { run: @run, actions: @actions, current: :overview } do %>
+  <% if issue %>
+    <%= render "shared/alert", tone: :warning, icon: "heroicons--exclamation-triangle-20-solid", title: issue %>
   <% end %>
+  <% if @run.details_pruned_at %>
+    <%= render "shared/alert", tone: :info, icon: "heroicons--information-circle-20-solid", title: t("runs_console.details_pruned") %>
+  <% else %>
+    <div class="grid min-w-0 items-start gap-x-10 gap-y-8 @4xl/inspector:grid-cols-[minmax(0,1fr)_18rem]">
+      <%= turbo_frame_tag "task_inspector", target: "_top", autoscroll: true, data: { autoscroll_block: "start" }, class: "block min-w-0" do %>
+        <div class="scroll-mt-20 space-y-5 sm:space-y-8">
+          <div class="@4xl/inspector:hidden">
+            <%= link_to t("runs_console.trace"), "#run-execution-trace", class: "action-secondary action-small", data: { turbo: false } %>
+          </div>
+          <% if @attention_tasks.any? %>
+            <section aria-label="<%= t('work_console.attention') %>">
+              <h2 class="section-heading mb-4"><%= t("work_console.attention") %></h2>
+              <ul role="list" class="ruled-list">
+                <% @attention_tasks.each do |task| %>
+                  <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <%= link_to task.node_key,
+                          run_task_path(@run, task.node_key, return_to: request.fullpath),
+                          class: "text-link font-mono body-copy font-medium wrap-anywhere",
+                          data: { turbo_frame: "task_inspector", turbo_action: "advance" } %>
+                    <%= work_status_badge(task.status) %>
+                  </li>
+                <% end %>
+              </ul>
+            </section>
+          <% end %>
+
+          <section class="space-y-3" aria-label="<%= t('runs_console.output') %>">
+            <h2 class="section-heading"><%= t("runs_console.output") %></h2>
+            <% if @result_tasks.any? %>
+              <div class="ruled-list">
+                <% @result_tasks.each do |task| %>
+                  <article class="space-y-3 py-5">
+                    <%= render "work/content", text: task.output_preview if task.output_preview.present? %>
+                    <%= link_to t("management_console.execution_details"),
+                          run_task_path(@run, task.node_key, return_to: request.fullpath),
+                          class: "text-link body-copy",
+                          data: { turbo_frame: "task_inspector", turbo_action: "advance" } %>
+                  </article>
+                <% end %>
+              </div>
+            <% else %>
+              <%= render "shared/empty_state", title: t("runs_console.no_output") %>
+            <% end %>
+          </section>
+        </div>
+      <% end %>
+
+      <%= render "runs/trace_rail", run: @run, tasks: @trace_tasks, active_key: nil, return_to: return_target %>
+    </div>
+  <% end %>
+  <div class="ruled-list max-w-3xl">
+    <%= render "runs/summary", run: @run, current_model: @current_model %>
+  </div>
 <% end %>

@@ -513,3 +513,68 @@ pub struct ConversationLinkPage {
     pub items: Vec<ConversationLink>,
     pub next_after: Option<String>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ThreadSubscription {
+    pub public_id: String,
+    pub conversation_public_id: String,
+    pub source_key: String,
+    pub thread_key: String,
+    pub mode: String,
+    pub stopped_at: Option<String>,
+    pub created_at: String,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ExternalTrigger {
+    pub public_id: String,
+    pub source_key: String,
+    pub external_id: String,
+    pub thread_key: Option<String>,
+    pub actor_id: Option<String>,
+    pub actor_kind: String,
+    pub addressed: bool,
+    #[serde(default)]
+    pub disposition: JsonObject,
+    pub created_at: String,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TriggerIngestion {
+    pub outcome: String,
+    pub trigger: ExternalTrigger,
+    pub fanned_out_conversation_public_ids: Vec<String>,
+    pub routed_conversation_public_id: Option<String>,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TriggerHandback {
+    pub queued: bool,
+    #[serde(default)]
+    pub disposition: JsonObject,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OutboxMessage {
+    pub public_id: String,
+    pub conversation_public_id: Option<String>,
+    pub channel_key: String,
+    pub thread_key: String,
+    pub purpose: String,
+    pub status: String,
+    pub body: String,
+    #[serde(default)]
+    pub metadata: JsonObject,
+    pub attempts_count: i64,
+    pub last_error: Option<String>,
+    pub dropped_reason: Option<String>,
+    pub next_attempt_at: Option<String>,
+    pub sent_at: Option<String>,
+    pub dropped_at: Option<String>,
+    pub created_at: String,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}

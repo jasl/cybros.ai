@@ -77,7 +77,7 @@ class AgentAPI::ConversationExportTest < ActiveSupport::TestCase
     assert_equal count, records.last.fetch("counts").fetch("input")
   end
 
-  test "retained steer entries span pages without loading a complete body or repeating positions" do
+  test "retained steer entries stream in order without instantiating a complete body or repeating positions" do
     seam = create_run_backed_turn(conversation: @conversation, acting_user: @human,
       turn_status: "completed", variant_status: "completed", run_status: "completed")
     count = AgentAPI::ConversationExport::PAGE_SIZE + 3
@@ -86,7 +86,7 @@ class AgentAPI::ConversationExportTest < ActiveSupport::TestCase
     assert_predicate body, :accepted?, body.refusal.inspect
     loads = []
     subscriber = ->(*, payload) do
-      loads << payload.fetch(:record_count) if payload.fetch(:class_name) == "ContentBodyEntry"
+      loads << payload.fetch(:record_count) if payload.fetch(:class_name) == "ContentBody"
     end
     records = ActiveSupport::Notifications.subscribed(subscriber, "instantiation.active_record") { stream_records }
 
@@ -94,7 +94,7 @@ class AgentAPI::ConversationExportTest < ActiveSupport::TestCase
     assert_equal (0...count).to_a, steers.pluck("position")
     assert_equal payloads, steers.map { |record| record.fetch("steer") }
     assert steers.all? { |record| record.fetch("variant_public_id") == seam.variant.public_id }
-    assert_operator loads.max, :<=, AgentAPI::ConversationExport::PAGE_SIZE
+    assert_empty loads
   end
 
   test "task and edge frontiers stay closed when later work is appended during consumption" do

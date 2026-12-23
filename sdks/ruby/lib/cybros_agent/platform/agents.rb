@@ -36,6 +36,9 @@ module CybrosAgent
         APIKey => { public_id: :string, name: :string, note: :nullable_string, plane: :string,
           created_at: :string, last_used_at: :nullable_string, revoked_at: :nullable_string, usable: :boolean },
         APIKeyGrant => { api_key: [:shape, APIKey], secret: :string },
+        UsageCounters => AdministrationProjections::SHAPES.fetch(UsageCounters),
+        UserUsageBreakdown => AdministrationProjections::SHAPES.fetch(UserUsageBreakdown),
+        UserQuota => AdministrationProjections::SHAPES.fetch(UserQuota),
       }.freeze
     end
 
@@ -78,8 +81,9 @@ module CybrosAgent
         shape(AgentConfigurationSnapshot, @dispatch.call("#{@path}/configuration"))
       end
 
-      def budgets
-        Budgets.new(dispatch: @dispatch, path: "#{@path}/budgets")
+      def set_cost_limit(amount:, period: Api::UNSET)
+        payload = fields(amount: amount, period: period)
+        shape(UserQuota, @dispatch.call("#{@path}/cost_limit", method: :put, body: { "cost_limit" => payload }), "user")
       end
 
       def revoke_connection = transition("connection_revocation")

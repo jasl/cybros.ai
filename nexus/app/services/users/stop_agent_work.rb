@@ -7,6 +7,7 @@ module Users
       "'canceling'::text, 'paused'::text, 'needs_attention'::text])".freeze
 
     def self.call(...) = new(...).call
+    def self.pending?(...) = new(...).pending?
 
     def initialize(user_id: nil, conversation_after_id: 0, loop_after_id: 0, batch: BATCH)
       @user_id = user_id
@@ -31,7 +32,49 @@ module Users
       )
     end
 
+    def pending?
+      return false unless removed_agents.exists?
+
+      pending_conversations? || pending_loops? || pending_invocations? || pending_executor_work?
+    end
+
     private
+
+      # Each bounded window advances by its last id; reaching a short window
+      # exhausts that work stream without retaining rows between requests.
+      def pending_conversations?
+        after_id = 0
+        loop do
+          ids = Turn.active.where(conversation_id: (after_id + 1)..)
+            .order(:conversation_id).limit(@batch).pluck(:conversation_id)
+          return true if related_conversations(ids).any?
+          return false if ids.length < @batch
+
+          after_id = ids.last
+        end
+      end
+
+      def pending_loops?
+        after_id = 0
+        loop do
+          ids = Run.where(LIVE_LOOPS_SQL).where(id: (after_id + 1)..)
+            .order(:id).limit(@batch).pluck(:id)
+          return true if related_loops(ids).any?
+          return false if ids.length < @batch
+
+          after_id = ids.last
+        end
+      end
+
+      def pending_invocations?
+        ModelInvocation.nonterminal.where(creating_user_id: removed_agents.select(:id)).exists?
+      end
+
+      def pending_executor_work?
+        Executor.live.where(agent_id: removed_agents.select(:id)).any? do |executor|
+          executor.holds_addressed_work? || executor.holds_claimed_work?
+        end
+      end
 
       def finished
         Sweeps::Pass.new(counts: { scanned: 0, conversations_stopped: 0, loops_stopped: 0 },

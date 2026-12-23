@@ -2,11 +2,44 @@ en:
   usage_reports:
     title: Work usage
     summary: Recent usage
+    member_scope: Model usage in Conversations you can read.
+    coverage: What this report covers
+    date_selector:
+      presets: Date range presets
+      preset: Last %{days} days
+      short_preset: '%{days} days'
+      custom: Custom range
+      from: Start date
+      to: End date
+      apply: Apply date range
+      hint: Choose up to 90 days. Both dates are included, using UTC.
+      period: "%{from} to %{to} (UTC)"
+      rolling_period: "%{range} · Updated %{at}"
+      errors:
+        invalid_dates: Enter a valid start date and end date.
+        invalid_preset: Choose a date preset or enter a custom range.
+        window_invalid: The end date must be on or after the start date.
+        window_too_wide: Choose a date range of 90 days or fewer.
+    model_breakdown:
+      title: Usage by model
+      select_hint: Select a model to filter recent attempts below.
+      empty_page: No models on this page.
+    recent_attempts:
+      title: Recent model usage
+      recorded_at: Recorded at
+      empty: No model attempts recorded in this date range.
+      empty_model: No attempts for this model in this date range.
+      empty_page: No attempts on this page.
+      filtered_by: Filtered by %{model}
+      clear_model_filter: Clear model filter
+      unavailable: Not available
     export: Export usage
-    window_limit: "Choose up to 90 days. Times are in UTC; the end time is excluded. The dates above start with the same seven-day period as the summary."
+    date_range: Date range
+    optional_filters: Optional filters
+    file_options: File options
+    window_limit: Choose up to 90 days in UTC. The end time is excluded. The initial times match the report.
     export_note: "Download a detailed report of the data still available. Choose dates and optional filters for the file below. The download is compressed JSON Lines; attachments are downloaded separately."
     totals_note: "Includes retries. Missing token counts and costs are not estimated in these totals."
     download: Download report
     diagnostics: Download diagnostics
     data_download: Download Workspace data
-    execution: "%{count} readable Runs created in this window; %{pruned} have collected execution details."

@@ -1,16 +1,16 @@
 # Models and providers
 
-Model access is an account-wide setting in Nexus. Owners and administrators configure providers and models; agents discover what is available and choose through their own application. The browser pages are **Settings → System settings → Model providers** (`/admin/model_providers`) and **Cost unit** (`/admin/cost_unit`); [cmctl](cmctl.md) and the [Platform API](../reference/platform-api.md) offer the same operations.
+Model access is an account-wide setting in Nexus. Owners and administrators configure providers and models; agents discover what is available and choose through their own application. The browser pages are **Administration → Model providers** (`/admin/model_providers`) and **Administration → Cost unit** (`/admin/cost_unit`); [cmctl](cmctl.md) and the [Platform API](../reference/platform-api.md) offer the same operations.
 
 ## First usable provider
 
-After first boot, **Overview** offers **Connect an Agent** and **Create Workspace**. An administrator also sees **Configure models** while no text model is available.
+After first boot, **Overview** offers **Connect an Agent** and **Create Workspace**. An administrator also sees **Configure model providers** while no text model is available.
 
 1. **Cost unit** shows the unit configured at owner creation, normally USD. It enables cost estimates and cannot be changed later; an unset unit does not block model use.
-2. Open a provider. For one that needs no credential, choose **Enabled** under **Provider availability**.
-3. For an API-key provider, enter the key and **Save**. A successful save enables the provider. For Codex subscription access, complete the authorization below.
-4. Under **Models**, choose **Visible** or **Hidden** for each model. A visible model also needs an enabled provider and usable credentials before an agent can select it.
-5. Choose **Test** beside a model and **Run connection test**. This sends one fixed request with the saved credentials and may incur charges. Saving configuration alone makes no call.
+2. Open a provider. For one that needs no credential, turn on the **Provider availability** switch.
+3. For an API-key provider, open **Add API key** under **Provider connection**. Enter the key and select **Save** to enable the provider. For Codex subscription access, complete the authorization below.
+4. Under **Models**, use each model’s visibility switch to show or hide it from agents. A visible model also needs an enabled provider and usable credentials before an agent can select it.
+5. Open the model’s **⋮** actions menu, choose **Test**, then choose **Run connection test**. This sends one fixed request with the saved credentials and may incur charges. Saving configuration alone makes no call.
 
 Changing Nexus configuration does not change an agent's default model; select it there and send a request to verify.
 
@@ -20,10 +20,10 @@ rho's browser has a **Nexus** page beside its own Settings, with the same operat
 
 ## Keys, enablement and visibility
 
-- Keys are **write-only**. Nexus shows whether a key is configured, never its bytes. Enter a replacement and **Update** to rotate; **Remove** deletes the credential without changing enablement. Saving a key also enables the provider.
+- Keys are **write-only**. Nexus shows whether a key is configured. Open **Edit API key** to enter a replacement and select **Update**, or select **Remove** to delete the credential. An update enables the provider. Removing a key preserves its enablement setting.
 - **Disabled** makes a provider unavailable for new work while keeping its credentials and models; it also cancels a pending subscription sign-in.
 - **Hidden** opts a model out of agent use: it disappears from agent discovery and new calls are refused, while the definition and pricing stay. Visibility and availability are separate; a shown model can still be unavailable because its provider is disabled or needs authorization.
-- An **invalid** mark (set by discovery or a failed test with unambiguous evidence) hides a model until **Clear invalid mark**. Only structured evidence that a model does not exist or was retired sets it automatically.
+- An **invalid** mark (set by discovery or a failed test with unambiguous evidence) hides a model until you choose **Clear invalid mark** in its actions menu. Only structured evidence that a model does not exist or was retired sets it automatically.
 - Each human may run 10 connection tests in three minutes. A stale form never silently overwrites another administrator's change.
 
 ## Custom providers and models

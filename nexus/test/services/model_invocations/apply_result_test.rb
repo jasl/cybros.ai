@@ -16,7 +16,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     attempt.reload
     assert_equal "completed", attempt.status
     assert_not_nil attempt.terminal_at
-    assert_equal "settled", attempt.settlement_state, "the receipt landing settles the attempt"
+    assert_not_nil receipt_for(attempt), "the receipt lands with the completed attempt"
 
     invocation = attempt.model_invocation.reload
     assert_equal "completed", invocation.status
@@ -26,7 +26,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     assert_predicate body, :sealed?
     assert_equal "Mock: the answer",
       Nexus::InputEntries.from(
-        entries: body.content_body_entries.order(:position).map { _1.content_fragment.payload },
+        entries: body.entry_payloads,
         workload: "text_generation"
       )
   end
@@ -39,7 +39,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     invocation = attempt.model_invocation.reload
     reasoning = invocation.content_bodies.find_by(role: "reasoning")
     assert_not_nil reasoning, "shown reasoning is display evidence"
-    text = reasoning.content_body_entries.sole.content_fragment.payload.fetch("text")
+    text = reasoning.entry_payloads.sole.fetch("text")
     assert_includes text, "weighing the options"
   end
 
@@ -66,7 +66,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
 
     reasoning = attempt.model_invocation.reload.content_bodies.find_by!(role: "reasoning")
     assert_equal "Check the constraints.",
-      reasoning.content_body_entries.sole.content_fragment.payload.fetch("text")
+      reasoning.entry_payloads.sole.fetch("text")
     receipt = receipt_for(attempt)
     assert_equal 5, receipt.output_tokens,
       "Anthropic output is already reasoning-inclusive"
@@ -100,7 +100,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
 
     reasoning = attempt.model_invocation.reload.content_bodies.find_by!(role: "reasoning")
     assert_equal "Check the constraints.",
-      reasoning.content_body_entries.sole.content_fragment.payload.fetch("text")
+      reasoning.entry_payloads.sole.fetch("text")
   end
 
   # THE OTHER FAMILY'S REASONING, which is where every third-party host puts
@@ -132,7 +132,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
 
     reasoning = attempt.model_invocation.reload.content_bodies.find_by(role: "reasoning")
     assert_not_nil reasoning, "shown reasoning is display evidence on every family that shows it"
-    text = reasoning.content_body_entries.sole.content_fragment.payload.fetch("text")
+    text = reasoning.entry_payloads.sole.fetch("text")
     assert_includes text, "seventeen times twenty-three"
   end
 
@@ -163,7 +163,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     assert_equal 2, invocation.output_files.count
     assert_equal png_bytes, invocation.output_files.first.download
     body = invocation.content_bodies.find_by(role: "response")
-    assert_includes body.content_body_entries.sole.content_fragment.payload.fetch("text"),
+    assert_includes body.entry_payloads.sole.fetch("text"),
       "a calmer cat"
   end
 
@@ -252,7 +252,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     assert_equal "completed", invocation.status
     payload = JSON.parse(
       invocation.content_bodies.find_by(role: "response")
-        .content_body_entries.sole.content_fragment.payload.fetch("text")
+        .entry_payloads.sole.fetch("text")
     )
     assert_equal [0.1, 0.2, 0.3], payload.dig("embeddings", 0, "embedding")
   end
@@ -499,7 +499,7 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     assert_equal 1, invocation.output_files.count
     assert_equal png_bytes, invocation.output_files.sole.download
     response = invocation.content_bodies.find_by!(role: "response")
-    assert_includes response.content_body_entries.sole.content_fragment.payload.fetch("text"),
+    assert_includes response.entry_payloads.sole.fetch("text"),
       "the usable image"
   end
 
@@ -585,13 +585,13 @@ class ModelInvocations::ApplyResultTest < ActiveJob::TestCase
     assert_equal "completed", invocation.status
     body = invocation.content_bodies.find_by(role: "response")
     assert_equal "the spoken words",
-      body.content_body_entries.sole.content_fragment.payload.fetch("text")
+      body.entry_payloads.sole.fetch("text")
   end
 
   private
 
     def trace_envelope(attempt)
       attempt.model_invocation.reload.content_bodies.find_by!(role: "reasoning_trace")
-        .content_body_entries.sole.content_fragment.payload
+        .entry_payloads.sole
     end
 end

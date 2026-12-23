@@ -39,7 +39,7 @@ class Schedules::RecoveryTest < ActiveJob::TestCase
     assert_equal "conversation_archived", blocked.reload.last_error_code
     assert_equal 1, ready.execution_conversations.count
     assert_empty future.execution_conversations
-    assert_equal "Schedules::DispatchDueJob", recurring_schedule.fetch("dispatch_due_schedules").fetch("class")
+    assert_equal "Sweeps::RecoveryJob", recurring_schedule.fetch("kernel_recovery_sweep").fetch("class")
   end
 
   test "an exceptional source does not starve the rest of a recovery window" do

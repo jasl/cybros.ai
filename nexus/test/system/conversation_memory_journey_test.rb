@@ -15,7 +15,8 @@ class ConversationMemoryJourneyTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
         width: width, height: 1000, deviceScaleFactor: 1, mobile: width == 390)
       visit conversation_url(conversation)
-      assert_selector "summary", text: "Memory bindings"
+      assert_no_selector "section[aria-label='Current selection']"
+      find("summary", text: "Memory bindings", exact_text: true).click
       within("section[aria-label='Current selection']") { assert_text "No available memory bindings." }
       within("section[aria-label='Active execution']") do
         assert_text "project/"

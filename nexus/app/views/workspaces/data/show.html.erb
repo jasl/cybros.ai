@@ -1,20 +1,22 @@
-<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.title") } do %>
-  <p class="text-sm text-base-content/70"><%= t("data_console.description") %></p>
-  <%= link_to t("usage_reports.data_download"), workspace_data_export_path(@workspace), class: "btn btn-outline btn-sm", data: { turbo: false } %>
-  <div class="grid gap-4 md:grid-cols-2">
+<% download = link_to t("usage_reports.data_download"), workspace_data_export_path(@workspace), class: "action-secondary", data: { turbo: false } %>
+<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.title"), description: t("data_console.description"), actions: download } do %>
+  <ul role="list" class="ruled-list">
     <% [[:memory, memory_collections_path(workspace_public_id: @workspace.public_id)], [:character, workspace_character_path(@workspace)], [:store, workspace_store_entries_path(@workspace)]].each do |kind, path| %>
-      <section class="rounded-box border border-base-300 p-4 space-y-3">
-        <h2 class="font-medium"><%= link_to t("data_console.#{kind}.title"), path, class: "link link-hover" %></h2>
-        <p class="text-sm text-base-content/70"><%= t("data_console.#{kind}.description") %></p>
-      </section>
+      <li class="relative flex items-center justify-between gap-x-6 py-5 hover:bg-zinc-950/2.5 dark:hover:bg-white/2.5">
+        <div class="min-w-0">
+          <h2 class="section-heading"><%= link_to t("data_console.#{kind}.title"), path, class: "row-link hover:underline" %></h2>
+          <p class="mt-1 max-w-prose description-text"><%= t("data_console.#{kind}.description") %></p>
+        </div>
+        <span class="iconify heroicons--chevron-right-20-solid size-5 shrink-0 text-zinc-400" aria-hidden="true"></span>
+      </li>
     <% end %>
-    <section class="rounded-box border border-base-300 p-4 space-y-3">
-      <h2 class="font-medium"><%= t("data_console.attachments.title") %></h2>
-      <p class="text-sm text-base-content/70"><%= t("data_console.attachments.description") %></p>
-      <div class="flex flex-wrap gap-3 text-sm">
-        <%= link_to t("data_console.attachments.conversations"), workspace_conversations_path(@workspace), class: "link link-hover" %>
-        <%= link_to t("data_console.attachments.runs"), workspace_runs_path(@workspace), class: "link link-hover" %>
+    <li class="space-y-2 py-5">
+      <h2 class="section-heading"><%= t("data_console.attachments.title") %></h2>
+      <p class="max-w-prose description-text"><%= t("data_console.attachments.description") %></p>
+      <div class="flex flex-wrap gap-x-4 gap-y-2 body-copy">
+        <%= link_to t("data_console.attachments.conversations"), workspace_conversations_path(@workspace), class: "text-link" %>
+        <%= link_to t("data_console.attachments.runs"), workspace_runs_path(@workspace), class: "text-link" %>
       </div>
-    </section>
-  </div>
+    </li>
+  </ul>
 <% end %>

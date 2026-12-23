@@ -93,10 +93,10 @@ module Conversations
       # at FillCost's rate — the tail is small, and the prefix is the
       # provider's own number.
       def tail_cost(node, source:)
-        entries = node.invocation_body("request")&.content_body_entries.to_a
-        replayed = source&.invocation_body("request")&.content_body_entries&.count.to_i
-        entries.drop(replayed).sum do |entry|
-          (Nexus::CanonicalJson.bytesize(entry.content_fragment.payload) / 4.0).ceil
+        entries = node.invocation_body("request")&.entry_payloads.to_a
+        replayed = source&.invocation_body("request")&.entry_payloads&.length.to_i
+        entries.drop(replayed).sum do |payload|
+          (Nexus::CanonicalJson.bytesize(payload) / 4.0).ceil
         end
       end
     end

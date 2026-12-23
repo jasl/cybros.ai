@@ -1,0 +1,8 @@
+<%# locals: (title:, description:, id:) %>
+<section aria-labelledby="<%= id %>-heading" class="grid min-w-0 gap-x-8 gap-y-6 border-t border-zinc-950/5 pt-6 first:border-zinc-950/10 @xl/settings-content:grid-cols-2 @xl/settings-content:pt-10 dark:border-white/5 dark:first:border-white/10">
+  <div>
+    <h2 id="<%= id %>-heading" class="section-heading"><%= title %></h2>
+    <p id="<%= id %>-description" class="description-text mt-1"><%= description %></p>
+  </div>
+  <div class="min-w-0 space-y-6"><%= yield %></div>
+</section>

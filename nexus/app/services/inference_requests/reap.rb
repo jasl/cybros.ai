@@ -40,7 +40,7 @@ module InferenceRequests
       # A pending settlement has a receipt writer that may not have run,
       # and it holds no invocation lock on the discarded path.
       def unsettled_attempt_obligations
-        ModelInvocationAttempt.where(settlement_state: "pending")
+        ModelInvocationAttempt.where(status: "running")
           .joins(:model_invocation)
           .where("model_invocations.inference_request_id = inference_requests.id")
       end

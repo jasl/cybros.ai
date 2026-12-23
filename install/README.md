@@ -11,7 +11,7 @@ Download and run the public installer with `curl`:
 curl -fsSL https://raw.githubusercontent.com/jasl/cybros.ai/main/install/stack/install.sh | sh
 ```
 
-Follow [Getting started](../docs/getting-started.md) through the first
+Follow [Install the stack](../guides/get-started/install.md) through the first
 conversation. The stack guide covers unattended setup, LAN access, configuration,
 updates and backups. For building and publishing images, see the
 [image guide](docker/README.md). The rest of this page describes host installation.
@@ -48,7 +48,7 @@ The `dev` install profile adds Playwright for the model's browser tools, not for
 `rho-web-tools` provides web reading by default in `full` and `runner` modes.
 Disable it through the `rho.web_tools` plugin in Settings or
 `rho extensions disable rho.web_tools`; an explicit saved disable remains effective.
-See [Deploying rho](../docs/rho-deploy.md) for
+See [Deployment layouts](../guides/operate/deployment-layouts.md) for
 console access and headless deployment.
 
 `rho-codemode` supplies the `code` tool and loads by default in full, agent and runner
@@ -146,7 +146,7 @@ the prewarm (`rho version`, `rho help`: the bootsnap cold boot lands here) → `
 A first interactive install then runs `rho setup`; unattended installs and updates
 print recovery guidance. Setup asks for your Nexus URL, preserves saved choices
 and does not start a daemon or make a paid model call. See
-[setup and recovery](../docs/getting-started.md#rerun-or-recover).
+[Troubleshooting](../guides/use/troubleshooting.md).
 
 The `current` swap is `ln -s target current.tmp` + `mv -Tf` (GNU) / `mv -hf` (BSD), probed — a plain
 `mv -f new current` moves the new link *into* the directory on both mv's (`install/test/swap_test.sh`
@@ -269,7 +269,7 @@ rho's Coding extension exposes it as the optional `workspace-tools` skill, loade
 through the existing `skill` tool. A project skill of the same name in the announced catalog
 takes precedence; a host installation without the guide announces no extra skill.
 The Dockerfile sources `manifest.sh` in its RUN steps and carries no
-version of its own. `install/docker/README.md` (the build), `docs/rho-deploy.md` (running it),
+version of its own. `install/docker/README.md` (the build), `guides/operate/deployment-layouts.md` (running it),
 `install/docker/compose.yml`, `install/docker-entrypoint` (tini's child; execs `bin/rho "$@"`).
 
 ## Rolling from the checkout

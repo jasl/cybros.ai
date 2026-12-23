@@ -35,10 +35,13 @@ module Conversations
         raise Invalid, "use only one history cursor" if [around, after, before].compact.length > 1
 
         execution = boolean(input, "include_execution")
+        tool_outputs = boolean(input, "include_tool_outputs")
         { around_turn_public_id: around, after_position: after, before_position: before,
-          limit: integer(input, "limit", default: 20, range: 1..MAX_LIMIT), include_execution: execution,
-          execution_before: (Task::TranscriptCursor.decode(input["execution_before"]) if execution),
-          execution_prefix: (input["execution_prefix"].to_s.presence if execution) }
+          limit: integer(input, "limit", default: 20, range: 1..MAX_LIMIT),
+          include_execution: execution || tool_outputs,
+          include_tool_outputs: tool_outputs,
+          execution_before: (Task::TranscriptCursor.decode(input["execution_before"]) if execution || tool_outputs),
+          execution_prefix: (input["execution_prefix"].to_s.presence if execution || tool_outputs) }
       rescue Task::TranscriptCursor::MalformedCursor
         raise Invalid, "execution_before is invalid"
       end

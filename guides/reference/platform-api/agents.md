@@ -15,6 +15,7 @@ GET /api/v1/agents
 POST /api/v1/agents
 GET /api/v1/agents/{agent_id}
 GET /api/v1/agents/{agent_id}/configuration
+PUT /api/v1/agents/{agent_id}/cost_limit
 POST /api/v1/agents/{agent_id}/connection_revocation
 POST /api/v1/agents/{agent_id}/removal
 POST /api/v1/agents/{agent_id}/restoration
@@ -62,7 +63,8 @@ nested API-key and private-Runner lists.
 `agent_identifier` is an opaque, non-secret registration identifier. Programs
 retain it when using application OAuth after importing API keys. It is not a
 credential and does not grant access. `status` is `active` or `removed`.
-`named_agent_scope`, `description` and `derived_from_public_id` are nullable.
+Permanently erased Agents are omitted; their public UUIDs return `404 not_found`
+on these routes. `named_agent_scope`, `description` and `derived_from_public_id` are nullable.
 The last field identifies the declaring Agent for a named definition.
 
 ### Status codes

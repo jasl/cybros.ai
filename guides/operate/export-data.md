@@ -11,7 +11,7 @@ another copy on the server.
 2. In **Export usage**, choose an exact UTC window, up to 90 days.
 3. Optionally filter provider, catalog model, workload or attempt status. Choose
    the grouping, ranking and number of displayed groups in the file summary.
-4. Select **Download report**. The page's seven-day summary does not change.
+4. Select **Download report**. The page keeps its current date range.
 
 The gzip JSON Lines file uses format `nexus.work.usage`, version `1`. Its opening
 record has export time, scope, Workspace/Agent public UUIDs when selected,
@@ -39,7 +39,7 @@ refused. Account administration grants no additional content access.
 
 ## Download Run diagnostics
 
-Open a readable Run and select **Download diagnostics**. The file is named
+Open a readable Run and select **Download diagnostics** in the **Diagnostics** section. The file is named
 `run-{public_id}.jsonl.gz`, format `nexus.run.diagnostic`, version `1`.
 
 | Record | Retained material |

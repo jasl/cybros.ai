@@ -15,19 +15,19 @@ class MemoryCollectionsTest < ActionDispatch::IntegrationTest
 
     get memory_collections_path, params: { query: "Project" }
     assert_response :success
-    assert_select "a[href=?]", memory_collection_path(@collection)
-    assert_select "a[href=?]", memory_collection_path(archived), count: 0
-    assert_select "a[href=?]", memory_collection_path(personal), count: 0
+    assert_select "a[href=?]", memory_collection_path(@collection, inventory: { query: "Project" })
+    assert_select "a[href^=?]", memory_collection_path(archived), count: 0
+    assert_select "a[href^=?]", memory_collection_path(personal), count: 0
 
     get memory_collections_path, params: { status: "archived", scope: "workspace" }
-    assert_select "a[href=?]", memory_collection_path(archived)
-    assert_select "a[href=?]", memory_collection_path(@collection), count: 0
+    assert_select "a[href=?]", memory_collection_path(archived, inventory: { status: "archived", scope: "workspace" })
+    assert_select "a[href^=?]", memory_collection_path(@collection), count: 0
 
     get memory_collections_path, params: { query: personal.public_id, status: "all" }
-    assert_select "a[href=?]", memory_collection_path(personal)
+    assert_select "a[href=?]", memory_collection_path(personal, inventory: { query: personal.public_id, status: "all" })
 
     get memory_collections_path, params: { workspace_public_id: @workspace.public_id, query: personal.public_id }
-    assert_select "a[href=?]", memory_collection_path(personal), count: 0
+    assert_select "a[href^=?]", memory_collection_path(personal), count: 0
     assert_select "input[name='workspace_public_id'][value=?]", @workspace.public_id
   end
 
@@ -35,8 +35,8 @@ class MemoryCollectionsTest < ActionDispatch::IntegrationTest
     default = MemoryCollection.default_for(@human)
     get memory_collections_path, params: { query: "default", scope: "user" }
     assert_response :success
-    assert_select "a[href=?]", memory_collection_path(default)
-    assert_select "a[href=?]", memory_collection_path(@collection), count: 0
+    assert_select "a[href=?]", memory_collection_path(default, inventory: { query: "default", scope: "user" })
+    assert_select "a[href^=?]", memory_collection_path(@collection), count: 0
 
     get memory_collections_path, params: { query: "%" }
     assert_response :success
@@ -57,7 +57,7 @@ class MemoryCollectionsTest < ActionDispatch::IntegrationTest
   test "Human console manages a collection by UUID and preserves stale metadata drafts" do
     get memory_collections_path(workspace_public_id: @workspace.public_id)
     assert_response :success
-    assert_select "a[href=?]", memory_collection_path(@collection), text: "Project notes"
+    assert_select "a[href=?]", memory_collection_path(@collection, inventory: { workspace_public_id: @workspace.public_id }), text: "Project notes"
     get edit_memory_collection_path(@collection)
     assert_response :success
     assert_select "input[name='memory_collection[lock_version]'][value='0']"
@@ -78,6 +78,22 @@ class MemoryCollectionsTest < ActionDispatch::IntegrationTest
     post memory_collection_documents_path(@collection), params: { memory: { path: "notes.md", content: "<script>text</script>",
       expected_public_id: "", expected_lock_version: "" } }
     assert_redirected_to memory_collection_document_path(@collection, path: "notes.md")
+    inventory = { workspace_public_id: @workspace.public_id, query: "Project", scope: "workspace" }
+    collection_path = memory_collection_path(@collection, inventory: inventory)
+    documents_path = memory_collection_documents_path(@collection, inventory: inventory)
+    document_path = memory_collection_document_path(@collection, path: "notes.md", inventory: inventory)
+    get collection_path
+    assert_select "nav[aria-label='Collection pages'] a[href=?]", documents_path, text: "Documents"
+    assert_select "nav[aria-label=Back] a[href=?]", memory_collections_path(inventory)
+    get documents_path
+    assert_select "nav[aria-label='Collection pages'] a[href=?]", collection_path, text: "Overview"
+    assert_select "a[href=?]", document_path, text: "notes.md"
+    get document_path
+    assert_select "nav[aria-label=Back] a[href=?]", documents_path
+    get memory_collection_path(@collection, inventory: [{ scope: "workspace" }])
+    assert_response :success
+    assert_select "nav[aria-label=Back] a[href=?]", memory_collections_path
+
     get memory_collection_document_path(@collection, path: "notes.md")
     assert_response :success
     assert_select "pre", text: "<script>text</script>"

@@ -6,7 +6,7 @@ import { AllConversations } from './resources/conversations.js';
 import { WorkQueries } from './resources/work.js';
 import { MemoryCollections, Uploads, UploadStaging, WorkspaceSchedules } from './resources/data.js';
 import { ExecutorInbox, ExecutorTask } from './resources/executor.js';
-import { Budgets, CostUnit, ModelUsage, Persona, PlatformAgents, PlatformRunners, PlatformMcpConnections, PlatformModels, PlatformProfile, Retention, Session } from './resources/platform.js';
+import { CostUnit, ModelUsage, Persona, PlatformAgents, PlatformRunners, PlatformMcpConnections, PlatformModels, PlatformProfile, PlatformUsers, Retention, Session } from './resources/platform.js';
 import { PlatformModelProviders } from './resources/providers.js';
 import { Deployment } from './resources/deployment.js';
 import { shape } from './decode.js';
@@ -48,9 +48,9 @@ export class PlatformClient {
   get persona() { return new Persona(this.#transport, '/api/v1/persona'); }
   get costUnit() { return new CostUnit(this.#transport, '/api/v1/admin/account/cost_unit'); }
   get retention() { return new Retention(this.#transport, '/api/v1/admin/account/retention'); }
+  get users() { return new PlatformUsers(this.#transport, '/api/v1/admin/users'); }
   get agents() { return new PlatformAgents(this.#transport, '/api/v1/agents'); }
   get runners() { return new PlatformRunners(this.#transport, '/api/v1/runners'); }
-  budgets(userId: string) { return new Budgets(this.#transport, `/api/v1/admin/users/${segment(userId)}/budgets`); }
   get modelUsage() { return new ModelUsage(this.#transport, '/api/v1/admin/model_usage'); }
   get models() { return new PlatformModels(this.#transport, '/api/v1/admin/models'); }
   get modelProviders() { return new PlatformModelProviders(this.#transport, '/api/v1/admin/model_providers'); }

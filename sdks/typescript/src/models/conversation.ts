@@ -1,6 +1,5 @@
-import type { InputState, TurnStatus } from '../models.js';
+import type { InputState, RunnerEffects, TurnStatus } from '../models.js';
 import type { JsonObject, JsonValue } from "../json.js";
-import type { RunnerEffects } from "../models.js";
 
 export interface ToolAssembly {
   tool_definitions: JsonValue[];
@@ -192,6 +191,8 @@ export interface ThreadCall {
   is_error: boolean | null;
   title: string | null;
   metadata: JsonObject | null;
+  tool_input: JsonObject | null;
+  output: string | null;
   output_preview: string | null;
   output_bytes: number | null;
   started_at: string | null;

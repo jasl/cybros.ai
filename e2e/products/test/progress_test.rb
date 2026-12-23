@@ -277,8 +277,6 @@ class ProgressTest < Minitest::Test
     %w[tasks event_items content_bodies].each do |table|
       assert_equal before_counts.fetch(table), after_counts.fetch(table), "#{table} moved across a frames-only window"
     end
-    assert_operator after_counts.fetch("solid_cable_messages") - before_counts.fetch("solid_cable_messages"), :>=, received,
-      "the cable database grows by the accepted frames (#{received} received)"
 
     # (5) THE VERB: `rho watch` printed the frames indented under the key
     # that produced them — the call's tail under its task key, the

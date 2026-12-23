@@ -8,6 +8,7 @@ module Rho
       EXECUTOR_INBOX_CHANNEL = "AgentAPI::V1::ExecutorInboxChannel".freeze
       WORK_AVAILABLE = "work_available".freeze
       WORK_CANCELED = "work_canceled".freeze
+      OPERATION_READY = "operation_ready".freeze
       TOOL_CALL_KIND = "tool_call".freeze
       ASK_KIND = "ask".freeze
       APPROVAL_KIND = "approval".freeze
@@ -122,6 +123,8 @@ module Rho
               # cancelled cooperatively on every placed runner; nothing waits
               # on the answer.
               @lineage.runner&.cancel(run_public_id: event["run_public_id"], task_key: event["task_key"])
+            when OPERATION_READY
+              @lineage.runner&.operation_ready(run_public_id: event["run_public_id"], task_key: event["task_key"])
             else
               # A frame this version does not know: the row is the fact and
               # the sweep will read it.

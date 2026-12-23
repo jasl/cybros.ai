@@ -5,7 +5,7 @@ whether that use succeeds, whether the task passes, how much work and money it s
 it follows the task's instructions. Deterministic predicates read the kernel trace; hidden verifiers
 check the work. These are separate dimensions, so a correct result can still expose a missed shape.
 
-The [evaluation runbook](../../docs/evals-runbook.md) covers prerequisites, selection, budgets,
+The [evaluation runbook](../../../docs/evals-runbook.md) covers prerequisites, selection, budgets,
 artifacts, failure classification, and historical experiments. Current selection and limits live in
 `bench.yml`; a record's `bench_digest` identifies the exact configuration bytes used for that run.
 

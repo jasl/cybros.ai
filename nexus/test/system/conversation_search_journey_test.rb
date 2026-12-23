@@ -56,9 +56,16 @@ module ConversationSearchJourney
       assert_selector "article[data-history-field='steers']", text: "needle original"
       assert_no_text "needle replacement"
       assert_no_text "END OF FIELD"
-      assert_text variant.public_id
+      assert_no_text variant.public_id
       assert_link "View context"
       assert_no_link "Open execution"
+      diagnostics = find("details", text: "Diagnostics", exact_text: true)
+      diagnostics.find("summary").send_keys(:enter)
+      within(diagnostics) do
+        assert_text variant.public_id
+        assert_button I18n.t("shared.copyable_id.copy_id", id: variant.public_id)
+      end
+      diagnostics.find("summary").send_keys(:enter)
       first_window = find("article p").evaluate_script("this.textContent")
       assert_operator first_window.bytesize, :<=, 16 * 1_024
       assert_page_fits_viewport
@@ -79,7 +86,7 @@ module ConversationSearchJourney
       page.save_screenshot(Rails.root.join("tmp/screenshots/search-continuation-#{self.class.name.underscore}.png"))
       click_link "Back to results"
       assert_current_path results_path
-      assert_selector "main summary", text: "#{workspace.name} · Switch Workspace"
+      assert_selector "header summary", text: workspace.name
       assert_no_select I18n.t("conversation_console.workspace")
       assert_select I18n.t("conversation_console.archive_filter"), selected: I18n.t("conversation_console.archive_options.only")
       assert_select "Default answerer", selected: answerer.display_name

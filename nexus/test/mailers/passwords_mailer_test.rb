@@ -22,5 +22,18 @@ class PasswordsMailerTest < ActionMailer::TestCase
     delivered_token = email.text_part.body.to_s[/passwords\/edit\?token=([^\s"&]+)/, 1]
     assert_equal identity,
       Identity.find_by_password_reset_token(CGI.unescape(delivered_token))
+
+    freeze_time do
+      I18n.with_locale(:"zh-CN") do
+        localized = PasswordsMailer.reset(identity)
+        html = Nokogiri::HTML(localized.html_part.body.decoded)
+        assert_equal "zh-CN", html.at_css("html")["lang"]
+        assert_equal ["重置你的密码"], html.css("a").map(&:text)
+        destination = URI.parse(html.at_css("a")["href"])
+        assert_equal "/passwords/edit", destination.path
+        assert_equal identity, Identity.find_by_password_reset_token(URI.decode_www_form(destination.query).to_h.fetch("token"))
+        assert_includes localized.text_part.body.decoded, destination.to_s
+      end
+    end
   end
 end

@@ -21,14 +21,16 @@ module Conversations
       conversation.hosted_runs.find_each do |run|
         run.with_lock do
           Runs::Stop.stop_now(run) unless run.terminal?
-          run.update!(tombstoned_at: tombstoned_at) unless run.tombstoned?
+          # A tombstone stamp is not an authoring write: a historical loop
+          # whose frozen capture no longer validates must still drain.
+          run.update_column(:tombstoned_at, tombstoned_at) unless run.tombstoned?
         end
       end
       # Receipt writers hold their Invocation lock. Include loops detached by
       # apex undo: their late receipts still name this conversation. Holding
       # these pending writers through cache deletion prevents a late insert
       # from recreating a summary after its subject has gone.
-      pending = ModelInvocationAttempt.where(settlement_state: "pending")
+      pending = ModelInvocationAttempt.where(status: "running")
         .where("model_invocation_attempts.model_invocation_id = model_invocations.id")
       loops = Run.where(conversation_public_id: conversation.public_id).select(:id)
       ModelInvocation.where(run_id: loops).where(pending.arel.exists).order(:id).lock.load
@@ -39,15 +41,13 @@ module Conversations
       true
     end
 
-    # Shared by both owner collectors and rechecked under the Conversation
-    # lock before any memory is drained. References to memory are not pins.
     def self.destroyable?(conversation)
       id = conversation.id
       !ConversationAncestry.where(ancestor_conversation_id: id).exists? &&
         !Runs::Delegations.retained_conversation?(conversation) &&
         !Input.where(conversation_link_id: ConversationLink.for_conversation(conversation).select(:id)).exists? &&
         !ModelInvocation.nonterminal.where(conversation_id: id).exists? &&
-        !ModelInvocationAttempt.where(settlement_state: "pending").joins(:model_invocation)
+        !ModelInvocationAttempt.where(status: "running").joins(:model_invocation)
           .where(model_invocations: { conversation_id: id }).exists?
     end
 

@@ -1,0 +1,9 @@
+<%# locals: (scope:, rolling_days:, presets:, default_days:) %>
+<nav class="flex min-w-0 flex-wrap gap-2" aria-label="<%= t("usage_reports.date_selector.presets") %>">
+  <% presets.each do |days| %>
+    <% active = days == rolling_days %>
+    <%= link_to t("usage_reports.date_selector.short_preset", days:), usage_path(**scope, days: (days unless days == default_days)),
+      class: class_names("action-secondary action-small", "bg-zinc-950/10 dark:bg-white/10" => active),
+      aria: { label: t("usage_reports.date_selector.preset", days:), current: ("true" if active) } %>
+  <% end %>
+</nav>

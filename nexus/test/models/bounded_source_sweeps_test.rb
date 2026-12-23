@@ -305,29 +305,6 @@ class BoundedSourceSweepsTest < ActiveSupport::TestCase
     }, "the lapsed arm walks families — the side that outlives its tokens and carries the cursor"
   end
 
-  # Marker discovery takes its source window bare and applies the fence to
-  # the materialized ids: the window statement itself must carry no join.
-  test "fenced-marker discovery windows are bare primary-key walks" do
-    windows = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
-      sql = payload[:sql].to_s
-      if sql.match?(/\ASELECT.*"id" FROM "(refresh_token_families|access_tokens)"/) &&
-          sql.match?(/"id" >/)
-        windows << sql
-      end
-    end
-    begin
-      RefreshTokenFamily.mark_permanently_fenced(batch_size: 10)
-      AccessToken.mark_permanently_fenced(batch_size: 10)
-    ensure
-      ActiveSupport::Notifications.unsubscribe(subscriber)
-    end
-
-    assert_equal 2, windows.length, "each marker must run exactly one source window"
-    assert windows.none? { |sql| sql.include?("JOIN") },
-      "the fence join belongs to the second statement, over the materialized window ids"
-  end
-
   private
 
     def explain(sql, binds)

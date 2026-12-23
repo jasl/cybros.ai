@@ -24,4 +24,8 @@ module MemoryCollectionsHelper
     else raise ArgumentError, "unknown console memory owner"
     end
   end
+
+  def memory_collection_inventory
+    inventory_filters(:workspace_public_id, :conversation_public_id, :query, :scope, :status)
+  end
 end

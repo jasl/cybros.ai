@@ -4,6 +4,18 @@ require_relative "../../../test_helpers/conversation_api_test_helper"
 class AgentAPI::V1::ConversationListingTest < ActionDispatch::IntegrationTest
   include ConversationAPITestHelper
 
+  test "cross-workspace lists select only the Basic columns" do
+    Conversation.create!(workspace: @workspace, creating_user: @human, archived_at: Time.current)
+    selected = AgentAPI::ConversationPresenter::BASIC_COLUMNS.map { |column| %("conversations"."#{column}") }.join(", ")
+
+    assert_queries_match(/\ASELECT #{Regexp.escape(selected)} FROM "conversations"/, count: 1) do
+      get "/agent_api/v1/conversations", headers: auth, params: { limit: 100, archived: true }
+    end
+
+    assert_response :success
+    assert_equal 1, response.parsed_body.fetch("conversations").length
+  end
+
   test "activity order pages microseconds and UUID ties in both directions while the default stays public id" do
     rows = [200, 100, 200, 300].map do |microseconds|
       Conversation.create!(workspace: @workspace, creating_user: @human,

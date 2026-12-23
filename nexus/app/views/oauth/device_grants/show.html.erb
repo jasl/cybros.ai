@@ -3,32 +3,40 @@
 <% subject = device_grant_subject(@grant) %>
 <% machine = device_grant_machine_label(@grant) %>
 <% content_for :title, t("oauth.device_grants.show.connect_subject", subject: (subject)) %>
+<% content_for :wide_public_content, "grant" %>
 
-<div class="mx-auto max-w-xl space-y-8">
-  <header class="space-y-1">
-    <h1 class="text-2xl font-semibold tracking-tight"><%= t("oauth.device_grants.show.connect_subject", subject: (subject)) %></h1>
-    <p class="text-sm text-base-content/60">
-      <%= t("oauth.device_grants.show.compare_the_code_below_with_the_subject_connect_only", subject: (subject)) %>
-    </p>
-  </header>
+<div class="body-copy space-y-5 sm:space-y-6">
+  <%= render "layouts/shared/public_heading", title: content_for(:title) %>
 
-  <div class="rounded-box border border-base-300 bg-base-200 px-6 py-4 text-center">
-    <p class="text-xs text-base-content/60"><%= t("oauth.device_grants.show.code_shown_by_the_subject", subject: (subject)) %></p>
-    <p class="mt-1 font-mono text-2xl tracking-widest"><%= @grant.formatted_user_code %></p>
+  <%= render "layouts/shared/flash" %>
+
+  <div aria-label="<%= t("oauth.device_grants.show.verify_request") %>" role="group" class="ruled-section grid items-start gap-x-6 gap-y-4 pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <section aria-labelledby="device-comparison-heading" class="min-w-0 space-y-2">
+      <h2 id="device-comparison-heading" class="section-heading"><%= t("oauth.device_grants.show.code_shown_by_the_subject", subject: subject) %></h2>
+      <p class="font-mono text-2xl/8 font-semibold tracking-wide wrap-anywhere"><%= @grant.formatted_user_code %></p>
+      <p class="description-text"><%= t("oauth.device_grants.show.compare_the_code_below_with_the_subject_connect_only", subject: subject) %></p>
+    </section>
+    <%= render layout: "shared/alert", locals: {
+      tone: :warning,
+      icon: "heroicons--exclamation-triangle-20-solid text-amber-500 dark:text-amber-400",
+      title: t("oauth.device_grants.show.connect_this_only_if_you_started_it_yourself_just", subject: subject),
+    } do %>
+      <div class="mt-2 max-w-prose space-y-2 body-copy">
+        <% if @grant.mode_login? %>
+          <p><%= t("oauth.device_grants.show.your_existing_agent_and_runner_connection_will_keep_running") %></p>
+        <% elsif !@grant.terminal_login? %>
+          <p><%= t("oauth.device_grants.show.if_the_same_subject_is_already_connected_then_once", subject: subject) %></p>
+        <% end %>
+        <p><%= t("oauth.device_grants.show.if_someone_sent_you_this_code_or_this_link") %></p>
+      </div>
+    <% end %>
   </div>
 
   <% unless @grant.terminal_login? %>
-  <section>
-    <h2 class="mb-3 text-sm font-medium text-base-content/70"><%= runner ? machine : t("oauth.device_grants.show.agent_program") %></h2>
-    <div class="rounded-box border border-base-300 bg-base-200">
-      <% device_grant_facts(@grant).each do |label, value| %>
-        <div class="flex flex-col gap-1 border-b border-base-300 px-6 py-3 last:border-0 sm:flex-row sm:items-center sm:gap-6">
-          <div class="sm:w-1/2"><p class="text-sm text-base-content/70"><%= label %></p></div>
-          <div class="sm:w-1/2"><p class="text-sm hyphens-none wrap-anywhere"><%= value %></p></div>
-        </div>
-      <% end %>
-    </div>
-  </section>
+    <section aria-labelledby="device-facts-heading" class="space-y-2">
+      <h2 id="device-facts-heading" class="section-heading"><%= runner ? machine : t("oauth.device_grants.show.agent_program") %></h2>
+      <%= render "shared/facts_panel", facts: device_grant_facts(@grant) %>
+    </section>
   <% end %>
 
   <% if @grant.terminal_login? %>
@@ -37,60 +45,47 @@
     <p><%= t("oauth.device_grants.show.application_access_html", name: tag.strong(Current.user.display_name)) %></p>
   <% end %>
 
-  <div role="alert" class="alert alert-warning alert-soft">
-    <span class="iconify lucide--shield-alert size-5" aria-hidden="true"></span>
-    <span class="text-sm">
-      <%= t("oauth.device_grants.show.connect_this_only_if_you_started_it_yourself_just", subject: (subject)) %>
-      <% if @grant.mode_login? %>
-        <%= t("oauth.device_grants.show.your_existing_agent_and_runner_connection_will_keep_running") %>
-      <% elsif !@grant.terminal_login? %>
-      <%= t("oauth.device_grants.show.if_the_same_subject_is_already_connected_then_once", subject: (subject)) %>
-      <% end %>
-      <%= t("oauth.device_grants.show.if_someone_sent_you_this_code_or_this_link") %>
-    </span>
-  </div>
-
-  <div class="flex flex-wrap items-center justify-end gap-3">
-    <%= form_with url: oauth_device_grant_cancellation_path(@grant) do |form| %>
-      <%= hidden_field_tag :return_to, oauth_device_grant_path(@grant) %>
-      <%= form.submit t("oauth.device_grants.show.cancel"), name: nil, class: "btn btn-ghost btn-sm" %>
-    <% end %>
-
-    <%= form_with url: oauth_device_grant_connection_path(@grant),
-      class: "flex flex-wrap items-center justify-end gap-3" do |form| %>
-      <%= hidden_field_tag :return_to, oauth_device_grant_path(@grant) %>
-      <% if runner %>
-        <%= hidden_field_tag "connection[expected_live_runner]", @expected_live_runner %>
-        <% if @existing_runner %>
-          <div class="max-w-sm space-y-1 text-sm text-base-content/70">
-            <p>
-              <%= t("oauth.device_grants.show.assignment_scope") %>
-              <span class="badge badge-sm whitespace-nowrap">
-                <%= t("runners.assignment_scopes.#{@existing_runner.assignment_scope}") %>
-              </span>
-            </p>
-            <p class="text-xs text-base-content/60">
-              <%= t("oauth.device_grants.show.reconnecting_keeps_this_registration_s_existing_scope_revoke_the", subject: (machine)) %>
+  <% if runner %>
+    <% if @existing_runner %>
+      <div class="body-copy space-y-1">
+        <p class="font-medium text-zinc-900 dark:text-white">
+          <%= t("oauth.device_grants.show.assignment_scope") %>
+          <span class="<%= badge_classes(true, tone: :neutral) %>"><%= t("runners.assignment_scopes.#{@existing_runner.assignment_scope}") %></span>
+        </p>
+        <p class="description-text">
+          <%= t("oauth.device_grants.show.reconnecting_keeps_this_registration_s_existing_scope_revoke_the", subject: machine) %>
+        </p>
+      </div>
+    <% elsif Current.user.admin? %>
+      <fieldset class="min-w-0">
+        <legend class="section-heading"><%= t("oauth.device_grants.show.assignment_scope_legend") %></legend>
+        <div class="mt-3 flex gap-3">
+          <%= check_box_tag "connection[account_wide]", "1", false, id: "device-account-wide", form: "device-connection",
+                class: "form-check mt-1", aria: { describedby: "device-account-wide-description" } %>
+          <div class="body-copy min-w-0">
+            <label for="device-account-wide" class="font-medium text-zinc-900 dark:text-white"><%= t("oauth.device_grants.show.make_this_subject_available_account_wide", subject: subject) %></label>
+            <p id="device-account-wide-description" class="description-text mt-1">
+              <%= t("oauth.device_grants.show.leave_this_unchecked_to_keep_discovery_and_new_work", subject: subject) %>
             </p>
           </div>
-        <% elsif Current.user.admin? %>
-          <fieldset class="fieldset max-w-md rounded-box border border-base-300 px-4 py-3 text-start">
-            <legend class="fieldset-legend"><%= t("oauth.device_grants.show.assignment_scope_legend") %></legend>
-            <label class="label cursor-pointer items-start justify-start gap-3">
-              <%= check_box_tag "connection[account_wide]", "1", false, class: "checkbox checkbox-sm mt-0.5" %>
-              <span class="font-medium"><%= t("oauth.device_grants.show.make_this_subject_available_account_wide", subject: (subject)) %></span>
-            </label>
-            <p class="text-xs text-base-content/60">
-              <%= t("oauth.device_grants.show.leave_this_unchecked_to_keep_discovery_and_new_work", subject: (subject)) %>
-            </p>
-          </fieldset>
-        <% else %>
-          <p class="max-w-sm text-sm text-base-content/60">
-            <%= t("oauth.device_grants.show.this_subject_will_be_private_to_the_agents_you", subject: (machine)) %>
-          </p>
-        <% end %>
-      <% end %>
-      <%= form.submit t("oauth.device_grants.show.connect"), name: nil, class: "btn btn-primary btn-sm" %>
+        </div>
+      </fieldset>
+    <% else %>
+      <p class="description-text">
+        <%= t("oauth.device_grants.show.this_subject_will_be_private_to_the_agents_you", subject: machine) %>
+      </p>
     <% end %>
-  </div>
+  <% end %>
+
+  <%= render layout: "shared/card_footer" do %>
+    <%= form_with url: oauth_device_grant_cancellation_path(@grant), class: "min-w-0 flex-[1_1_8rem] sm:flex-none" do |form| %>
+      <%= hidden_field_tag :return_to, oauth_device_grant_path(@grant) %>
+      <%= form.submit t("oauth.device_grants.show.cancel"), name: nil, class: "action-secondary w-full" %>
+    <% end %>
+    <%= form_with url: oauth_device_grant_connection_path(@grant), id: "device-connection", class: "min-w-0 flex-[1_1_8rem] sm:flex-none" do |form| %>
+      <%= hidden_field_tag :return_to, oauth_device_grant_path(@grant) %>
+      <%= hidden_field_tag "connection[expected_live_runner]", @expected_live_runner if runner %>
+      <%= form.submit t("oauth.device_grants.show.connect"), name: nil, class: "action-primary w-full" %>
+    <% end %>
+  <% end %>
 </div>

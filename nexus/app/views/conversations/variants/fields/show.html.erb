@@ -1,23 +1,31 @@
 <% content_for :title, t("conversation_history.fields.#{@result.fetch(:field)}") %>
 <div class="mx-auto max-w-4xl space-y-6">
-  <header class="space-y-3">
-    <%= render "shared/back_navigation", path: work_return_path(conversation_path(@conversation)), label: t("conversation_history.back_to_search") %>
-    <h1 class="text-xl font-medium"><%= t("conversation_history.fields.#{@result.fetch(:field)}") %></h1>
-    <p class="text-sm text-base-content/60"><%= t("conversation_history.window_description") %></p>
-    <p class="font-mono text-xs text-base-content/60 wrap-anywhere"><%= @result.fetch(:variant_public_id) %></p>
-    <% if @result.fetch(:inherited) %><p class="text-sm text-base-content/60"><%= t("conversation_history.inherited") %></p><% end %>
-  </header>
-  <article class="rounded-box border border-base-300 bg-base-200 p-4" data-history-field="<%= @result.fetch(:field) %>">
+  <%= render "shared/detail_header", title: t("conversation_history.fields.#{@result.fetch(:field)}"),
+    back: { path: work_return_path(conversation_path(@conversation)), label: t("conversation_history.back_to_search") },
+    description: t("conversation_history.window_description") %>
+  <% if @result.fetch(:inherited) %>
+    <p class="notice-info"><%= t("conversation_history.inherited") %></p>
+  <% end %>
+  <article class="ruled-section body-copy pt-6" data-history-field="<%= @result.fetch(:field) %>">
     <% if @result.fetch(:text).empty? %>
-      <p class="text-base-content/60"><%= t("conversation_history.empty") %></p>
+      <p class="text-zinc-500 dark:text-zinc-400"><%= t("conversation_history.empty") %></p>
     <% else %>
       <p class="whitespace-pre-wrap wrap-anywhere"><%= @result.fetch(:text) %></p>
     <% end %>
   </article>
-  <nav class="flex flex-wrap gap-3" aria-label="<%= t("conversation_history.navigation") %>">
+  <nav class="pagination-footer cursor-pagination" aria-label="<%= t("conversation_history.navigation") %>">
+    <%= link_to t("conversation_history.context"), conversation_path(@conversation, around_turn_public_id: @result.fetch(:turn_public_id), return_to: request.fullpath), class: "text-link text-sm" %>
     <% if @result.dig(:pagination, :next_after) %>
-      <%= link_to t("conversation_history.continue"), conversation_turn_variant_field_path(@conversation, @result.fetch(:turn_public_id), @result.fetch(:variant_public_id), @result.fetch(:field), after: @result.dig(:pagination, :next_after), return_to: params[:return_to]), class: "btn btn-primary btn-sm", rel: "next" %>
+      <%= pagination_direction t("conversation_history.continue"),
+        conversation_turn_variant_field_path(@conversation, @result.fetch(:turn_public_id), @result.fetch(:variant_public_id), @result.fetch(:field), after: @result.dig(:pagination, :next_after), return_to: params[:return_to]), rel: "next" %>
     <% end %>
-    <%= link_to t("conversation_history.context"), conversation_path(@conversation, around_turn_public_id: @result.fetch(:turn_public_id), return_to: request.fullpath), class: "btn btn-outline btn-sm" %>
   </nav>
+  <details class="detail-disclosure">
+    <summary><%= t("work_console.diagnostics") %></summary>
+    <div class="pb-4">
+      <%= render "shared/facts_panel", facts: {
+        t("conversation_history.variant_identifier") => render("shared/copyable_id", value: @result.fetch(:variant_public_id)),
+      } %>
+    </div>
+  </details>
 </div>

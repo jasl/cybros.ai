@@ -17,7 +17,7 @@ The installer asks for:
 
 1. **Installation directory** — configuration and persistent data live together here. Default `~/.local/share/cybros`.
 2. **Where you will use it** — this computer, or a home server reached from another device on your local network. For a home server, enter the hostname or IPv4 address your browser will use.
-3. **Ports** — Nexus defaults to `3300`, rho to `7777`.
+3. **Ports** — Nexus defaults to `3300`, rho to `7777` (the stack also maps UDP `49160–49200` for optional interactive WebRTC terminals).
 4. **Review** — check the directory and the browser URLs before installation starts.
 
 It then creates private configuration, pulls the images, prepares the database and waits for Nexus and rho to report healthy. Keep the printed URLs if you chose other ports or a LAN address.
@@ -41,9 +41,9 @@ cd "$HOME/.local/share/cybros"
 
 1. rho opens Nexus login and authorization. A new installation first asks you to create the Account and keeps rho's authorization request waiting. No setup secret or terminal step is needed by default.
 2. Create the first human owner. Nexus signs you in and continues the authorization. Cost tracking defaults to USD; open **Advanced options** on this form if you need another unit, because it cannot be changed later.
-3. Approve rho. This binds a new rho instance to your Human account and connects its Agent and bundled Runner. That Runner is reserved for this rho instance; another rho you manage cannot discover or use it. Later logins by the same Human reuse the binding; another Human cannot take the instance over. Nexus returns to rho automatically. There is no separate rho password.
-4. rho shows a setup notice while a model still needs configuration. Open **Settings › Defaults › Default model**, then follow the model setup link to Nexus administration. Configure a provider with an API key, a supported subscription authorization or a credentialless endpoint, and make a model visible. See [Models and providers](../operate/models-and-providers.md).
-5. Return to rho. The model setup keeps a valid saved default model, selects a sole eligible model, or asks you to choose. The stack's runner and base tools are already available.
+3. Approve rho. This binds a new rho instance to your Human account and connects its Agent and bundled Local Runner on one application address. That Runner is reserved for this rho instance; another rho you manage cannot discover or use it. Later logins by the same Human reuse the binding; another Human cannot take the instance over. Nexus returns to rho automatically (no separate unlock password is required by default, though you can optionally set one later under **Settings › General › Opening this page**).
+4. rho shows a setup notice while a model still needs configuration. Click **Open Nexus model settings** in that notice (or open **Nexus** in the bottom-left sidebar) to configure a provider directly from rho with an API key, a supported subscription authorization or a credentialless endpoint, and make a model visible. See [Models and providers](../operate/models-and-providers.md).
+5. If more than one model is visible, choose your default model under **Settings › Defaults**. The stack's runner and base tools are already available.
 
 **Use a device code** is an alternative login for terminals and browsers that cannot complete the callback: finish first boot in Nexus if needed, choose **Continue after setup**, open the verification link, check the code and approve.
 
@@ -75,7 +75,8 @@ Preserve rho's home when upgrading the same installation. Copying a connected ho
 
 ## Next
 
-- [Your first conversation](first-conversation.md)
+- [First Agent: rho](../use/index.md) to orient around rho's browser UI, CLI, Telegram and editor surfaces
+- [First CLI walkthrough](first-conversation.md)
 - [Install with an agent](install-with-an-agent.md) if you would rather have a coding agent do the above
 - [Deployment layouts](../operate/deployment-layouts.md) for separate runners, hosts and containers
 - [Build your own agent](build-an-agent.md) when rho is not the agent you want, or you want to add one beside it

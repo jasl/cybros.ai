@@ -39,6 +39,7 @@ module Rho
       def run: [T] (Ticket, ExecutionContext) { () -> T } -> T
       def stop: () -> nil
       def cancel: (run_public_id: String?, task_key: String?) -> bool
+      def wake_operation: (run_public_id: String?, task_key: String?) -> bool
       def in_flight: () -> Integer
     end
 
@@ -98,10 +99,18 @@ module Rho
     # The claimant's timed ask for more time (executor.md "Extend"): due at
     # half the park, re-armed at each half, stopped by one refusal.
     class DeadlineExtension
+      RETRY_SECONDS: Float
+      SUBMIT_HEADROOM_SECONDS: Float
+      class Retry < ::Data
+        attr_reader delay: Numeric
+        def self.new: (delay: Numeric) -> instance
+      end
+
       attr_reader due_at: Numeric
       attr_reader deadline_at: String?
+      attr_reader park_until: Numeric
 
-      def initialize: (park_seconds: Numeric, deadline_at: String?, clock: ^() -> Numeric) { () -> [Numeric?, String?, Numeric]? } -> void
+      def initialize: (park_seconds: Numeric, deadline_at: String?, clock: ^() -> Numeric) { () -> ([Numeric?, String?, Numeric?] | Retry)? } -> void
       def stopped?: () -> bool
       def due?: (?Numeric) -> bool
       def wait: (?Numeric) -> Numeric?
@@ -112,7 +121,7 @@ module Rho
       MIN_INTERVAL_MS: Integer
       attr_reader interval_ms: Numeric
 
-      def initialize: (post: ^(String) -> bool, clock: ^() -> Numeric, ?interval_ms: Numeric) -> void
+      def initialize: (post: ^(String) -> (bool | Symbol), clock: ^() -> Numeric, ?interval_ms: Numeric) -> void
       def stopped?: () -> bool
       def tail: (String? text) -> nil
       def pending?: () -> bool
@@ -140,10 +149,13 @@ module Rho
     class ClaimOrchestration
       def ask: (key: String, prompt: String, ?options: Array[String]?) -> Hash[String, untyped]
       POLL_SECONDS: Float
+      OBSERVE_INITIAL_SECONDS: Float
+      OBSERVE_MAX_SECONDS: Float
       Request: untyped
       class Failure < Error
       end
       def initialize: (task: untyped, claim_token: String, log: untyped) -> void
+      def wake: () -> nil
       def run: (program: Hash[String, untyped], runtime: untyped) -> Result
       def wait: () -> Numeric
       def flush: () -> untyped
@@ -162,6 +174,7 @@ module Rho
       COMMIT_RETRY_SECONDS: Float
       COMMIT_RETRY_CAP_SECONDS: Float
       COMMIT_RETRY_WINDOW_SECONDS: Float
+      TRANSIENT_CONTROL_ERRORS: Array[Class]
 
       def initialize: (
         executor: untyped, pool: Pool, toolsets: (Toolsets | Toolsets::Fixed), log: untyped,

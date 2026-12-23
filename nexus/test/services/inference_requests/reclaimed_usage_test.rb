@@ -12,13 +12,7 @@ class InferenceRequests::ReclaimedUsageTest < ActiveJob::TestCase
     DevModelLane.ensure_enabled!(@account)
   end
 
-  test "retry receipts settle and roll up exactly once after their InferenceRequest is physically reclaimed" do
-    opened = UsageBudgets::Open.call(
-      actor: users(:owner), target: @human, starts_at: 1.minute.ago,
-      amount: "10", operation_key: SecureRandom.uuid
-    )
-    assert_predicate opened, :opened?
-    budget = opened.budget
+  test "retry receipts survive and roll up exactly once after their InferenceRequest is physically reclaimed" do
     inference_request = create_inference_request
     invocation = inference_request.model_invocation
     first = admit(invocation)
@@ -31,7 +25,7 @@ class InferenceRequests::ReclaimedUsageTest < ActiveJob::TestCase
     assert_equal [1, 2], [first.ordinal, second.ordinal]
     assert_predicate execute(second, sse_success("recovered")), :applied?
     assert_equal "completed", invocation.reload.status
-    assert_equal %w[settled settled], invocation.attempts.order(:ordinal).pluck(:settlement_state)
+    assert_equal %w[failed completed], invocation.attempts.order(:ordinal).pluck(:status)
 
     receipts = UsageRecord.where(model_invocation_public_id: invocation.public_id).order(:attempt_ordinal)
     assert_equal [1, 2], receipts.pluck(:attempt_ordinal)
@@ -39,15 +33,14 @@ class InferenceRequests::ReclaimedUsageTest < ActiveJob::TestCase
     expected_cost = BigDecimal("0.0000055")
     assert_equal [nil, expected_cost], receipts.pluck(:cost_amount)
     assert_equal 2, ModelUsageSummary.find_by!(subject_kind: "inference_request", subject_id: inference_request.id).request_count
-    receipt_ids = receipts.pluck(:public_id)
     immutable_receipts = receipt_snapshots(receipts)
 
-    # A second accepted request shares the sealed input fragments, so reclaiming
+    # A second accepted request carries the same sealed input payload, so reclaiming
     # the first must leave the other request's actual content readable.
     retained = create_inference_request
-    shared_fragments = inference_request.content_bodies.sole.content_body_entries.pluck(:content_fragment_id)
-    assert_equal shared_fragments,
-      retained.content_bodies.sole.content_body_entries.pluck(:content_fragment_id)
+    expected_payloads = inference_request.content_bodies.sole.entry_payloads
+    assert_equal expected_payloads,
+      retained.content_bodies.sole.entry_payloads
     assert_predicate InferenceRequests::Tombstone.call(inference_request: inference_request), :accepted?
     assert_equal 0, InferenceRequests::Reap.call(batch: 10)[:reaped]
     travel(InferenceRequest::RETENTION_PERIOD + 1.day) do
@@ -59,33 +52,24 @@ class InferenceRequests::ReclaimedUsageTest < ActiveJob::TestCase
     assert_empty ModelInvocationAttempt.where(model_invocation_id: invocation.id)
     assert_not ModelUsageSummary.exists?(subject_kind: "inference_request", subject_id: inference_request.id)
     assert_equal ["same sealed request"], retained.content_bodies.sole.reload.parts.map(&:text)
-    assert_equal shared_fragments.sort, ContentFragment.where(id: shared_fragments).order(:id).pluck(:id)
+    assert_equal expected_payloads, retained.content_bodies.sole.entry_payloads
     assert_equal immutable_receipts, receipt_snapshots(receipts)
     assert_equal [inference_request.public_id], receipts.reorder(nil).distinct.pluck(:inference_request_public_id)
     assert_equal [@workspace.public_id], receipts.reorder(nil).distinct.pluck(:workspace_public_id)
     assert_equal [@human.public_id], receipts.reorder(nil).distinct.pluck(:consumer_user_public_id)
     assert_equal [@human.public_id], receipts.reorder(nil).distinct.pluck(:payer_user_public_id)
-    assert_equal [inference_request.billing_subject_public_id], receipts.reorder(nil).distinct.pluck(:billing_subject_public_id)
     assert_equal [@billing_key], receipts.reorder(nil).distinct.pluck(:billing_subject_key)
 
-    settled = UsageRecords::SettleSpend.call
-    assert_equal [2, 1, 0], [settled[:settled], settled[:charged], settled[:unknown_cost]]
-    assert_equal expected_cost, budget.reload.debited_amount
-    charge = budget.entries.where(kind: "charge").sole
-    assert_equal receipt_ids.last, charge.usage_record_public_id
-    assert_equal expected_cost, charge.amount
-    assert_equal 2, receipts.where.not(spend_settled_at: nil).count
+    @human.update!(cost_limit: expected_cost)
+    assert_predicate @human, :cost_limit_reached?,
+      "reclaimed InferenceRequest receipts remain part of cumulative payer spend"
 
     assert_equal 2, ModelUsageRollups::BackfillHourly.call[:processed]
     assert_rollups(expected_cost)
     assert_equal 2, receipts.where.not(hourly_rolled_up_at: nil).count
     assert_equal immutable_receipts, receipt_snapshots(receipts)
 
-    replay = UsageRecords::SettleSpend.call
-    assert_equal [0, 0, 0], [replay[:settled], replay[:charged], replay[:unknown_cost]]
     assert_equal 0, ModelUsageRollups::BackfillHourly.call[:processed]
-    assert_equal 1, budget.entries.where(kind: "charge").count
-    assert_equal expected_cost, budget.reload.debited_amount
     assert_rollups(expected_cost)
     assert_equal immutable_receipts, receipt_snapshots(receipts)
   end
@@ -122,7 +106,7 @@ class InferenceRequests::ReclaimedUsageTest < ActiveJob::TestCase
 
     def receipt_snapshots(receipts)
       receipts.reload.map do |receipt|
-        receipt.attributes.except("spend_settled_at", "hourly_rolled_up_at", "updated_at")
+        receipt.attributes.except("hourly_rolled_up_at", "updated_at")
       end
     end
 

@@ -1,22 +1,15 @@
 <% content_for :title, t("admin.agents.stewards.show.reassign_steward") %>
 
-<div class="space-y-8">
-  <header class="space-y-4">
-    <%= render "shared/back_navigation", path: admin_agent_path(@member), label: member_display_name(@member) %>
-    <div class="space-y-1">
-      <h1 class="text-xl font-medium tracking-tight"><%= t("admin.agents.stewards.show.reassign_steward") %></h1>
-      <p class="text-sm text-base-content/60">
-        <%= t("admin.agents.stewards.show.choose_the_active_human_member_responsible_for_member", member: (member_display_name(@member))) %>
-      </p>
-    </div>
-  </header>
+<div class="mx-auto max-w-4xl space-y-8">
+  <%= render "shared/page_header", title: t("admin.agents.stewards.show.reassign_steward"), description: t("admin.agents.stewards.show.choose_the_active_human_member_responsible_for_member", member: (member_display_name(@member))),
+    back: { path: admin_agent_path(@member), label: member_display_name(@member) } %>
 
   <% if @member.removed? %>
-    <div role="alert" class="alert alert-warning">
-      <span>
+    <%= render layout: "shared/alert", locals: { tone: :warning, icon: "heroicons--exclamation-triangle-20-solid" } do %>
+      <p>
         <%= t("admin.agents.stewards.show.reassignment_keeps_the_agent_removed_and_its_old_credentials") %>
-      </span>
-    </div>
+      </p>
+    <% end %>
   <% end %>
 
   <section>
@@ -28,25 +21,25 @@
       max_length: Admin::Agents::StewardsController::SEARCH_QUERY_MAX_LENGTH %>
   </section>
 
-  <section class="rounded-box border border-base-300 bg-base-200">
+  <section aria-label="<%= t("admin.agents.stewards.show.find_manager") %>">
     <% if @steward_candidates.any? %>
-      <ul class="list">
+      <ul role="list" class="ruled-list">
         <% @steward_candidates.each do |candidate| %>
-          <li class="list-row items-center"
+          <li class="grid min-w-0 items-center gap-3 py-6 sm:grid-cols-[minmax(0,1fr)_auto]"
             data-steward-candidate-id="<%= candidate.public_id %>">
-            <div class="list-col-grow min-w-0">
+            <div class="min-w-0">
               <p class="font-medium wrap-anywhere"><%= candidate.display_name %></p>
-              <p class="text-sm text-base-content/60 hyphens-none wrap-anywhere"><%= candidate.email %></p>
+              <p class="description-text hyphens-none wrap-anywhere"><%= candidate.email %></p>
             </div>
-            <div class="list-col-wrap justify-self-start sm:justify-self-end sm:[grid-row-start:1]">
+            <div class="justify-self-start sm:justify-self-end sm:[grid-row-start:1]">
               <% if candidate == @member.steward %>
-                <span class="badge badge-ghost badge-sm"><%= t("admin.agents.stewards.show.current_steward") %></span>
+                <span class="<%= badge_classes(true, tone: :neutral) %>"><%= t("admin.agents.stewards.show.current_steward") %></span>
               <% else %>
                 <%= button_to t("admin.agents.stewards.show.assign"),
                   admin_agent_steward_path(@member),
                   method: :patch,
                   params: { steward: { steward_public_id: candidate.public_id } },
-                  class: "btn btn-sm btn-primary",
+                  class: "action-primary action-small",
                   aria: { label: t("admin.agents.stewards.show.assign_member_as_steward", member: (candidate.display_name)) } %>
               <% end %>
             </div>
@@ -54,10 +47,8 @@
         <% end %>
       </ul>
     <% else %>
-      <div class="px-4 py-10 text-center">
-        <p class="text-sm font-medium"><%= t("admin.agents.stewards.show.no_matching_members") %></p>
-        <p class="mt-1 text-sm text-base-content/60"><%= t("admin.agents.stewards.show.try_a_different_name_or_email_address") %></p>
-      </div>
+      <%= render "shared/empty_state", title: t("admin.agents.stewards.show.no_matching_members"),
+        description: t("admin.agents.stewards.show.try_a_different_name_or_email_address"), icon: "heroicons--users" %>
     <% end %>
   </section>
 

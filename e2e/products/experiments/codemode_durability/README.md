@@ -110,7 +110,7 @@ without promising source replay.
 The experiment recorded the following questions before the production work. This
 list preserves the assessment made under its replay proposal; it is not a current
 requirement for a continuation category or automatic reconstruction. Current
-[task operations](../../../guides/reference/agent-api/executor-operations.md) retain acceptance,
+[task operations](../../../../guides/reference/agent-api/executor-operations.md) retain acceptance,
 observation and child ownership, while the live host retains execution state.
 
 1. Child-call acceptance needed the current task claim to bind the parent, frozen
@@ -144,8 +144,8 @@ stack snapshots. The additional fact needed for ordinary concurrent JavaScript
 is **result observation order**, not just script bytes and a completed DAG.
 
 The current product uses Agent-side code orchestration and Nexus-owned task
-operations under a [language-neutral specification](../../../docs/specs/code-orchestration.md).
-The [JavaScript binding](../../../docs/specs/code-orchestration-javascript.md) retains
+operations under a [language-neutral specification](../../../../docs/specs/code-orchestration.md).
+The [JavaScript binding](../../../../docs/specs/code-orchestration-javascript.md) retains
 one live VM. The experimental replay technique is no longer its execution contract. Compose and its kernel script evaluator are retired without
 compatibility aliases, translation, fallback or a second execution path.
 This experiment alone does not prove the implemented public
@@ -162,8 +162,8 @@ storage/control-flow experiment.
 - The retired offline replay and ScriptTask storage probes are recorded by the
   dated measurements above; current acceptance uses the production paths above.
 - Shared
-  [task result projection](../../../nexus/app/services/runs/task_result_projection.rb),
-  and [executor result contract](../../../guides/reference/agent-api/executor.md).
+  [task result projection](../../../../nexus/app/services/runs/task_result_projection.rb),
+  and [executor result contract](../../../../guides/reference/agent-api/executor.md).
 - Pi codemode at commit `200387122ca450d6387f033949423114a270b96c`:
   [runtime and storage behavior](https://github.com/earendil-works/pi/blob/200387122ca450d6387f033949423114a270b96c/packages/codemode/README.md).
   Pi supplies the programming-interface reference; this probe uses the existing

@@ -42,6 +42,7 @@ async function withController(run) {
     upgradesUrlValue: "/api/v1/admin/deployment/upgrades", upgradePagesUrlValue: "/admin/deployment/upgrades",
     pageUrlValue: "/admin/deployment", phaseLabelsValue: { preparing: "Preparing images" },
     statusLabelsValue: { running: "In progress", succeeded: "Succeeded" },
+    statusClassesValue: { running: "text-blue-700", succeeded: "text-green-700" },
     messagesValue: copy.deployment.messages, localeValue: "en",
     hasCheckButtonTarget: true, hasUpgradeButtonTarget: true, hasBackupChoiceTarget: true,
     hasBackupFieldTarget: true, upgradeReadyValue: true, checkedBackupValue: true,
@@ -164,6 +165,8 @@ test("a terminal receipt continues reading until its opaque log tail is delivere
 
     expect(controller.cursor).toBe("tail")
     expect(controller.logTarget.textContent).toBe("First\nComplete\n")
+    expect(controller.statusTarget.textContent).toBe("Succeeded")
+    expect(controller.statusTarget.className).toBe(controller.statusClassesValue.succeeded)
     expect(controller.reloadTarget.hidden).toBe(false)
     expect(controller.connectionTarget.textContent).toBe("Saved upgrade result.")
     expect(timers).toHaveLength(0)

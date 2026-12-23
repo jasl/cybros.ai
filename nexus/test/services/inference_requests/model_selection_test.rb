@@ -42,7 +42,7 @@ class InferenceRequests::ModelSelectionTest < ActiveSupport::TestCase
     assert_equal "mock-text", request.model_invocation.model_ref
     assert_equal counts[1] + 1, ModelInvocation.count
     assert_equal counts[2], ModelInvocationAttempt.count
-    event = request.inference_request_event_items.find_by!(item_type: "run_status")
+    event = request.event_items.find_by!(item_type: "run_status")
     assert_equal %w[missing/text missing/second], event.payload.fetch("model_skips").map { |skip| skip.fetch("model") }
     assert_equal "dev/mock-text", event.payload.dig("model_change", "to")
   end
@@ -59,7 +59,7 @@ class InferenceRequests::ModelSelectionTest < ActiveSupport::TestCase
       body = request.model_invocation.content_bodies.find_by!(role: "request")
       assert_predicate body, :sealed?
       assert_equal attributes.fetch(:input).sole, JSON.parse(body.effective_text)
-      event = request.inference_request_event_items.find_by!(item_type: "run_status")
+      event = request.event_items.find_by!(item_type: "run_status")
       assert_equal %w[unknown_provider estimated_input_exceeds_model_limit],
         event.payload.fetch("model_skips").map { |skip| skip.fetch("reason") }
     end

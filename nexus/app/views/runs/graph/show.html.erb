@@ -1,14 +1,22 @@
 <% content_for :title, t("runs_console.graph") %>
-<%= tag.div class: "space-y-6", data: run_refresh_data(@run) do %>
-  <%= render "runs/header", run: @run, actions: @actions %>
-  <h2 class="text-lg font-medium"><%= t("runs_console.graph") %></h2>
-  <p class="text-sm text-base-content/60"><%= t("runs_console.graph_window") %></p>
+<% content_for :head do %>
+  <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% end %>
+<%= render layout: "runs/shell", locals: { run: @run, actions: @actions, current: :graph } do %>
+  <div class="space-y-1">
+    <h2 class="section-heading"><%= t("runs_console.graph") %></h2>
+    <p class="description-text"><%= t("runs_console.graph_window") %></p>
+    <% if @graph.nodes.any? %>
+      <%= link_to t("runs_console.dependency_list"), "#run-graph-dependencies", class: "action-secondary action-small mt-2 @4xl/inspector:hidden", data: { turbo: false } %>
+    <% end %>
+  </div>
   <% if @graph.nodes.any? %>
     <% positions = run_graph_positions(@graph) %>
     <% width = positions.values.map(&:first).max + 240 %>
     <% height = positions.values.map(&:last).max + 85 %>
-    <div class="max-h-128 min-w-0 max-w-full overflow-auto rounded-box border border-base-300" tabindex="0" aria-label="<%= t('runs_console.graph_navigation') %>">
-      <svg width="<%= width %>" height="<%= height %>" viewBox="0 0 <%= width %> <%= height %>" role="img" aria-labelledby="run-graph-title" class="text-base-content">
+    <div class="panel max-h-128 min-w-0 max-w-full overflow-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+      role="region" tabindex="0" aria-label="<%= t("runs_console.graph_navigation") %>">
+      <svg width="<%= width %>" height="<%= height %>" viewBox="0 0 <%= width %> <%= height %>" role="img" aria-labelledby="run-graph-title" class="text-zinc-900 dark:text-white">
         <title id="run-graph-title"><%= t("runs_console.graph_window") %></title>
         <defs><marker id="run-graph-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" /></marker></defs>
         <% @graph.edges.each do |edge| %>
@@ -18,20 +26,51 @@
           <% x, y = positions.fetch(node.key) %>
           <a href="<%= run_task_path(@run, node.key, return_to: request.fullpath) %>">
             <title><%= node.key %> · <%= work_status_label(node.status) %></title>
-            <rect x="<%= x %>" y="<%= y %>" width="190" height="65" rx="8" fill="var(--color-base-200)" stroke="currentColor" stroke-width="<%= node.deliverable ? 2 : 1 %>" />
+            <rect x="<%= x %>" y="<%= y %>" width="190" height="65" rx="8" class="fill-white dark:fill-zinc-800" stroke="currentColor" stroke-width="<%= node.deliverable ? 2 : 1 %>" />
             <text x="<%= x + 12 %>" y="<%= y + 25 %>" fill="currentColor" font-size="13"><%= truncate(node.key, length: 22) %></text>
             <text x="<%= x + 12 %>" y="<%= y + 47 %>" fill="currentColor" font-size="11"><%= work_status_label(node.status) %></text>
           </a>
         <% end %>
       </svg>
     </div>
+  <% else %>
+    <%= render "shared/empty_state", title: t("runs_console.no_tasks"), icon: "heroicons--square-3-stack-3d-20-solid" %>
   <% end %>
-  <ol class="space-y-3"><% @graph.nodes.each do |node| %>
-    <li class="rounded-box border border-base-300 p-4" data-task-key="<%= node.key %>">
-      <div class="flex flex-wrap items-center gap-3"><%= link_to node.key, run_task_path(@run, node.key, return_to: request.fullpath), class: "link link-hover font-mono wrap-anywhere" %><span class="badge badge-outline"><%= work_status_label(node.status) %></span><% if node.deliverable %><span class="badge badge-primary"><%= t("runs_console.deliverable") %></span><% end %></div>
-      <p class="mt-2 text-sm"><%= t("runs_console.dependencies") %>: <% parents = @graph.edges.select { |edge| edge.to == node.key } %><% if parents.empty? %><%= t("runs_console.no_local_dependencies") %><% else %><% parents.each do |edge| %><%= link_to edge.from, run_task_path(@run, edge.from, return_to: request.fullpath), class: "link link-hover font-mono wrap-anywhere" %> → <%= node.key %> <% end %><% end %></p>
-    </li>
-  <% end %></ol>
-  <% if @page.next_after %><%= link_to t("runs_console.next_page"), run_graph_path(@run, **run_console_parameters.merge("after" => @page.next_after)), class: "btn btn-ghost btn-sm" %><% end %>
-  <details class="rounded-box border border-base-300 p-4"><summary class="cursor-pointer font-medium"><%= t("runs_console.mermaid") %></summary><pre class="mt-3 overflow-x-auto text-xs"><%= @graph.mermaid %></pre></details>
+  <% if @graph.nodes.any? %>
+    <% parents_by_key = @graph.edges.group_by(&:to) %>
+    <section id="run-graph-dependencies" class="scroll-mt-4" tabindex="-1" aria-labelledby="run-graph-dependencies-heading">
+      <h2 id="run-graph-dependencies-heading" class="section-heading mb-3"><%= t("runs_console.dependency_list") %></h2>
+      <ol role="list" class="ruled-list">
+        <% @graph.nodes.each do |node| %>
+          <li class="py-5" data-task-key="<%= node.key %>">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <%= link_to node.key, run_task_path(@run, node.key, return_to: request.fullpath), class: "text-link font-mono font-medium wrap-anywhere" %>
+              <%= work_status_badge(node.status) %>
+              <% if node.deliverable %><span class="<%= badge_classes(true, tone: :info) %>"><%= t("runs_console.deliverable") %></span><% end %>
+            </div>
+            <% if (parents = parents_by_key[node.key]) %>
+              <dl class="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 body-copy">
+                <dt class="description-text"><%= t("runs_console.dependencies") %></dt>
+                <dd class="min-w-0">
+                  <ul role="list" class="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                    <% parents.each do |edge| %>
+                      <li class="min-w-0"><%= link_to edge.from, run_task_path(@run, edge.from, return_to: request.fullpath), class: "text-link font-mono wrap-anywhere" %></li>
+                    <% end %>
+                  </ul>
+                </dd>
+              </dl>
+            <% else %>
+              <p class="mt-1 description-text"><%= t("runs_console.no_local_dependencies") %></p>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+  <%= render "shared/cursor_pagination", next_label: t("runs_console.next_page"),
+        next_path: run_graph_path(@run, **run_console_parameters.merge("after" => @page.next_after)) if @page.next_after %>
+  <details class="detail-disclosure" data-preserve-disclosure>
+    <summary><%= t("runs_console.mermaid") %></summary>
+    <pre class="panel bg-zinc-950/2.5 p-4 font-mono text-sm/6 whitespace-pre-wrap wrap-anywhere dark:bg-white/5"><code><%= @graph.mermaid %></code></pre>
+  </details>
 <% end %>

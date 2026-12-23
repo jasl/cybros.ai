@@ -483,11 +483,11 @@ class Runs::ConversationToolTest < ActiveJob::TestCase
     assert_includes kicks.map { |job| job[:at] }, delayed.deliver_at.to_f, "the receipt's own kick, at the time"
     assert_includes kicks.map { |job| job[:at] }, dated.deliver_at.to_f
 
-    receipt = ConversationCommandReceipt.find_by!(idempotency_key: "send:#{run.public_id}:r3t1")
+    receipt = IdempotencyReceipt.find_by!(idempotency_key: "send:#{run.public_id}:r3t1")
     envelope = { "send" => child.public_id, "agent" => nil, "text" => MORE, "delivery_mode" => "queue",
                  "expected_steering_run_public_id" => nil, "on_target_end" => nil, "link_public_id" => nil,
                  "deliver_at" => "2027-01-01T01:00:00Z" }
-    assert_equal ConversationCommandReceipt.digest_for(operation: :input_create, envelope: envelope),
+    assert_equal IdempotencyReceipt.digest_for(operation: :input_create, envelope: envelope),
       receipt.request_digest, "the canonical string is digested: a replay naming another time mismatches"
   end
 

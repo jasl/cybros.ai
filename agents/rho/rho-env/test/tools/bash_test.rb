@@ -320,14 +320,16 @@ class RhoRunnerToolsBashTest < Minitest::Test
   # reason, which is what the runner turns into a timed-out result.
   def test_the_context_deadline_kills_and_reaps_the_process_group_with_the_deadline_reason
     with_tool_env do |env, root|
-      context = Rho::Env::ExecutionContext.new(deadline: monotonic + 0.5)
+      context_deadline = 1.0
+      time = 0.0
+      context = Rho::Env::ExecutionContext.new(deadline: context_deadline, clock: -> { time })
       pid_path = File.join(root, "pid")
       outcome = Thread::Queue.new
       worker = Thread.new do
         outcome << begin
           Rho::Env::ExecutionContext.with(context) do
             Rho::Env::Tools::Bash.new(env:).call(
-              { "command" => "ps -o pgid= -p $$ | tr -d ' ' > pid; sleep 30" }
+              { "command" => "sleep 30 & ps -o pgid= -p $$ | tr -d ' ' > pid; wait" }
             )
           end
         rescue StandardError => error
@@ -335,13 +337,16 @@ class RhoRunnerToolsBashTest < Minitest::Test
         end
       end
 
-      deadline = monotonic + 5
+      startup_deadline = monotonic + 5
       until File.exist?(pid_path) && !File.read(pid_path).empty?
-        raise "bash never started" if monotonic > deadline
+        raise "bash never started" if monotonic > startup_deadline
 
         sleep 0.02
       end
       pgid = File.read(pid_path).to_i
+
+      # Give the shell and its child time to start before expiring the context.
+      time = context_deadline
 
       assert worker.join(2), "the deadline must release the execution worker"
       raised = outcome.pop
@@ -349,6 +354,7 @@ class RhoRunnerToolsBashTest < Minitest::Test
       assert_equal :deadline, raised.reason, "the reason travels with the exception, not only its message"
       assert process_group_gone?(pgid), "expected process group #{pgid} to be killed at the deadline"
     ensure
+      context.cancel if worker&.alive?
       if pgid&.positive?
         begin
           Process.kill("KILL", -pgid)

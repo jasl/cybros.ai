@@ -1,7 +1,6 @@
 # Platform API v1: admin model-usage report
 
-This read-only report aggregates model usage. Budgets and settlement read
-receipts directly; this report cannot change balances or settlement.
+This read-only report aggregates model usage from recorded receipts.
 
 ## Routes
 

@@ -10,7 +10,7 @@ A shared model definition supplies a model's context limits, capabilities and op
 4. Leave context and capability fields blank to inherit their defaults. If your server loads a smaller context, enter its actual limit. For a 32K local deployment, enter **32768** as the **Combined context window**.
 5. Leave **Pricing** as **No cost estimate**, or supply that provider's prices, then save.
 
-In Nexus settings and rho's WebUI, selecting a definition shows its declared context limits and capabilities. Empty context fields show inherited values as hints; the fields themselves remain blank. Tool-call and streaming controls show the model's declared default, or say that the protocol supplies it when the definition leaves it unspecified. Switching definitions refreshes these defaults and preserves your explicit overrides.
+In Nexus, open **Definition defaults** to review the selected model’s context limits and capabilities. In rho’s WebUI, selecting a definition shows its declared limits and capabilities. Empty context fields show inherited values as hints; the fields themselves remain blank. Tool-call and streaming controls show the model's declared default, or say that the protocol supplies it when the definition leaves it unspecified. Switching definitions refreshes these defaults and preserves your explicit overrides.
 
 Under **Input media**, keep inheritance or choose a custom set of supported media. For a text-only local deployment, choose the custom option and clear every media checkbox. This saves an explicit empty list. Other capabilities, including reasoning, remain visible in the definition summary; this form preserves any existing overrides for fields it does not edit.
 

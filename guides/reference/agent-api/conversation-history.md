@@ -146,6 +146,7 @@ variant; a regeneration candidate does not replace that text until selected.
 | Parameter | Meaning |
 | --- | --- |
 | `include_execution` | Boolean, default false. Add a bounded execution snapshot for the around target, or the newest turn in the returned window. |
+| `include_tool_outputs` | Boolean, default false. Include execution, with tool arguments and output sharing the page text budget. |
 | `execution_before` | Opaque `execution.pagination.next_before` from the preceding execution page. |
 | `execution_prefix` | A tool task key whose delegated branch should be read. Omit for the main thread. |
 
@@ -153,7 +154,7 @@ With `include_execution: true`, the response also contains `execution`. It is
 null when the selected turn has no Run, or the caller cannot read that Run.
 Reading a fork's inherited text does not grant access to its source Run. The
 caller's existing workspace, conversation and Agent reach restrictions apply.
-When execution is omitted or false, the `execution` field is absent and its
+When both execution options are omitted or false, the `execution` field is absent and its
 two selectors have no effect.
 
 An available snapshot has this shape:
@@ -201,6 +202,8 @@ pin `around_turn_public_id` to `execution.turn_public_id` and send
 `execution_before`; keep the same branch prefix. An invalid cursor returns
 `parameter_invalid`; a nonexistent branch on an available execution returns
 `not_found`.
+
+With `include_tool_outputs`, the reader counts the characters in the compact JSON representation of each call’s arguments. If the whole object fits, the call includes `tool_input`. Otherwise the reader omits that field and sets the execution and page `truncated` flags. The call’s `output` uses up to 6,000 remaining characters.
 
 After execution-detail retention, the snapshot retains its identities and
 statuses, adds `details_pruned_at`, and has empty rounds with no older page.

@@ -170,20 +170,20 @@ class AgentAPI::V1::Workspaces::InputsController < AgentAPI::V1::Workspaces::Bas
     envelope = create_envelope
     return if performed?
 
-    outcome = ConversationCommandReceipt::Idempotent.call(
+    outcome = IdempotencyReceipt::Idempotent.call(
       account: current_account,
       workspace: host.workspace,
       acting_user: acting_user,
       operation: :input_create,
       idempotency_key: key,
-      request_digest: ConversationCommandReceipt.digest_for(
+      request_digest: IdempotencyReceipt.digest_for(
         operation: :input_create, envelope: envelope
       ),
       host: host,
     ) do
       result = ::Conversations::Inputs::Create.call(command(host, envelope))
       if result.accepted?
-        ConversationCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 202,
           body: { input: AgentAPI::ConversationPresenter.input(result.value) },
           host: host,

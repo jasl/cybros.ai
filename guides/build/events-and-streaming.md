@@ -7,12 +7,12 @@ HTTP owns business commands, current state and retained event replay. Action Cab
 | Feed | Purpose | Recovery |
 | --- | --- | --- |
 | `events` | Durable resource events with a resource-scoped sequence | HTTP replay after the last consumed cursor; rebuild from current resources when retention has removed history |
-| `lifecycle` | A filtered view of the same events: `turn_status`, `attention_required`, `conversation_ended` | The same replay, filtered |
+| `lifecycle` | Filtered durable lifecycle events: `turn_status`, `attention_required`, `conversation_ended`, `conversation_taken_over` on conversations and runs (`run_status` and `result` on InferenceRequests) | The same replay, filtered |
 | `transcript` | Text deltas, resets and settled text snapshots | Read the current variant or task output over HTTP; these frames have no replay log |
 | `progress` | Temporary tool and process output and kernel timings | Resume with future frames; use the durable task result for the outcome |
 | Executor inbox notifications | `work_available` and `work_canceled` hints | Poll the HTTP inbox and the held claim |
 
-A conversation-hosted run publishes on its conversation's stream; a standalone run hosts the same stream at its own address. Every item names its host as `resource: { type, public_id }`. The 25 event types are listed in the [events reference](../reference/events.md).
+A conversation-hosted run publishes on its conversation's stream; a standalone run hosts the same stream at its own address. Every item names its host as `resource: { type, public_id }`. The 27 event types are listed in the [events reference](../reference/events.md).
 
 ## Replay
 
@@ -29,9 +29,7 @@ Replay returns ascending sequences, an opaque `next_after` cursor and a committe
 3. Merge by resource identity and sequence, discard duplicates, and advance the saved cursor only after consumption succeeds.
 4. On reconnect, repeat the same recovery.
 
-Keep the server's cursor opaque. The Ruby SDK's durable feed implements this coordination.
-`ConversationContext#input_execution` composes `InputMaterialization` with the existing
-candidate and Run reads: `refresh` tracks one accepted input, and `recover` reads
+Keep the server's cursor opaque. All three SDKs (Ruby `KernelFeed` / `input_execution`, TypeScript `DurableFeed` / `inputExecution`, Rust `KernelFeed` / `InputExecution`) implement this coordination: `refresh` tracks one accepted input, and `recover` reads
 that execution's current state and content, following only its automatic fallback.
 It never substitutes the currently active candidate of a manual regeneration.
 See the [SDK guide](sdks.md) for the polling and recovery interface.
@@ -42,7 +40,7 @@ A terminal status can arrive before, after or without the final text frame. When
 
 ## Cable channels
 
-Conversation events subscribe with `items: "events" | "lifecycle" | "progress"` on the conversation events channel. Progress frames arrive under `{ frame }`, never `{ event }`, and are limited to one frame per key per 250 ms per kernel process; excess cadence is acknowledged and dropped. Executors subscribe to their inbox channel, keyed by executor.
+Conversation and standalone-run channels subscribe with `items: "events" | "lifecycle" | "transcript" | "progress"`; InferenceRequest channels subscribe with `items: "events" | "lifecycle"`. Progress frames arrive under `{ frame }`, never `{ event }`, and are limited to one frame per key per 250 ms per kernel process; excess cadence is acknowledged and dropped. Executors subscribe to their inbox channel, keyed by executor.
 
 ## Polling while subscribed
 

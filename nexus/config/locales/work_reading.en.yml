@@ -4,6 +4,7 @@ en:
     copy_code: Copy code
     copied: Copied
     original: Original text
+    original_input: Original input
     unavailable: Unavailable
     captured_configuration: Captured execution configuration
     capture_description: These values belong to this execution. Later Agent configuration changes do not change them.

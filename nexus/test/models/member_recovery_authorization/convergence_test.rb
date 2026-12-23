@@ -72,12 +72,12 @@ class MemberRecoveryAuthorization::ConvergenceTest < ActiveSupport::TestCase
     ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 
-  test "recurring schedule invokes the bounded reaper" do
+  test "recurring schedule invokes the hygiene reaper" do
     schedule = recurring_schedule
 
     assert_equal(
-      "MemberRecoveryAuthorizations::ReapJob",
-      schedule.dig("reap_member_recovery_authorizations", "class")
+      "Sweeps::HygieneJob",
+      schedule.dig("kernel_hygiene_reap", "class")
     )
   end
 

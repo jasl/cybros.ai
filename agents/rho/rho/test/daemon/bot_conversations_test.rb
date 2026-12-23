@@ -67,6 +67,10 @@ class DaemonBotConversationsTest < Minitest::Test
       if method == :post && (@archived_workspaces.include?(@rows.dig(id, "workspace_public_id")) || (refuse_archive && path.end_with?("/archive")))
         return respond(403, { "error" => { "code" => "not_authorized", "message" => "This workspace is not writable by the caller" } })
       end
+      if method == :post && path.end_with?("/memory_context") && @rows[id]
+        @rows[id]["memory_context"] = body.fetch("memory_context")
+        return respond(200, { "conversation" => @rows.fetch(id) })
+      end
       if id && path.match?(%r{/conversations/[^/]+(?:/archive|/unarchive)?\z}) && @rows[id]
         if method == :post
           @actions << [path, id]
@@ -107,6 +111,32 @@ class DaemonBotConversationsTest < Minitest::Test
       row.slice("public_id", "handle", "kind", "display_name", "agent_identifier", "steward_public_id")
     end)
     @daemon.context.replace_bot_settings(agent_public_id: @id, home_workspace_public_id: "ws-1")
+  end
+
+  def test_channel_targets_resolve_by_name_or_id_in_the_event_workspace
+    @daemon.context.member_plane do |client, *|
+      first = @daemon.context.channel_bot_conversation(client, "helper", "ws-1")
+      assert_equal @id, first.answering_user_public_id
+      assert_equal first.public_id, @daemon.context.channel_bot_conversation(client, @id, "ws-1").public_id
+      assert_raises(Rho::Channels::Error) { @daemon.context.channel_bot_conversation(client, @id, "ws-2") }
+      assert_raises(Rho::Channels::Error) { @daemon.context.channel_bot_conversation(client, "missing", "ws-1") }
+      assert_equal 1, @api.conversation_creates.size
+    end
+  end
+
+  def test_webui_and_personal_bot_open_the_same_workspace_desk
+    @id = Rho::BotSettings::PERSONAL_ID
+    @daemon.context.replace_bot_settings(agent_public_id: @id, home_workspace_public_id: "ws-1")
+    desk = post("/personal_desk", workspace_public_id: "ws-1")
+    assert_equal "200", desk.code, desk.body
+    id = JSON.parse(desk.body).dig("conversation", "public_id")
+    assert_equal id, switch("current", "telegram-open").dig("current", "public_id")
+    assert_equal 1, @api.conversation_creates.size
+    replacement = switch("new", "telegram-new").dig("current", "public_id")
+    reopened = post("/personal_desk", workspace_public_id: "ws-1")
+    assert_equal "200", reopened.code, reopened.body
+    assert_equal replacement, JSON.parse(reopened.body).dig("conversation", "public_id")
+    assert_equal 2, @api.conversation_creates.size
   end
 
   def test_reads_never_create_and_ensure_new_and_resume_keep_one_current_across_workspaces

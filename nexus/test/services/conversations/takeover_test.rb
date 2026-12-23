@@ -33,7 +33,7 @@ class ConversationTakeoverTest < ActiveJob::TestCase
         link.inputs.destroy_all
         link.destroy!
       end
-      ConversationCommandReceipt.where(host: conversation).delete_all
+      IdempotencyReceipt.where(host: conversation).delete_all
       conversation.hosted_runs.each do |run|
         UsageRecord.where(model_invocation_public_id: run.model_invocations.select(:public_id)).delete_all
         # These cases deliberately leave obligations unfinished. Remove the

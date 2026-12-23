@@ -219,6 +219,53 @@ class Admin::AgentUsersTest < ActionDispatch::IntegrationTest
     assert_predicate @agent.reload, :removed?
   end
 
+  test "the Agent directory offers confirmed bulk erasure only when removed Agents exist" do
+    get admin_agents_path
+
+    assert_response :success
+    assert_select "form[action=?]", admin_agents_erasure_path do
+      assert_select "button[disabled]", text: "Erase removed Agents"
+    end
+
+    assert_equal :removed, @agent.remove
+    get admin_agents_path
+    assert_select "form[action=?]", admin_agents_erasure_path do
+      assert_select "button:not([disabled])", text: "Erase removed Agents"
+      assert_select "button[data-turbo-confirm*='cannot be undone']"
+    end
+  end
+
+  test "bulk erasure removes only erased tombstones from administration" do
+    active = create_agent_member(steward: users(:owner), display_name: "Still active")
+    assert_equal :removed, @agent.remove
+
+    post admin_agents_erasure_path
+
+    assert_redirected_to admin_agents_path(status: :removed)
+    assert_equal I18n.t("admin.agents.erasures.created", count: 1, pending: 0), flash[:notice]
+    assert_predicate @agent.reload, :erased?
+    assert_predicate active.reload, :active?
+    follow_redirect!
+    assert_select "[data-agent-id=?]", @agent.public_id, count: 0
+    assert_select "[data-agent-id=?]", active.public_id, count: 0
+    get admin_agents_path
+    assert_select "[data-agent-id=?]", @agent.public_id, count: 0
+    assert_select "[data-agent-id=?]", active.public_id
+    get admin_agent_path(@agent.public_id)
+    assert_response :not_found
+  end
+
+  test "bulk erasure remains administrator-only" do
+    assert_equal :removed, @agent.remove
+    sign_out
+    sign_in_as users(:member)
+
+    post admin_agents_erasure_path
+
+    assert_response :forbidden
+    assert_not_predicate @agent.reload, :erased?
+  end
+
   test "a removed Agent can be reassigned before its new steward ends the retained registration" do
     connected = connect_agent_session(
       steward: users(:owner),

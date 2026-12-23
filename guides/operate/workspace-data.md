@@ -5,15 +5,21 @@ description: Read and maintain a workspace's Memory, character and application S
 
 # Manage workspace data
 
-Open a Workspace and choose **Data** to maintain its Memory, character and Store.
-These resources belong to that Workspace. Personal, Agent, Speaker and Conversation
-data keep their own scopes.
+Open a Workspace and choose **Workspace data** in the sidebar to maintain its
+Memory, character and Store. These resources belong to that Workspace. Personal,
+Agent, Speaker and Conversation data keep their own scopes.
 
 Any Human with data access can edit document content and Store while the Workspace is live
 (`active` or `restoring`). You do not need to own the Workspace. An archived or
 archiving Workspace remains readable and has no write controls. Account admin
 status does not grant access to a private Workspace's data. Creating collections and
 changing their metadata or lifecycle requires the active Human Workspace owner.
+
+When browsing a filtered Memory collection or Store list, use the page’s Back
+link to return to your results. On a document, character or Store entry, **Edit**
+stays beside the title. Expand **Details** below the content for the saved
+version and any available identifier. To delete an item, open **More actions**
+and review the confirmation.
 
 ## Edit Memory
 

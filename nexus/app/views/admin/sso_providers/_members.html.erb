@@ -1,0 +1,16 @@
+<%# locals: (members:, pagy:, title:, heading: :h2) %>
+<section>
+  <%= content_tag heading, title, class: "section-heading" %>
+  <ul role="list" class="mt-4 ruled-list">
+    <% members.each do |member| %>
+      <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div class="min-w-0">
+          <%= link_to member.display_name, admin_user_path(member), class: "text-link text-base/6 font-semibold wrap-anywhere" %>
+          <p class="mt-1 description-text hyphens-none wrap-anywhere"><%= member.identity.email %></p>
+        </div>
+        <%= yield member if block_given? %>
+      </li>
+    <% end %>
+  </ul>
+  <%= render "shared/pagination_footer", pagy:, noun: "users", aria_label: title %>
+</section>

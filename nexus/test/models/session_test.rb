@@ -1,6 +1,9 @@
 require "test_helper"
 
 class SessionTest < ActiveSupport::TestCase
+  include ActiveSupport::Testing::ConstantStubbing
+  include ActiveJob::TestHelper
+
   setup do
     @identity = identities(:member)
   end
@@ -93,8 +96,7 @@ class SessionTest < ActiveSupport::TestCase
   # The budget counts SCANNED source rows, not deletions: the fenced
   # predicate is a cross-table generation comparison no index can serve, so
   # clean rows consume budget and the cursor walks past them — the same
-  # window idiom as every other M7 sweep. Driving the cursor here is exactly
-  # what Sessions::ReapJob's continuation does.
+  # window idiom as every other M7 sweep.
   test "reap spends its batch on scanned windows and the cursor chain finishes the backlog" do
     now = Time.current
     identity = identities(:member)
@@ -133,8 +135,23 @@ class SessionTest < ActiveSupport::TestCase
     assert_equal 0, idle[:fenced]
   end
 
-  test "the recurring schedule invokes the session reap job" do
-    assert_equal "Sessions::ReapJob",
-      recurring_schedule.dig("reap_dead_sessions", "class")
+  test "hourly hygiene follows a full live window to a later fenced session" do
+    2.times { create_browser_session(@identity) }
+    fenced = create_browser_session(@identity)
+    fenced.update_column(:identity_recovery_generation, @identity.credential_recovery_generation - 1)
+
+    stub_const(Session, :REAP_BATCH_SIZE, 2) do
+      Sweeps::Maintenance.reap_hygiene
+      assert Session.exists?(fenced.id)
+      assert_enqueued_jobs 1, only: Sessions::ReapJob
+      perform_enqueued_jobs(only: Sessions::ReapJob)
+      refute Session.exists?(fenced.id)
+      assert_no_enqueued_jobs only: Sessions::ReapJob
+    end
+  end
+
+  test "the recurring schedule invokes the hygiene reap job" do
+    assert_equal "Sweeps::HygieneJob",
+      recurring_schedule.dig("kernel_hygiene_reap", "class")
   end
 end

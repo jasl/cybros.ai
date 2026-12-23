@@ -22,16 +22,11 @@ module RealtimeCapacity
           "DISABLE_DATABASE_ENVIRONMENT_CHECK" => "1")
       end
 
-      def db_env
-        super.merge("RAILS_CACHE_DB_NAME" => db_name("cache"))
-      end
-
       def prepare_databases
-        # All four roles use this world's own names before production db tasks.
+        # Both database roles use this world's own names before production db tasks.
         raise "Non-isolated database" unless db_env.values.all? { |name| name.start_with?("cybros_nexus_") && name.include?("_e2e_#{@run_id}") }
 
         super
-        run_rails("db:schema:load:cache", label: "cache_schema")
         acquire_asset_lock(File::LOCK_EX)
         run_rails("assets:precompile", label: "capacity_assets")
         acquire_asset_lock(File::LOCK_SH)
@@ -92,7 +87,7 @@ class RealtimeNexusCapacity < Minitest::Test
       selected = selected.select { |endpoint| endpoint[:Claim] } if readers == 1
       File.write(input, JSON.generate(selected), perm: 0o600)
       report = File.join(output, "nexus-#{count}-#{Time.now.to_i}.json")
-      database_args = server.child_env.values_at("RAILS_APP_DB_NAME", "RAILS_CACHE_DB_NAME", "RAILS_QUEUE_DB_NAME", "RAILS_CABLE_DB_NAME")
+      database_args = server.child_env.values_at("RAILS_APP_DB_NAME", "RAILS_QUEUE_DB_NAME").compact
         .flat_map { |name| ["--database", name] }
       command = ["python3", File.join(__dir__, "measure.py"), "--server", server.pid.to_s, "--output", report, *database_args, "--",
         File.join(output, "load"), "-mode", "http", "-input", input, "-count", count.to_s,

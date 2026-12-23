@@ -31,7 +31,7 @@ then explicitly retry the held task to preserve completed work.
 
 ## Failure keys
 
-`error: { key, detail? }` on a failed task. The keys and their recovery are listed in [Errors and recovery](../build/errors-and-recovery.md): `approval_denied`, `approval_expired`, `tool_failed`, `tool_timeout`, `tool_uncertain`, `tool_not_served`, `executor_revoked`, `await_failed`, `await_timeout`, `provider_http_error`, `provider_error`, `provider_overloaded`, `attempt_budget_spent`, `provider_model_unavailable`, `provider_context_overflow`, `context_overflow`, `model_refused`, `model_capability_unavailable`, `missing_input`, `round_expansion_refused`, `input_source_unavailable`, `foreign_tool_history`, `hook_requires_model`, `run_canceled`, `join_loser_canceled`.
+`error: { key, detail? }` on a failed task. The keys and their recovery are listed in [Errors and recovery](../build/errors-and-recovery.md): `approval_denied`, `approval_expired`, `tool_failed`, `tool_timeout`, `tool_uncertain`, `tool_not_served`, `invalid_tool_arguments`, `truncated_tool_arguments`, `tool_input_too_large`, `invalid_tool_input`, `unknown_tool`, `result_unstorable`, `executor_revoked`, `await_failed`, `await_timeout`, `wait_target_not_found`, `delegation_canceled`, `delegation_abandoned`, `provider_http_error`, `provider_error`, `provider_overloaded`, `provider_transient_exhausted`, `attempt_budget_spent`, `provider_model_unavailable`, `provider_context_overflow`, `context_overflow`, `compaction_unavailable_under_raw`, `history_exceeds_fit`, `model_refused`, `model_capability_unavailable`, `missing_input`, `round_expansion_refused`, `input_source_unavailable`, `foreign_tool_history`, `hook_requires_model`, `run_canceled`, `join_loser_canceled`, `join_starved`, `quorum_unreachable`.
 
 `conversation_cost_limit_reached` means the known Conversation cost reached its
 limit before a priced model attempt was admitted. It creates no attempt or
@@ -41,11 +41,11 @@ usage receipt and does not trigger provider fallback.
 
 `pending | running | paused | needs_attention | canceling | completed | canceled`
 
-There is no `failed`: a reasoned cancel is the run failing, and the turn derives its own failed state from a hold or that cancel. `needs_attention` carries `attention: { reason, blocked_task_keys }` with reason `halt_failure`, `awaiting_human` or `deliverable_unresolved`; a hold has no clock.
+There is no `failed`: a reasoned cancel is the run failing, and the turn derives its own failed state from a hold or that cancel. `needs_attention` carries `attention: { reason, blocked_task_keys }` with reason `halt_failure` or `deliverable_unresolved` (no clock); a `running` run waiting on a person carries `attention` with reason `awaiting_human` or `approval_required` on its park clock.
 
 ## Turn and variant
 
-A turn's candidate (`active_variant`) and a separately running regeneration (`running_variant`). A variant reports its source (`generated`, `edited`, `imported`, `fallback` with `origin_variant_public_id`) and its terminal outcome. After retention, `details_pruned_at` marks expired evidence.
+A turn's candidate (`active_variant`) and a separately running regeneration (`running_variant`). A variant reports its source (`manual`, `edit`, `inference`, `run`, `import`, `fork`, `fallback` with `origin_variant_public_id`) and its terminal outcome. After retention, `details_pruned_at` marks expired evidence.
 
 ## Inputs
 

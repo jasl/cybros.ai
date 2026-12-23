@@ -42,8 +42,8 @@ class ModelInvocations::ApplyResultFinishErrorTest < ActiveJob::TestCase
     result = AgentAPI::InferenceRequestPresenter.full(inference_request).fetch(:result)
     assert_equal ["failed", "error", { "code" => "provider_error" }], result.values_at(:status, :finish_quality, :error)
     assert_not result.key?(:output_text)
-    terminal = inference_request.inference_request_event_items.find_by!(item_type: "result").payload.fetch("result")
+    terminal = inference_request.event_items.find_by!(item_type: "result").payload.fetch("result")
     assert_equal ["failed", "error", { "code" => "provider_error" }], terminal.values_at("status", "finish_quality", "error")
-    assert_nil inference_request.inference_request_event_items.find_by(item_type: "provider_output_item_completed")
+    assert_nil inference_request.event_items.find_by(item_type: "provider_output_item_completed")
   end
 end

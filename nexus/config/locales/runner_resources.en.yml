@@ -18,6 +18,8 @@ en:
     ineligible: "Not allowed"
     assigned_agent: "Assigned Agent"
     connection_heading: "Connection status"
+    connection_facts_heading: Connection details
+    executor_id: Executor ID
     connection_facts: "Access shows whether credentials are valid. Online status and last contact show the connection. Check related work to confirm that tools ran successfully."
     presence:
       online: Online
@@ -27,6 +29,7 @@ en:
     connected_at: "Connected since"
     registered_at: Registered
     not_recorded: Not recorded
+    measured_at_label: "Checked at"
     measured_at: "Measured at %{time}"
     related_work: "Related work"
     related_work_scope: "Work you can view that used this machine. Work may be missing after retries or after execution details have been cleared."
@@ -35,12 +38,16 @@ en:
       other: "View %{count} related runs"
     announcements: "Tools and environment"
     announcement_scope: "The most recent tools, documents and environment reported by this machine. These details may change when it reconnects."
-    tools: "Tools"
+    tools_count:
+      one: "%{count} tool"
+      other: "%{count} tools"
     no_tools: "No tools reported yet."
-    documents: "Documents"
+    documents_count:
+      one: "%{count} document"
+      other: "%{count} documents"
     no_documents: "No documents reported yet."
     environment: "Environment details"
     mcp_connections: MCP connections
     managed_tool_providers: Managed tool providers
     managed_runners: Managed runners
-    connection_kinds: Manage external services here. For tools running on your own machines, use the Runner and tool provider pages below.
+    connection_kinds: Manage tools that run on your own machines under Runners or tool providers.

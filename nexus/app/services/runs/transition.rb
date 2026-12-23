@@ -34,6 +34,10 @@ module Runs
         if node.delegation? && %w[canceled skipped].include?(attributes[:status])
           Spawn::RelayJob.perform_later
         end
+        if attributes.key?(:status) && node.terminal? && node.expansion_parent_id.present?
+          parent = node.expansion_parent
+          Executors::Nudge.operation_ready(parent) if parent&.tool_call?
+        end
         node
       end
 

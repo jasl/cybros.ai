@@ -20,7 +20,7 @@ class Admin::ModelProviders::APIKeysControllerTest < ActionDispatch::Integration
     refute_includes response.body, "first-private-key"
     assert_select "input[type=password][name=?]", "credential[api_key]"
     assert_select "section[aria-label='API key']", count: 1 do
-      assert_select "h2", text: "API key saved"
+      assert_select "[role=status]", text: "API key saved"
       assert_select "button", text: "Update", count: 1
       assert_select "button", text: "Remove", count: 1
     end
@@ -45,6 +45,7 @@ class Admin::ModelProviders::APIKeysControllerTest < ActionDispatch::Integration
     assert_response :unprocessable_entity
     assert_select "[role=alert]"
     assert_select "form[action=?]", @path
+    assert_select "input[type=password][aria-invalid=true][name=?]", "credential[api_key]"
     refute_includes response.body, "existing-private-key"
     assert_equal "existing-private-key", ModelProviderCredential.find_by!(account: @account, provider_id: "test_api").secret
     assert_not ModelProviderConfig.exists?(account: @account, provider_id: "test_api")

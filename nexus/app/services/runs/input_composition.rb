@@ -7,7 +7,7 @@ module Runs
   # behind it.
   class InputComposition
     # The bound that binds is the one that stores.
-    MAX_COMPOSED_BYTES = Nexus::SizeBounds.fetch(:snapshot_bound)
+    MAX_COMPOSED_BYTES = Nexus::SizeBounds.fetch(:composed_body_bound)
     CONTEXT_OVERFLOW = :context_overflow
     UNKNOWN_SOURCE = :input_source_unavailable
     MISSING_INPUT = :missing_input
@@ -113,10 +113,8 @@ module Runs
       # spelling as the live request, without the replaced round's words.
       def compacted_pairs_by_round(readers, replay: nil, traces: {}, cleared_ids: [])
         compacted = readers.select { |_, reader| reader.compacted_fan.any? }
-        associations = { tool_calls_body: { content_body_entries: :content_fragment } }
-        if RoundReplay.native_replay?(replay)
-          associations[:reasoning_trace_body] = { content_body_entries: :content_fragment }
-        end
+        associations = [:tool_calls_body]
+        associations << :reasoning_trace_body if RoundReplay.native_replay?(replay)
         ActiveRecord::Associations::Preloader.new(records: compacted.values.map(&:compacted_source),
           associations: associations).call
         RoundReplay.preload([], calls: compacted.except(*cleared_ids).values.flat_map do |reader|
@@ -159,12 +157,6 @@ module Runs
         delivered = sources.uniq(&:id)
         ActiveRecord::Associations::Preloader.new(records: delivered,
           associations: { output_body: { content_uploads: { file_attachment: :blob } } }).call
-        bodies = delivered.filter_map(&:output_body).select do |body|
-          body.readable_text.nil? || RoundReplay::Pairing.pictures(body).any?
-        end
-        ActiveRecord::Associations::Preloader.new(
-          records: bodies, associations: { content_body_entries: :content_fragment }
-        ).call
       end
 
       def unpaired(sources, model_source:)
@@ -413,7 +405,7 @@ module Runs
         RoundReplay.preload(rounds, calls: result_calls)
         ActiveRecord::Associations::Preloader.new(
           records: rounds,
-          associations: { input_body: [{ content_body_entries: :content_fragment }, :content_uploads] }
+          associations: { input_body: :content_uploads }
         ).call
         rounds.each_with_index.flat_map do |round, index|
           read_by(round, index.zero?, material: material.fetch(round.id, []), paired: paired[round.id]) +
@@ -429,27 +421,20 @@ module Runs
         lead + pair_elements(paired) + material + input_elements(round.input_value)
       end
 
-      # Compaction replaces history, not the accepted turn's instructions.
-      # Read their sealed bytes so edits to prompt documents cannot enter
-      # an in-flight turn, including reconstruction after a later prune.
       def captured_instructions(round)
         body = round&.invocation_body("request")
         return [] unless body
 
-        body.content_body_entries.filter_map do |entry|
-          payload = entry.content_fragment.payload
+        body.entry_payloads.filter_map do |payload|
           Nexus::TextInputMessage.from_h(payload) if %w[system developer].include?(payload["role"])
         end
       end
 
-      # The source's sealed request is the only faithful record —
-      # reconstructing it from the node's authored prompt would drop
-      # everything spliced into it.
       def prior_request
         @prior_request ||= begin
           body = model_source.invocation_body("request")
           restored = body && Nexus::InputEntries.from(
-            entries: body.content_body_entries.map { |entry| entry.content_fragment.payload },
+            entries: body.entry_payloads,
             workload: "text_generation"
           )
           case restored

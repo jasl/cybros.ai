@@ -60,6 +60,9 @@ module LockOrderTestHelper
     inference_requests
     conversations
     conversation_links
+    thread_subscriptions
+    external_triggers
+    outbox_messages
     memory_collections
     runs
     content_uploads
@@ -67,26 +70,10 @@ module LockOrderTestHelper
     tasks
     model_invocations
     content_bodies
-    content_fragments
-    usage_budgets
-    inference_request_event_cursors
     event_cursors
   ].freeze
 
-  # `identities` precedes `users` (Identity session verification locks the identity, then the user —
-  # identity.rb). `device_authorizations` precedes `users` (Connect locks the Request row, then the
-  # mapped agent, then the connector). The two heads never co-occur in one transaction today; their
-  # relative rank is fixed here so the first flow that combines them has an answer instead of a
-  # choice. `workspaces` precedes `users` for every flow that takes both; Workspace create has no
-  # Workspace row and starts at `users`. `usage_records` heads the whole ladder, and the reason is
-  # the settle batch's shape (Stage 4 item 3): the scan IS the discovery — SettleSpend selects its
-  # receipt frontier FOR UPDATE SKIP LOCKED before it can know which payers it must lock, so the
-  # receipt rows are necessarily acquired above every principal. SKIP LOCKED means no writer ever
-  # WAITS on a receipt lock, so the head position cannot complete a cycle; ranking it anyway keeps
-  # the guard's rule mechanical — a table that takes explicit locks has a deliberate place, never an
-  # improvised one.
   FOUNDATION_LOCK_LADDER = %w[
-    usage_records
     accounts
     sso_attempts
     invitations

@@ -1,6 +1,5 @@
 import { Resource } from './base.js';
 import { OwnedMemoryCollections, PromptDocuments, StoreEntries } from './data.js';
-import { BudgetReads } from './budgets.js';
 import { segment } from '../json.js';
 import type { RequestOptions } from '../http.js';
 import type { DeclareAgent, DeclareConfiguration, RegisterIngressSpeaker, ListOptions, AgentConfigurationInput } from '../requests.js';
@@ -12,7 +11,6 @@ export class Profile extends Resource {
   get promptDocuments() { return new PromptDocuments(this.transport, this.path + '/prompt_documents'); }
   get storeEntries() { return new StoreEntries(this.transport, this.path + '/store_entries'); }
   get agents() { return new NamedAgents(this.transport, this.path + '/agents'); }
-  get budgets() { return new BudgetReads(this.transport, this.path + '/budgets'); }
 }
 export class NamedAgents extends Resource {
   list(options: RequestOptions = {}) { return this.many('NamedAgent', 'agents', options); }

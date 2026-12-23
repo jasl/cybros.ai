@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class InvitationAdministrationTest < ApplicationSystemTestCase
-  test "invitation card focus order follows its visual rows" do
+  test "invitation row focus order follows its controls" do
     invitation = accounts(:cybros).invitations.create!(
       inviter: users(:owner),
       email: "focus-order@example.com",
@@ -11,19 +11,32 @@ class InvitationAdministrationTest < ApplicationSystemTestCase
 
     visit admin_invitations_url
 
-    focusable_tops = page.evaluate_script(<<~JAVASCRIPT)
-      Array.from(document.querySelector("[data-invitation-id='#{invitation.public_id}']").querySelectorAll("a[href], button:not([disabled]), input:not([disabled])"))
-        .filter((element) => element.getClientRects().length > 0)
-        .map((element) => Math.round(element.getBoundingClientRect().top))
-    JAVASCRIPT
-
-    assert_equal focusable_tops.sort, focusable_tops
+    within("[data-invitation-id='#{invitation.public_id}']") do
+      summary = find("summary", text: "Invitation actions")
+      assert_no_button "Copy"
+      summary.send_keys(:enter)
+      assert_selector "details[open]"
+      summary.send_keys(:tab)
+      assert_selector "input[name=acceptance_link]:focus"
+      find("input:focus").send_keys(:tab)
+      assert_selector "button:focus", text: "Copy"
+      find("button:focus").send_keys(:tab)
+      assert_selector "button:focus", text: "Resend"
+      find("button:focus").send_keys(:tab)
+      assert_selector "button:focus", text: "Revoke"
+      summary.click
+      assert_selector "summary:focus"
+      assert_no_button "Copy"
+    end
   end
 end
 
 class MobileInvitationAdministrationTest < MobileSystemTestCase
   test "invitation administration stays usable at phone width" do
-    pending_invitation = accounts(:cybros).invitations.create!(inviter: users(:owner), email: "pending@example.com")
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    pending_email = "#{"a" * 64}@#{"b" * 63}.#{"c" * 63}.#{"d" * 57}.com"
+    pending_invitation = accounts(:cybros).invitations.create!(inviter: users(:owner), email: pending_email)
     accounts(:cybros).invitations.create!(
       inviter: users(:owner), email: "expired@example.com", expires_at: 1.day.ago
     )
@@ -31,21 +44,29 @@ class MobileInvitationAdministrationTest < MobileSystemTestCase
 
     visit admin_invitations_url
     assert_field "Email"
-    assert_text "pending@example.com"
+    assert_text pending_email
     assert_no_text "expired@example.com"
-    assert_button "Revoke"
 
-    invitation_right = page.evaluate_script(<<~JAVASCRIPT)
-      document.querySelector("[data-invitation-id='#{pending_invitation.public_id}']").getBoundingClientRect().right
-    JAVASCRIPT
-    viewport_width = page.evaluate_script("document.documentElement.clientWidth")
-    assert_operator invitation_right, :<=, viewport_width
+    within("[data-invitation-id='#{pending_invitation.public_id}']") do
+      assert_no_button "Revoke"
+      find("summary", text: "Invitation actions").click
+      assert_button "Revoke"
+      assert_field "Invitation link for #{pending_email}", readonly: true
+      copy = find_button("Copy")
+      assert copy.evaluate_script("this.getBoundingClientRect().right <= document.documentElement.clientWidth")
+    end
 
     within("nav[aria-label='Invitation filters']") do
       assert_link "Pending"
       click_link "All"
     end
-    assert_text "expired@example.com"
+    within("li[data-invitation-id]", text: "expired@example.com") do
+      assert_text "Expired"
+      find("summary", text: "Invitation actions").click
+      assert_no_button "Copy"
+      assert_button "Expired", disabled: true
+      assert_button "Revoke"
+    end
 
     document_width = page.evaluate_script("document.documentElement.scrollWidth")
     viewport_width = page.evaluate_script("document.documentElement.clientWidth")

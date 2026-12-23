@@ -46,7 +46,7 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
     assert_equal :refused, result.outcome
     assert_equal InferenceRequests::Create::NOT_AUTHORIZED, result.refusal
     assert_equal 0, InferenceRequest.count
-    assert_equal 0, InferenceRequestCreateReceipt.count
+    assert_equal 0, IdempotencyReceipt.count
   end
 
   test "an archived Workspace admits no new work" do
@@ -121,7 +121,7 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
     assert_equal 1, results.map(&:accepted).uniq.length,
       "both callers must be told the same accepted value"
     assert_equal 1, InferenceRequest.count
-    assert_equal 1, InferenceRequestCreateReceipt.count
+    assert_equal 1, IdempotencyReceipt.count
   ensure
     begin
       release_row_lock(held) if held
@@ -132,14 +132,15 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
     end
   end
 
-  # An existing fragment is the natural post-authority-recheck barrier: Create
-  # already owns Workspace and creator, while the body writer waits below
-  # them. Archive therefore has to serialize after a durable create and must
-  # stop that exact invocation before its own acceptance commits.
+  # A pinned upload is the natural post-owner-lock barrier: Create already owns
+  # Workspace and creator while `PrepareInput` waits on `FOR KEY SHARE OF
+  # content_uploads` below them. Archive therefore has to serialize after a
+  # durable create and must stop that exact invocation before its own acceptance
+  # commits.
   def test_create_first_is_visible_to_a_later_workspace_archive
     workspace_before = mutable_workspace_snapshot(@workspace)
-    held = hold_matching_fragment
-    creating = start_database_call { create }
+    upload, held = hold_pinned_upload
+    creating = start_database_call { create_with_upload(upload) }
     wait_until_waiting_on_lock(creating.pid)
     archiving = start_database_call do
       workspace = Workspace.find(@workspace.id)
@@ -204,8 +205,8 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
 
   def test_create_first_is_visible_to_later_access_narrowing
     workspace_before = mutable_workspace_snapshot(@workspace)
-    held = hold_matching_fragment
-    creating = start_database_call { create }
+    upload, held = hold_pinned_upload
+    creating = start_database_call { create_with_upload(upload) }
     wait_until_waiting_on_lock(creating.pid)
     narrowing = start_database_call do
       workspace = Workspace.find(@workspace.id)
@@ -281,8 +282,8 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
 
   def test_create_first_is_stopped_by_a_later_direct_user_removal
     creator_before = mutable_user_snapshot(@creator)
-    held = hold_matching_fragment
-    creating = start_database_call { create }
+    upload, held = hold_pinned_upload
+    creating = start_database_call { create_with_upload(upload) }
     wait_until_waiting_on_lock(creating.pid)
     removing = start_database_call { User.find(@creator.id).remove }
     wait_until_transitively_blocked_by(held.pid, creating.pid, removing.pid)
@@ -338,9 +339,9 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
       steward: steward, agent_identifier: "create-first-steward-shutdown"
     )
     @disposable_user_ids = [agent.id]
-    held = hold_matching_fragment
+    upload, held = hold_pinned_upload(creating_user: agent)
     creating = start_database_call do
-      create(creating_user: User.find(agent.id))
+      create_with_upload(upload, creating_user: User.find(agent.id))
     end
     wait_until_waiting_on_lock(creating.pid)
     removing = start_database_call { User.find(steward.id).remove }
@@ -400,9 +401,26 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
 
   private
 
-    def hold_matching_fragment
-      fragment = create_fragment({ "text" => "hello" })
-      hold_row_lock(ContentFragment, fragment.id)
+    def hold_pinned_upload(creating_user: @creator)
+      upload = @account.content_uploads.create!(
+        creating_user: creating_user,
+        file: ActiveStorage::Blob.create_and_upload!(
+          io: StringIO.new("barrier"), filename: "barrier.png", content_type: "image/png"
+        )
+      )
+      (@disposable_blob_ids ||= []) << upload.file.blob_id
+      [upload, hold_row_lock(ContentUpload, upload.id)]
+    end
+
+    def create_with_upload(upload, **overrides)
+      create(
+        input: [{ "role" => "user", "parts" => [
+          { "type" => "text", "text" => "hello" },
+          { "type" => "upload", "upload_public_id" => upload.public_id },
+        ] }],
+        upload_public_ids: [upload.public_id],
+        **overrides
+      )
     end
 
     def mutable_workspace_snapshot(workspace)
@@ -431,19 +449,14 @@ class InferenceRequests::CreateAdmissionTest < ActiveSupport::TestCase
       Workspaces::Create.call(creator: agent, name: "Agent space").workspace
     end
 
-    def create_fragment(payload)
-      address = Nexus::ContentAddress.for(account_id: @account.id, payload: payload)
-      @account.content_fragments.create!(
-        payload: payload, digest: address.digest
-      )
-    end
-
-    # These three tests commit for real, so they own their cleanup: a leaked row
+    # These race tests commit for real, so they own their cleanup: a leaked row
     # here would fail some other file in a later run and cost an hour to find.
     def cleanup_created_rows
-      InferenceRequestCreateReceipt.delete_all
+      IdempotencyReceipt.delete_all
+      ContentBody.delete_all
       InferenceRequest.destroy_all
-      ContentFragment.delete_all
       ContentUpload.destroy_all
+      ActiveStorage::Blob.where(id: Array(@disposable_blob_ids)).find_each(&:purge)
+      @disposable_blob_ids = []
     end
 end

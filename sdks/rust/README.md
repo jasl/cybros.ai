@@ -25,7 +25,7 @@ async fn profile(base_url: &str, member_token: &str) -> Result<String> {
 ```
 
 The clients expose the supported Member, Executor and Human Platform operations,
-including Agents and their API keys, managed machines, budgets, usage and bounded
+including Agents and their API keys, managed machines, usage and bounded
 Deployment log streams. User removal through the administrative User surface is
 intentionally excluded. Protocol field names stay in `snake_case`; UUIDs,
 timestamps and decimal money amounts stay strings. Named request documents live
@@ -42,8 +42,7 @@ explicitly; keep that key with your operation and reuse it for intentional repla
 Full Conversation documents expose `cost_limit: Option<String>` and
 `cost_limit_reached: bool`. `CreateConversation` and `UpdateConversation` accept
 `cost_limit: Field<String>`: `Unset` preserves omission, `Null` clears it and
-`Value` sets an exact decimal amount in Account units. This runtime limit is
-separate from Human balances and Agent allowances. Known cumulative cost at or
+`Value` sets an exact decimal amount in Account units. Known cumulative cost at or
 above the limit refuses the next positively priced request with
 `conversation_cost_limit_reached`; unknown pricing remains eligible. Raising or
 clearing it does not restart work: use the existing Run task retry operation to
@@ -142,12 +141,8 @@ The cross-language E2E harness owns real Nexus and database lifecycle separately
 Work inspection includes `client.schedules().list(...)`, exact
 `variant(...).fetch()`, and `client.work().analysis(...)`. Analysis keeps the
 exact window, cost evidence, sample counts and nullable p50/p95 milliseconds;
-`platform.model_usage_analysis(...)` provides Account aggregates.
-`profile().budgets()` reads the acting member's current window, history and
-amount-only ledger. `platform.agents().agent(id)?.budgets()` manages the current
-steward's Agent allowance; `platform.budgets(human_id)?` manages Human balances
-with an administrator credential. Missing windows and negative headroom remain
-distinct, and monetary values stay decimal strings.
+`platform.model_usage_analysis(...)` provides Account aggregates, and monetary
+values stay decimal strings.
 
 Agent defaults are readable through `agent.configuration()`. Applications publish
 configuration through the member profile API; editors and Presets belong to the

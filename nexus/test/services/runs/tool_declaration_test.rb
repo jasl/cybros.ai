@@ -100,7 +100,7 @@ class Runs::ToolDeclarationTest < ActiveJob::TestCase
     invocation = attempt.model_invocation.reload
     assert_equal "completed", invocation.status
     envelope = invocation.content_bodies.find_by!(role: "tool_calls")
-      .content_body_entries.sole.content_fragment.payload
+      .entry_payloads.sole
     assert_equal "nexus.tool_calls.v1", envelope.fetch("format")
     assert_equal(
       [

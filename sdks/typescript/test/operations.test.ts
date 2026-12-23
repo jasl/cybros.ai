@@ -31,10 +31,13 @@ for (const memory of [collections.documents('id'), chat.memory()]) {
 for (const documents of [client.profile.promptDocuments, workspace.promptDocuments]) add(() => documents.list(), () => documents.read('id'), () => documents.write('id', { content: 'text' }), () => documents.delete('id'));
 for (const entries of [client.profile.storeEntries, workspace.storeEntries, chat.storeEntries]) add(() => entries.list(), () => entries.fetch('id'), () => entries.create({ namespace: 'app', key: 'value', value: null }, mutation), () => entries.update('id', { ...version, value: null }), () => entries.delete('id', version));
 add(() => client.workspaces.list(), () => client.workspaces.fetch('id'), () => client.workspaces.create({ name: 'Workspace' }, mutation), () => workspace.update({ ...version, name: 'Renamed' }), () => workspace.updateAccessMode({ ...version, access_mode: 'private' }), () => workspace.messaging(), () => workspace.setMessaging({ ...version, agents: [] }), () => workspace.setToolProviderOverrides({ ...version, overrides: {} }), () => workspace.transferOwnership({ ...version, target_user_public_id: 'id' }), () => workspace.archive(version), () => workspace.restore(version), () => workspace.delete(version), () => workspace.principals(), () => workspace.schedules.list());
-add(() => client.conversations.list(), () => workspace.conversations.list(), () => workspace.conversations.archived(), () => workspace.conversations.search({ query: 'word' }), () => workspace.conversations.create({}, mutation), () => chat.fetch(), () => chat.update({ ...version, title: 'New' }), () => chat.archive(), () => chat.takeover(), () => chat.unarchive(), () => chat.delete(), () => chat.cancel(), () => chat.children(), () => chat.history(), () => chat.setMemoryContext({ bindings: [] }), () => chat.setDefaultRunner(null), () => chat.setAccess({ default: 'full' }), () => chat.fork({ side: true }, mutation), () => chat.estimateInput({}), () => chat.compact(), () => chat.events());
+add(() => client.conversations.list(), () => workspace.conversations.list(), () => workspace.conversations.archived(), () => workspace.conversations.search({ query: 'word' }), () => workspace.conversations.create({}, mutation), () => workspace.conversations.importHistory({ conversation: {}, history: [] }, mutation), () => chat.fetch(), () => chat.update({ ...version, title: 'New' }), () => chat.archive(), () => chat.takeover(), () => chat.unarchive(), () => chat.delete(), () => chat.cancel(), () => chat.children(), () => chat.history(), () => chat.setMemoryContext({ bindings: [] }), () => chat.setDefaultRunner(null), () => chat.setAccess({ default: 'full' }), () => chat.fork({ side: true }, mutation), () => chat.estimateInput({}), () => chat.compact(), () => chat.events());
 for (const inputs of [chat.inputs, run.inputs]) add(() => inputs.list(), () => inputs.create({ kind: 'message', text: 'Hello' }, mutation), () => inputs.update('id', { text: 'Hello', expected_lock_version: 0 }), () => inputs.delete('id'), () => inputs.reorder(['id']));
 add(() => chat.inputs.materialization('id'), () => chat.export());
 add(() => chat.links.list(), () => chat.links.fetch('id'), () => chat.links.create({ agent_public_id: 'id', peer_conversation_public_id: 'id', peer_agent_public_id: 'id' }, mutation), () => chat.links.close('id'));
+add(() => chat.threadSubscriptions.list(), () => chat.threadSubscriptions.create({ source_key: 'slack', thread_key: 'thread:1' }), () => chat.threadSubscriptions.delete('id'));
+add(() => workspace.triggers.create({ source_key: 'slack', external_id: 'evt:1', thread_key: 'thread:1', text: 'Hello' }), () => workspace.triggers.handback('id', { conversation_public_id: 'id', reason: 'out of scope' }));
+add(() => workspace.outboxMessages.list(), () => workspace.outboxMessages.claim({ lease_seconds: 30 }), () => workspace.outboxMessages.create({ channel_key: 'slack', thread_key: 'thread:1', body: 'Hello' }, mutation), () => workspace.outboxMessages.settle('id', { action: 'sent' }));
 const turns = chat.turns;
 add(() => turns.variant('id', 'id'));
 add(() => turns.field('id', 'id', 'steers'));
@@ -53,19 +56,15 @@ add(() => inbox.realtime("claim"), () => inbox.offerRealtime("claim", { connecti
 add(() => new Sessions({ baseURL: config.baseURL, fetch: fetcher }).create({ email: 'test@example.com', password: 'test' }), () => platform.session.fetch(), () => platform.session.revoke(), () => platform.profile.fetch(), () => platform.persona.read(), () => platform.persona.write({ content: 'Persona' }), () => platform.persona.delete(), () => platform.costUnit.fetch(), () => platform.costUnit.configure('credits'), () => platform.retention.fetch(), () => platform.retention.update(null), () => platform.models.list(), () => platform.modelProviders.list());
 const provider = platform.modelProviders.provider('id');
 add(() => provider.fetch(), () => provider.setDefinition({ ...expected, definition: {} }), () => provider.resetDefinition(expected), () => provider.setModelDefinition({ ...expected, model: 'model', definition: {} }), () => provider.removeModelDefinition({ ...expected, model: 'model' }), () => provider.resetModelDefinition({ ...expected, model: 'model' }), () => provider.discoverModels(expected), () => provider.setEnabled({ ...expected, enabled: true }), () => provider.setModelVisibility({ ...expected, model: 'model', visible: true }), () => provider.setModelAvailability({ ...expected, model: 'model', available: true }), () => provider.testModel({ ...expected, model: 'model' }), () => provider.installApiKey('key'), () => provider.removeApiKey(), () => provider.authorization.fetch(), () => provider.authorization.start(), () => provider.authorization.clear(), () => provider.authorization.session('id'));
+add(() => platform.users.list(), () => platform.users.fetch('id'), () => platform.users.setCostLimit('id', { amount: '50.0', period: 'monthly' }));
 add(() => platform.agents.list(), () => platform.agents.create('Agent'));
 const agent = platform.agents.agent('id');
-add(() => platform.runners.list(), () => platform.runners.fetch('id'), () => agent.configuration());
+add(() => platform.runners.list(), () => platform.runners.fetch('id'), () => agent.configuration(), () => agent.setCostLimit({ amount: '10.0', period: 'monthly' }));
 add(() => agent.fetch(), () => agent.revokeConnection(), () => agent.remove(), () => agent.restore());
 for (const keys of [agent.apiKeys, agent.executorApiKeys]) add(() => keys.list(), () => keys.create({ name: 'key' }), () => keys.revoke('id'));
 const mcp = platform.mcpConnections;
 add(() => mcp.list(), () => mcp.fetch('id'), () => mcp.create({ name: 'Tools', endpoint_url: 'https://tools.example/mcp', auth_type: 'none' }), () => mcp.update('id', { ...version, name: 'New' }), () => mcp.refreshCatalog('id', version), () => mcp.startAuthorization('id', version), () => mcp.rotateCredential('id', { ...version, bearer_token: 'key' }), () => mcp.clearCredential('id', version));
-const budgets = platform.budgets('id');
-for (const readable of [client.profile.budgets, platform.profile.budgets, budgets, agent.budgets]) {
-  add(() => readable.list(), () => readable.fetch('id'), () => readable.entries('id'));
-}
-add(() => agent.budgets.open({ amount: '1', starts_at: '2026-10-15T00:00:00Z' }, mutation), () => agent.budgets.adjust('id', { kind: 'credit', amount: '0.1' }, mutation), () => agent.budgets.revoke('id', {}, mutation), () => platform.modelUsage.analysis());
-add(() => budgets.open({ amount: '1', starts_at: '2026-10-15T00:00:00Z' }, mutation), () => budgets.adjust('id', { kind: 'credit', amount: '0.1' }, mutation), () => budgets.revoke('id', {}, mutation), () => platform.modelUsage.report({ from: '2026-10-14', to: '2026-10-15' }));
+add(() => platform.modelUsage.analysis(), () => platform.modelUsage.report({ from: '2026-10-14', to: '2026-10-15' }));
 const deployment = platform.deployment, upgrade = deployment.operation('id');
 add(() => deployment.fetch(), () => deployment.checkRelease(), () => deployment.upgrade({ candidate: { release: 'fixture', images: [] } }, mutation), () => upgrade.fetch(), () => upgrade.log(), async () => { for await (const _event of upgrade.stream()) { /* Bounded window. */ } });
 
@@ -81,6 +80,6 @@ test('every supported operation is issued by an actual public SDK method', async
   }
   const expected = inventory.operations.filter(operation => operation.sdk_supported).map(operation => operation.method + ' ' + operation.path.replace(/\{([^}]+)\}/g, (_, name: string) => name === 'index' ? '0' : name === 'field' ? 'steers' : 'id'));
   expect([...observed].sort()).toEqual([...new Set(expected)].sort());
-  expect(observed.size).toBe(276);
+  expect(observed.size).toBe(272);
   expect(inventory.operations.filter(operation => !operation.sdk_supported).map(operation => operation.id)).toEqual(['POST /api/v1/admin/users/{user_public_id}/removal']);
 });

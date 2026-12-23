@@ -16,7 +16,6 @@ module CybrosAgentTest
       application_oauth.json
       platform_agents.json
       platform_runners.json
-      platform_budgets.json
       platform_deployment.json
       platform_usage.json
       analyses.json

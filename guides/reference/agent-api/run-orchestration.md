@@ -34,7 +34,7 @@ Explicit background operations transfer work to the existing lifetime/wake
 mechanisms. Controlled replacement accepts only the caller's unstarted work;
 it does not rewrite completed effects or permit arbitrary graph edits.
 
-## The seven tools
+## The nine tools
 
 Nine kernel tools an Agent may select for its declaration, published
 as `Nexus::Tools::DELEGATE_TASK`, `::WAIT`, `::ASK`, `::SPAWN`, `::SEND`, `::REQUEST`,
@@ -133,8 +133,8 @@ child receives its brief or choose the child's own task defaults.
 
 ### ask
 
-`ask({prompt, options?, multi?})` — one question to the person, its
-choices as DATA beside it. The kernel places ONE await `<call>-ask-1` under the call,
+`ask({prompt, options?, multi?, fields?})` — one question to the person, its
+choices or typed fields as DATA beside it. The kernel places ONE await `<call>-ask-1` under the call,
 tokenless (it answers to write standing — `POST …/resolution` with no
 token), `halt` on expiry, parked for up to 24 hours, and the run
 announces `awaiting_human` naming it. The continuation waits on it. A
@@ -146,9 +146,8 @@ starts. A standalone run still waits for all its work.
 
 ONE field name on every surface — `ask({prompt})`, the task `ask` operation, the
 door's `{"ask": {"prompt"}}` — so `question:` is refused by naming the
-repair: `question is not a parameter; the fields are prompt, options and
-multi.`; `options` that are not strings and a `multi` that is not a
-boolean are refused by sentence too. The choices are stored on the await
+repair: `question is not a parameter; the fields are prompt, options, multi and fields.`; `options` that are not strings and a `multi` that is not a
+boolean are refused by sentence too (`fields` supplies typed text, numeric, boolean or choice inputs). The choices are stored on the await
 row and shown to the person on every read of it; the `<answer>` the model
 reads is the person's text, unchanged.
 

@@ -50,6 +50,13 @@
       "sdk_supported": true
     },
     {
+      "id": "DELETE /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions/{public_id}",
+      "plane": "member",
+      "method": "DELETE",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions/{public_id}",
+      "sdk_supported": true
+    },
+    {
       "id": "DELETE /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/turns/{public_id}",
       "plane": "member",
       "method": "DELETE",
@@ -292,27 +299,6 @@
       "plane": "member",
       "method": "GET",
       "path": "/agent_api/v1/profile/agents/{agent_name}/memory_collections",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /agent_api/v1/profile/budgets",
-      "plane": "member",
-      "method": "GET",
-      "path": "/agent_api/v1/profile/budgets",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /agent_api/v1/profile/budgets/{budget_public_id}/entries",
-      "plane": "member",
-      "method": "GET",
-      "path": "/agent_api/v1/profile/budgets/{budget_public_id}/entries",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /agent_api/v1/profile/budgets/{public_id}",
-      "plane": "member",
-      "method": "GET",
-      "path": "/agent_api/v1/profile/budgets/{public_id}",
       "sdk_supported": true
     },
     {
@@ -568,6 +554,13 @@
       "sdk_supported": true
     },
     {
+      "id": "GET /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions",
+      "plane": "member",
+      "method": "GET",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions",
+      "sdk_supported": true
+    },
+    {
       "id": "GET /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/turns",
       "plane": "member",
       "method": "GET",
@@ -663,6 +656,13 @@
       "plane": "member",
       "method": "GET",
       "path": "/agent_api/v1/workspaces/{workspace_public_id}/messaging",
+      "sdk_supported": true
+    },
+    {
+      "id": "GET /agent_api/v1/workspaces/{workspace_public_id}/outbox_messages",
+      "plane": "member",
+      "method": "GET",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/outbox_messages",
       "sdk_supported": true
     },
     {
@@ -869,24 +869,17 @@
       "sdk_supported": true
     },
     {
-      "id": "GET /api/v1/admin/users/{user_public_id}/budgets",
+      "id": "GET /api/v1/admin/users",
       "plane": "platform",
       "method": "GET",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets",
+      "path": "/api/v1/admin/users",
       "sdk_supported": true
     },
     {
-      "id": "GET /api/v1/admin/users/{user_public_id}/budgets/{budget_public_id}/entries",
+      "id": "GET /api/v1/admin/users/{public_id}",
       "plane": "platform",
       "method": "GET",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets/{budget_public_id}/entries",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/admin/users/{user_public_id}/budgets/{public_id}",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets/{public_id}",
+      "path": "/api/v1/admin/users/{public_id}",
       "sdk_supported": true
     },
     {
@@ -901,27 +894,6 @@
       "plane": "platform",
       "method": "GET",
       "path": "/api/v1/agents/{agent_id}/api_keys",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/agents/{agent_id}/budgets",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/agents/{agent_id}/budgets",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/agents/{agent_id}/budgets/{budget_public_id}/entries",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/agents/{agent_id}/budgets/{budget_public_id}/entries",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/agents/{agent_id}/budgets/{public_id}",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/agents/{agent_id}/budgets/{public_id}",
       "sdk_supported": true
     },
     {
@@ -971,27 +943,6 @@
       "plane": "platform",
       "method": "GET",
       "path": "/api/v1/profile",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/profile/budgets",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/profile/budgets",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/profile/budgets/{budget_public_id}/entries",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/profile/budgets/{budget_public_id}/entries",
-      "sdk_supported": true
-    },
-    {
-      "id": "GET /api/v1/profile/budgets/{public_id}",
-      "plane": "platform",
-      "method": "GET",
-      "path": "/api/v1/profile/budgets/{public_id}",
       "sdk_supported": true
     },
     {
@@ -1097,20 +1048,6 @@
       "plane": "platform",
       "method": "PATCH",
       "path": "/api/v1/admin/account/retention",
-      "sdk_supported": true
-    },
-    {
-      "id": "PATCH /api/v1/admin/users/{user_public_id}/budgets/{public_id}",
-      "plane": "platform",
-      "method": "PATCH",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets/{public_id}",
-      "sdk_supported": true
-    },
-    {
-      "id": "PATCH /api/v1/agents/{agent_id}/budgets/{public_id}",
-      "plane": "platform",
-      "method": "PATCH",
-      "path": "/api/v1/agents/{agent_id}/budgets/{public_id}",
       "sdk_supported": true
     },
     {
@@ -1282,6 +1219,13 @@
       "sdk_supported": true
     },
     {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/conversations/import",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/conversations/import",
+      "sdk_supported": true
+    },
+    {
       "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/archive",
       "plane": "member",
       "method": "POST",
@@ -1443,6 +1387,13 @@
       "sdk_supported": true
     },
     {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/thread_subscriptions",
+      "sdk_supported": true
+    },
+    {
       "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/conversations/{conversation_public_id}/turns/{turn_public_id}/edit",
       "plane": "member",
       "method": "POST",
@@ -1496,6 +1447,27 @@
       "plane": "member",
       "method": "POST",
       "path": "/agent_api/v1/workspaces/{workspace_public_id}/memory_collections",
+      "sdk_supported": true
+    },
+    {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/outbox_messages",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/outbox_messages",
+      "sdk_supported": true
+    },
+    {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/outbox_messages/claim",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/outbox_messages/claim",
+      "sdk_supported": true
+    },
+    {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/outbox_messages/{outbox_message_public_id}/settlement",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/outbox_messages/{outbox_message_public_id}/settlement",
       "sdk_supported": true
     },
     {
@@ -1625,6 +1597,20 @@
       "sdk_supported": true
     },
     {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/triggers",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/triggers",
+      "sdk_supported": true
+    },
+    {
+      "id": "POST /agent_api/v1/workspaces/{workspace_public_id}/triggers/{trigger_public_id}/handback",
+      "plane": "member",
+      "method": "POST",
+      "path": "/agent_api/v1/workspaces/{workspace_public_id}/triggers/{trigger_public_id}/handback",
+      "sdk_supported": true
+    },
+    {
       "id": "POST /api/v1/admin/deployment/release_check",
       "plane": "platform",
       "method": "POST",
@@ -1667,20 +1653,6 @@
       "sdk_supported": true
     },
     {
-      "id": "POST /api/v1/admin/users/{user_public_id}/budgets",
-      "plane": "platform",
-      "method": "POST",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets",
-      "sdk_supported": true
-    },
-    {
-      "id": "POST /api/v1/admin/users/{user_public_id}/budgets/{budget_public_id}/revocation",
-      "plane": "platform",
-      "method": "POST",
-      "path": "/api/v1/admin/users/{user_public_id}/budgets/{budget_public_id}/revocation",
-      "sdk_supported": true
-    },
-    {
       "id": "POST /api/v1/admin/users/{user_public_id}/removal",
       "plane": "platform",
       "method": "POST",
@@ -1707,20 +1679,6 @@
       "plane": "platform",
       "method": "POST",
       "path": "/api/v1/agents/{agent_id}/api_keys/{api_key_id}/revocation",
-      "sdk_supported": true
-    },
-    {
-      "id": "POST /api/v1/agents/{agent_id}/budgets",
-      "plane": "platform",
-      "method": "POST",
-      "path": "/api/v1/agents/{agent_id}/budgets",
-      "sdk_supported": true
-    },
-    {
-      "id": "POST /api/v1/agents/{agent_id}/budgets/{budget_public_id}/revocation",
-      "plane": "platform",
-      "method": "POST",
-      "path": "/api/v1/agents/{agent_id}/budgets/{budget_public_id}/revocation",
       "sdk_supported": true
     },
     {
@@ -1924,6 +1882,20 @@
       "plane": "platform",
       "method": "PUT",
       "path": "/api/v1/admin/model_providers/{model_provider_id}/model_visibility",
+      "sdk_supported": true
+    },
+    {
+      "id": "PUT /api/v1/admin/users/{user_public_id}/cost_limit",
+      "plane": "platform",
+      "method": "PUT",
+      "path": "/api/v1/admin/users/{user_public_id}/cost_limit",
+      "sdk_supported": true
+    },
+    {
+      "id": "PUT /api/v1/agents/{agent_id}/cost_limit",
+      "plane": "platform",
+      "method": "PUT",
+      "path": "/api/v1/agents/{agent_id}/cost_limit",
       "sdk_supported": true
     },
     {

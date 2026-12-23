@@ -12,7 +12,7 @@ class UsageRecordTest < ActiveSupport::TestCase
     @invocation_public_id = SecureRandom.uuid_v7
   end
 
-  test "everything is frozen after insert except the settlement flag" do
+  test "everything is frozen after insert except the rollup marker" do
     record = build_record.tap(&:save!)
 
     # A finalized receipt is never repriced or re-attributed.
@@ -23,9 +23,9 @@ class UsageRecordTest < ActiveSupport::TestCase
       record.update!(status: "failed")
     end
 
-    # The one column the settle batch owns.
-    record.update!(spend_settled_at: Time.current)
-    assert_predicate record.reload.spend_settled_at, :present?
+    # The one column the hourly rollup owns.
+    record.update!(hourly_rolled_up_at: Time.current)
+    assert_predicate record.reload.hourly_rolled_up_at, :present?
   end
 
   test "both identities are unique per account" do
@@ -70,9 +70,10 @@ class UsageRecordTest < ActiveSupport::TestCase
   end
 
   # The receipt carries the provider's request id, the service class, the
-  # admission shape and the settle time as columns of its own.
+  # admission shape and the rollup marker as columns of its own.
   test "the receipt's settlement facts are columns" do
-    assert_empty %w[provider_request_id service_class admission_shape spend_settled_at] - UsageRecord.column_names
+    assert_empty %w[provider_request_id service_class admission_shape hourly_rolled_up_at] - UsageRecord.column_names
+    assert_empty %w[spend_settled_at billing_subject_public_id] & UsageRecord.column_names
   end
 
   private

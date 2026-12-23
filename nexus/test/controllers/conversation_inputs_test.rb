@@ -28,7 +28,7 @@ class ConversationInputsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", conversation_inputs_path(@conversation, return_to: conversation_path(@conversation))
 
     assert_no_difference ["Input.count", "Run.count", "ModelInvocation.count"] do
-      assert_queries_match(/FROM "content_fragments"/, count: 1) do
+      assert_queries_match(/FROM "content_bodies"/, count: 1) do
         get conversation_inputs_path(@conversation), params: { limit: 1000 }
       end
     end

@@ -4,6 +4,7 @@
 .terminal > .alert .alert__text { flex: 1; min-width: 0; }
 .terminal > .alert > .btn--icon { font: inherit; margin-block: -4px; }
 .terminal > .alert > .btn--icon .icon { width: 1em; height: 1em; margin: 0; }
+.terminal__program { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .terminal__screen { flex: 1; min-height: 0; overflow: hidden; padding: 8px; background: var(--code-block); color: var(--ink); border-radius: var(--radius-sm); }
 
 .terminals { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

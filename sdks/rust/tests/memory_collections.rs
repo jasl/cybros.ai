@@ -138,10 +138,19 @@ fn exact_sources_and_natural_root_limits_have_distinct_shapes() {
             },
             access: MemoryAccess::Read,
         }],
+        mode: Default::default(),
     };
     assert_eq!(
-        serde_json::to_value(selected).unwrap(),
+        serde_json::to_value(&selected).unwrap(),
         json!({"bindings":[{"name":"notes","source":{"collection_public_id":"collection"},"access":"read"}]})
+    );
+    let indexed = MemoryContext {
+        mode: cybros_agent::Field::Value("index".into()),
+        ..selected
+    };
+    assert_eq!(
+        serde_json::to_value(indexed).unwrap(),
+        json!({"bindings":[{"name":"notes","source":{"collection_public_id":"collection"},"access":"read"}],"mode":"index"})
     );
     let limit = MemoryContextLimit {
         bindings: vec![MemoryRootLimit {

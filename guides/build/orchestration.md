@@ -9,12 +9,14 @@ Nexus separates a conversation's reply from all the work that reply started. A t
 | One delegated job with an empty context, or several in one message, whose answers the caller reads itself | `delegate_task` | A model branch in the existing run. Inherits the caller's request surface, with optional model selection and tool narrowing. Returns one branch answer. |
 | Ordered, parallel or result-driven operations whose results feed further steps without passing through the caller | The agent's `code` tool, or the task operation API | One parent task accepts child work, observes results and returns selected output. The agent owns the runtime; Nexus owns the tasks. |
 | An agent to keep talking to, or another agent's configuration | `spawn` | A child conversation. Its answerer owns tools and policy; the parent can send further inputs. |
-| Another conversation's participation | `send` | An input addressed to that conversation, optionally selecting its answerer. No task dependency. |
+| Assigned work in an existing conversation whose exact completion must be tracked | `request` | Sends an input and binds a completion task to that original turn's execution. |
+| Ordinary message delivery to another conversation | `send` | An input addressed to that conversation, optionally selecting its answerer. No task dependency. |
+| Bilateral message channel between two fixed conversation/agent endpoints | `links` | Opens or closes a `ConversationLink` without granting history reads or cancellation. |
 | Observe work already started | `wait` | A finite await of a task key in a run. Observes without owning or restarting. |
 | Work without a conversation transcript | Standalone run | An independently driven loop with no later turn to receive mail. |
 | One-time or recurring work independent of the current reply | [Schedule](schedules.md) | A saved instruction; each occurrence runs in a child conversation and reports back. |
 
-`delegate_task({ prompt, model, wait })` selects a model for that job; omission inherits the caller's lineage model. A delegated task may delegate further when its declaration still includes `delegate_task`; Nexus imposes no depth limit. A model-authored branch retains tool use but does not receive `task`, so graph delegation from a model has one level; it can retain `spawn`.
+`delegate_task({ prompt, model, wait })` selects a model for that job; omission inherits the caller's lineage model. A delegated task may delegate further when its declaration still includes `delegate_task`; Nexus imposes no depth limit.
 
 ## Waiting, lifetime and wake
 

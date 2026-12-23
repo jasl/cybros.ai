@@ -8,7 +8,7 @@ let restore;
 beforeEach(() => { restore = installDocument(); });
 afterEach(() => restore());
 const PRESETS = [
-  { public_id: "main", name: "Probius", description: "General work", configuration: { system_prompt: "Help the owner", model: "dev/first", tools: [] }, role: null },
+  { public_id: "main", name: "Personal", description: "General work", configuration: { system_prompt: "Help the owner", model: "dev/first", tools: [] }, role: null },
   { public_id: "review", name: "Review configuration", description: "Review instructions", configuration: { system_prompt: "Find defects", model_mode: "follow" },
     role: { name: "reviewer", description: "Review completed work" } },
 ];

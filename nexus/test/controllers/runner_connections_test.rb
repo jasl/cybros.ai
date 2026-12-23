@@ -28,11 +28,13 @@ class RunnerConnectionsTest < ActionDispatch::IntegrationTest
     }
     get oauth_device_grant_path(grant)
     assert_response :success
+    assert_select "section[aria-label='Connection status'] h2", text: "Waiting for the program"
     assert_select "a[href=?]", oauth_device_grant_path(grant), text: "Refresh connection status"
     assert_select "a", text: "View Runner", count: 0
     result = DeviceAuthorizations::Consume.call(authorization: grant.reload)
     runner = result.executor_access_token.executor
     get oauth_device_grant_path(grant)
+    assert_select "section[aria-label='Connection status'] h2", text: "Connection complete"
     assert_select "a[href=?]", runner_path(runner), text: "View Runner"
     runner.revoke
     replacement = connect_runner(manager: @human, registration_identifier: "onboarding").executor_access_token.executor

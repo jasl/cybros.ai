@@ -249,12 +249,20 @@ class Workspaces::DataConsoleTest < ActionDispatch::IntegrationTest
     @workspace.store_entries.create!(namespace: "other", key: "other-entry", value: true)
     get workspace_store_entries_path(@workspace, namespace: "app")
     assert_response :success
-    assert_select "article", count: 25
+    assert_select "table[aria-label=?] tbody tr", I18n.t("data_console.store.title"), count: 25
     assert_not_includes response.body, "private-value"
     assert_not_includes response.body, "other-entry"
     get workspace_store_entries_path(@workspace, namespace: "app", page: 2)
-    assert_select "article", count: 1
-    assert_select "article a", text: "entry-25"
+    assert_select "table[aria-label=?] tbody tr", I18n.t("data_console.store.title"), count: 1
+    entry = @workspace.store_entries.find_by!(namespace: "app", key: "entry-25")
+    detail = workspace_store_entry_path(@workspace, entry.public_id, inventory: { namespace: "app", page: 2 })
+    assert_select "a[href=?]", detail, text: "entry-25"
+    get detail
+    assert_response :success
+    assert_select "nav[aria-label=Back] a[href=?]", workspace_store_entries_path(@workspace, namespace: "app", page: 2)
+    get workspace_store_entry_path(@workspace, entry.public_id, inventory: { namespace: "", page: "invalid" })
+    assert_response :success
+    assert_select "nav[aria-label=Back] a[href=?]", workspace_store_entries_path(@workspace)
   end
 
   test "archived data is readable without write controls and restoring follows live write semantics" do

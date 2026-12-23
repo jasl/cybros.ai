@@ -112,14 +112,14 @@ module CybrosAgent
       end
 
       def list(around_turn_public_id: nil, after_position: nil, before_position: nil, limit: nil,
-               include_execution: nil, execution_before: nil, execution_prefix: nil)
+               include_execution: nil, include_tool_outputs: nil, execution_before: nil, execution_prefix: nil)
         if [around_turn_public_id, after_position, before_position].compact.length > 1
           raise ArgumentError, "give around_turn_public_id, after_position or before_position, never more than one"
         end
 
         shape(ConversationHistoryPage, @dispatch.call(@path,
           params: query(around_turn_public_id:, after_position:, before_position:, limit:,
-            include_execution:, execution_before:, execution_prefix:)))
+            include_execution:, include_tool_outputs:, execution_before:, execution_prefix:)))
       end
     end
   end

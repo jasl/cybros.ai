@@ -36,10 +36,10 @@ class AgentAPI::V1::Workspaces::Conversations::Turns::RegenerationsController <
       agent_configuration: {}, model_selection: {}, fallback_models: []
     )
     turn_public_id = params.fetch(:turn_public_id)
-    outcome = ConversationCommandReceipt::Idempotent.call(
+    outcome = IdempotencyReceipt::Idempotent.call(
       account: current_account, workspace: @workspace, acting_user: acting_user,
       operation: :regeneration, idempotency_key: key, host: conversation,
-      request_digest: ConversationCommandReceipt.digest_for(
+      request_digest: IdempotencyReceipt.digest_for(
         operation: :regeneration, envelope: fields.to_h.merge("turn_public_id" => turn_public_id)
       )
     ) do
@@ -65,9 +65,7 @@ class AgentAPI::V1::Workspaces::Conversations::Turns::RegenerationsController <
       return result unless result.accepted?
 
       variant = result.value
-      # The receipt retains the original acceptance, even after completion:
-      # a lost response must never turn a retry into another paid sample.
-      ConversationCommandReceipt::Idempotent::Success.new(
+      IdempotencyReceipt::Idempotent::Success.new(
         status: 202, host: conversation,
         body: AgentAPI::ConversationPresenter.regeneration(variant)
       )

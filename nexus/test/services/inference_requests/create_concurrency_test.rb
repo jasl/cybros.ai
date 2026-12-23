@@ -21,7 +21,7 @@ class InferenceRequests::CreateConcurrencyTest < ActiveSupport::TestCase
 
   teardown do
     if @creator
-      InferenceRequestCreateReceipt.where(acting_user: @creator).delete_all
+      IdempotencyReceipt.where(acting_user: @creator).delete_all
       InferenceRequest.where(creating_user: @creator).destroy_all
       Run.where(creating_user: @creator).find_each { |run| Runs::Reap.destroy_aggregate(run) }
       destroy_memory_owner!(@conversation&.reload)
@@ -30,7 +30,6 @@ class InferenceRequests::CreateConcurrencyTest < ActiveSupport::TestCase
       end
       Speaker.where(user: @creator).destroy_all
       @creator.destroy!
-      ContentFragment.where.missing(:content_body_entries).delete_all
     end
   end
 

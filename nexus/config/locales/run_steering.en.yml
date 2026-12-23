@@ -15,6 +15,7 @@ en:
       that is no longer waiting. Use its tracking page to inspect retained evidence.
     pages: Text correction pages
     follow: Follow this correction
+    correction_identity: "%{author} · %{mode}"
     cancel: Cancel correction
     canceled: Correction canceled.
     states:

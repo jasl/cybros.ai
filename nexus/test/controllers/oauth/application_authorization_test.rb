@@ -67,7 +67,10 @@ class OAuth::ApplicationAuthorizationTest < ActionDispatch::IntegrationTest
     get oauth_authorize_path, params: claims
 
     assert_response :success
-    assert_select "p", text: /Assignment scope: Account-wide/
+    assert_select "dl > div", count: 1 do
+      assert_select "dt", text: "Assignment scope"
+      assert_select "dd span", text: "Account-wide"
+    end
     assert_select "input[name=account_wide]", count: 0
     assert_select "input[name=expected_live_runner][value=?]", runner.public_id
   end
@@ -406,6 +409,18 @@ class OAuth::ApplicationAuthorizationTest < ActionDispatch::IntegrationTest
         code_challenge_method: "S256"
       ).merge(overrides)
     end
+
+  public
+
+    test "RFC 6598 Tailscale and CGNAT callback addresses are accepted as private network hosts" do
+      with_oauth_environment("NEXUS_OAUTH_REDIRECT_URIS" => nil, "NEXUS_OAUTH_ALLOW_HTTP" => nil) do
+        assert OAuth::Client.redirect_allowed?("http://100.100.10.20:7777/auth/callback")
+        assert OAuth::Client.redirect_allowed?("http://192.168.1.50:7777/auth/callback")
+        assert_not OAuth::Client.redirect_allowed?("http://203.0.113.10:7777/auth/callback")
+      end
+    end
+
+  private
 
     def approve_code(**overrides)
       get oauth_authorize_path, params: code_request(overrides)

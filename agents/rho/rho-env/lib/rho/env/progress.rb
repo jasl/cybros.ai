@@ -81,9 +81,12 @@ module Rho
         return false if text.nil?
 
         @next_at = now + (@interval_ms / 1000.0)
-        if @post.call(text)
+        case @post.call(text)
+        when true
           @posted = text
           true
+        when :transient
+          false
         else
           @stopped = true
           false

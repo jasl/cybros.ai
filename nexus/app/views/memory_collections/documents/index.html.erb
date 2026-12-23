@@ -1,32 +1,35 @@
+<% inventory = memory_collection_inventory.presence %>
 <% actions = capture do %>
-  <% if @data_writable %><%= link_to t("data_console.memory.new"), new_memory_collection_document_path(@collection), class: "btn btn-primary btn-sm" %><% end %>
+  <% if @data_writable %><%= link_to t("data_console.memory.new"), new_memory_collection_document_path(@collection, inventory: inventory), class: "action-primary" %><% end %>
 <% end %>
 <%= render layout: "memory_collections/shell", locals: { error: @error, title: memory_collection_name(@collection), description: @collection.description, actions: actions, collection: @collection, current: :documents } do %>
-  <% unless @data_writable || @collection.archived? %><p role="status" class="alert alert-soft"><%= t("data_console.read_only") %></p><% end %>
+  <% unless @data_writable || @collection.archived? %><p role="status" class="notice-info"><%= t("data_console.read_only") %></p><% end %>
   <% if @entries.any? %>
-    <section class="max-w-full overflow-x-auto rounded-box border border-base-300 bg-base-200">
-      <table class="table">
+    <%= render layout: "shared/table_panel" do %>
+      <table class="data-table @3xl:[&_td:nth-child(2)]:text-end" aria-label="<%= t("memory_collections.documents") %>">
         <thead><tr>
-          <th><%= t("data_console.memory.path") %></th>
-          <th><%= t("memory_collections.size") %></th>
-          <th><%= t("memory_collections.updated") %></th>
+          <th scope="col"><%= t("data_console.memory.path") %></th>
+          <th scope="col" class="hidden text-end @3xl:table-cell"><%= t("memory_collections.size") %></th>
+          <th scope="col" class="hidden @3xl:table-cell"><%= t("memory_collections.updated") %></th>
         </tr></thead>
         <tbody>
           <% @entries.each do |entry| %>
-            <tr>
-              <td class="min-w-48">
-                <%= link_to entry.path, memory_collection_document_path(@collection, path: entry.path), class: "link link-hover font-mono text-sm wrap-anywhere" %>
-                <% if entry.description.present? %><p class="mt-1 max-w-md text-sm text-base-content/60 wrap-anywhere"><%= entry.description %></p><% end %>
-              </td>
-              <td class="whitespace-nowrap text-base-content/60"><%= number_to_human_size(entry.bytesize) %></td>
-              <td class="whitespace-nowrap text-base-content/60"><%= l(entry.written_at, format: :long) %></td>
+            <tr class="relative">
+              <% details = [
+                [t("memory_collections.size"), tag.span(number_to_human_size(entry.bytesize), class: "whitespace-nowrap tabular-nums")],
+                [t("memory_collections.updated"), local_time_tag(entry.written_at)],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to entry.path, memory_collection_document_path(@collection, path: entry.path, inventory: inventory), class: "text-link row-link font-mono text-sm wrap-anywhere" %>
+                <% if entry.description.present? %><p class="mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400 wrap-anywhere"><%= entry.description %></p><% end %>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
       </table>
-    </section>
+    <% end %>
   <% else %>
-    <%= render "shared/empty_state", title: t("data_console.memory.empty"), description: t("memory_collections.documents_empty_help") %>
+    <%= render "shared/empty_state", standalone: true, title: t("data_console.memory.empty"), description: t("memory_collections.documents_empty_help") %>
   <% end %>
-  <p class="text-xs text-base-content/60"><%= t("memory_collections.documents_help") %></p>
+  <p class="description-text max-w-prose"><%= t("memory_collections.documents_help") %></p>
 <% end %>

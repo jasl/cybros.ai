@@ -19,7 +19,6 @@ class ModelInvocations::ProviderStartTest < ActiveSupport::TestCase
 
     assert_predicate attempt, :started?
     assert_equal "running", attempt.status
-    assert_equal "pending", attempt.settlement_state
     assert_equal "running", @invocation.reload.status
     assert_equal "model_runner", result.context.host
     assert_equal "http://127.0.0.1:3000/mock_llm", result.context.base_url
@@ -105,11 +104,15 @@ class ModelInvocations::ProviderStartTest < ActiveSupport::TestCase
   test "a host outside the current profile's allowed pairs cannot claim" do
     invocation = create_invocation(workload: "image_generation")
     attempt = create_attempt(invocation: invocation)
+    queue_only = SimpleInference::ExecutionProfile::SOLID_QUEUE_HTTPX_PAIR
+    restricted = DevModelLane.profile_for_invocation(invocation).with(
+      primary_execution_pair: queue_only, allowed_execution_pairs: [queue_only]
+    )
 
     result = ModelInvocations::ProviderStart.call(
       attempt: attempt, host: "model_runner",
       base_url: ModelCatalog.provider_base_url(invocation.provider_id),
-      profile: DevModelLane.profile_for_invocation(invocation)
+      profile: restricted
     )
 
     assert_equal ModelInvocations::ProviderStart::PAIR_DISALLOWED, result.outcome

@@ -68,11 +68,19 @@ class AgentAPI::V1::McpExecutionTest < ActionDispatch::IntegrationTest
     assert_equal "model", task.authored_by
     assert_empty tool_requests(server)
 
+    patch connection_path, headers: bearer(platform), as: :json, params: { mcp_connection: {
+      lock_version: connection.fetch("lock_version"), name: "Renamed connection", account_label: "New label",
+    } }
+    assert_response :success
+    assert_equal "New label", response.parsed_body.dig("mcp_connection", "account_label")
+
     run_path = "/agent_api/v1/workspaces/#{@workspace.public_id}/runs/#{run.public_id}"
     get "#{run_path}/tasks/#{task.node_key}", headers: auth
     assert_response :success
-    assert_equal "mcp", response.parsed_body.dig("task", "target", "kind")
-    assert_equal connection.fetch("public_id"), response.parsed_body.dig("task", "target", "connection_public_id")
+    assert_equal "work_write", response.parsed_body.dig("task", "tool_alias")
+    assert_equal({ "kind" => "mcp", "connection_public_id" => connection.fetch("public_id"),
+      "display_name" => "Work notes", "account_label" => "Work", "tool_name" => "write" },
+      response.parsed_body.dig("task", "target"))
     assert_equal McpConnection::EFFECT_PROFILE, response.parsed_body.dig("task", "effect_profile")
     post "#{run_path}/tasks/#{task.node_key}/approve", headers: auth
     assert_response :success

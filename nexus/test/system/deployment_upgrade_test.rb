@@ -22,7 +22,7 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
       assert_current_path admin_deployment_path
 
       assert_title "System upgrade · Nexus"
-      assert_text "Image sources"
+      find("summary", exact_text: "Image sources").click
       assert_text "registry.example/nexus"
       assert_text "Agents are managed separately."
       assert_text "Upgrade checks"
@@ -77,6 +77,7 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
 
   test "an administrator skips backup after a matching release check using desktop and mobile controls" do
     [false, true].each do |mobile|
+      discard_browser_session if mobile
       client = fake_deployment_client
       Nexus::Deployment::Client.stub(:new, client) do
         visit new_session_url
@@ -116,9 +117,6 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
         save_layout(mobile ? "skipped-receipt-mobile-390" : "skipped-receipt-desktop")
         assert_empty page.driver.browser.logs.get(:browser).select { |entry| entry.level == "SEVERE" }
       end
-    ensure
-      page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-      Capybara.reset_sessions!
     end
   end
 
@@ -133,6 +131,8 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
       assert_selector "main h1", text: "Overview"
       visit admin_deployment_path
 
+      assert_selector "#upgrade-checks-heading", text: "Upgrade checks"
+      assert_selector "section[aria-labelledby=upgrade-checks-heading] + div #installed-release-heading"
       within "section[aria-labelledby=upgrade-checks-heading]" do
         assert_text "Upgrade blocked"
         assert_text "Free space on the installation volume and check again."
@@ -188,7 +188,7 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
         width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
       click_button "Open sidebar"
-      assert_matches_style find(".drawer-side", visible: :all), opacity: "1"
+      assert_selector "dialog:modal nav[aria-label='Primary']"
       within "nav[aria-label='Primary']" do
         assert_link "Administration"
         save_layout("console-administration-mobile-390")
@@ -225,13 +225,13 @@ class DeploymentUpgradeTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
         width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
       assert_equal 390, page.evaluate_script("window.innerWidth")
-      assert_matches_style find(".drawer-side", visible: :all), opacity: "0"
+      assert_no_selector "nav[aria-label='Primary']"
       assert_runtime_configuration
       assert_no_overflow
       save_layout("#{state}-mobile-390")
     ensure
       page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
-      assert_matches_style find(".drawer-side", visible: :all), opacity: "1"
+      assert_selector "nav[aria-label='Primary']"
     end
 
     def assert_runtime_configuration

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Client, ExecutorClient, MalformedResponse, PlatformClient, Steps } from '../src/index.js';
 import type { Fetch } from '../src/index.js';
 const calls: { url: URL; body: unknown; headers: Headers }[] = [];
-const fetcher: Fetch = async (url, options) => { calls.push({ url: new URL(String(url)), body: typeof options?.body === 'string' ? JSON.parse(options.body) : options?.body, headers: new Headers(options?.headers) }); return Response.json({}, { status: options?.method === 'POST' && String(url).endsWith('/inputs') ? 202 : options?.method === 'POST' && String(url).endsWith('/conversations') ? 201 : 200 }); };
+const fetcher: Fetch = async (url, options) => { calls.push({ url: new URL(String(url)), body: typeof options?.body === 'string' ? JSON.parse(options.body) : options?.body, headers: new Headers(options?.headers) }); return Response.json({}, { status: options?.method === 'POST' && String(url).endsWith('/inputs') ? 202 : options?.method === 'POST' && /\/conversations(?:\/import)?$/.test(String(url)) ? 201 : 200 }); };
 const config = { baseURL: 'http://nexus.example', credential: 'secret', fetch: fetcher };
 const client = new Client(config), chat = client.workspace('workspace').conversation('conversation');
 async function sent(call: Promise<unknown>) { try { await call; } catch (error) { if (!(error instanceof MalformedResponse)) throw error; } return calls.at(-1)!; }
@@ -51,6 +51,7 @@ test('remaining command families preserve their exact owning-controller roots', 
   expect((await sent(chat.setMemoryContext(null))).body).toEqual({ memory_context: null });
   const schedule = { expected_lock_version: 2, name: 'Daily', tool_names: null, fallback_models: null, rule: { kind: 'interval' as const, every_seconds: 60, starts_at: '2026-10-15T12:00:00Z' } };
   expect((await sent(chat.schedules.update('schedule', schedule))).body).toEqual({ schedule });
+  expect((await sent(chat.schedules.update('schedule', { expected_lock_version: 3, name: null }))).body).toEqual({ schedule: { expected_lock_version: 3, name: null } });
   const inference = { workload: 'embedding' as const, model: { model: 'provider/embed' }, input: ['opaque', 'input'], configuration: { dimensions: 5 }, upload_public_ids: ['upload'] };
   expect((await sent(workspace.inferenceRequests.estimateInput(inference))).body).toEqual({ input_estimate: inference });
   const platform = new PlatformClient(config), provider = platform.modelProviders.provider('provider');
@@ -76,4 +77,11 @@ test('Conversation cost limit preserves omitted, exact decimal and explicit null
     const update = { lock_version: 2, title: 'Planning', ...fields };
     expect((await sent(chat.update(update))).body).toEqual({ conversation: update });
   }
+});
+
+test('conversation history import uses a dedicated endpoint and preserves ordered text', async () => {
+  const input = { conversation: { title: 'Recovered' }, history: [{ role: 'assistant' as const, prompt: 'Question', content: 'Answer' }] };
+  const request = await sent(client.workspace('workspace').conversations.importHistory(input, { idempotencyKey: 'restore' }));
+  expect(request.url.pathname).toBe('/agent_api/v1/workspaces/workspace/conversations/import');
+  expect(request.body).toEqual(input);
 });

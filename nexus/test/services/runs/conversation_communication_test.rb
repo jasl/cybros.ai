@@ -215,7 +215,7 @@ class Runs::ConversationCommunicationTest < ActiveJob::TestCase
     turn = applied.value
     worker = turn.active_variant.run
     seed = worker.tasks.find_by!(node_key: "r1").content_bodies.find_by!(role: "input")
-      .content_body_entries.map { _1.content_fragment.payload.to_json }.join
+      .entry_payloads.map(&:to_json).join
     assert_includes seed, "private-#{@recipient.public_id}"
     refute_includes seed, "private-#{@sender.public_id}"
     assert_equal @recipient, turn.speaker.user

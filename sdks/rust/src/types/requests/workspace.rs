@@ -55,7 +55,9 @@ query!(OwnedMemoryCollectionQuery {
 request!(CreateMemoryCollection {} {name:String,description:String,speaker_public_id:String,default:bool});
 request!(UpdateMemoryCollection {lock_version:i64} {name:String,description:String});
 request!(MemoryCollectionVersion {lock_version:i64} {});
-request!(MemoryContext {bindings:Vec<MemoryBinding>} {});
+request!(MemoryContext {bindings:Vec<MemoryBinding>} {mode:String});
+request!(ImportConversation {conversation:CreateConversation,history:Vec<ImportedTurn>} {});
+request!(ImportedTurn {role:InputRole,content:String} {prompt:String,created_at:String,visibility:String,status:String});
 request!(CreateConversation {} {title:String,metadata:JsonObject,billing_subject:String,cost_limit:String,default_runner_executor_public_id:String,answering_user_public_id:String,access:SetAccess,memory_context:MemoryContext});
 request!(UpdateConversation {lock_version:i64} {title:String,metadata:JsonObject,cost_limit:String});
 request!(SetMemoryContext {memory_context:Option<MemoryContext>} {});
@@ -162,3 +164,13 @@ query!(ConversationLinkQuery {
     limit: u32
 });
 request!(CreateConversationLink { agent_public_id: String, peer_conversation_public_id: String, peer_agent_public_id: String } {});
+request!(CreateThreadSubscription { source_key: String, thread_key: String } { mode: String });
+request!(IngestTrigger { source_key: String, external_id: String } { thread_key: String, text: String, actor_id: String, actor_kind: String, addressed: bool, delivery_mode: String, router_conversation_public_id: String, model: String, payload: JsonObject });
+request!(TriggerHandbackRequest { conversation_public_id: String, reason: String } { router_conversation_public_id: String, model: String });
+query!(OutboxMessageQuery {
+    channel_key: String,
+    limit: u32
+});
+request!(ClaimOutboxMessages {} { channel_key: String, limit: u32, lease_seconds: u32 });
+request!(CreateOutboxMessage { channel_key: String, thread_key: String, body: String } { purpose: String, conversation_public_id: String, metadata: JsonObject });
+request!(SettleOutboxMessage { action: String } { error: String, reason: String });

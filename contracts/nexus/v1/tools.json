@@ -400,6 +400,10 @@
                   "type": "boolean",
                   "description": "Include persisted execution progress; defaults to false."
                 },
+                "include_tool_outputs": {
+                  "type": "boolean",
+                  "description": "Include tool arguments and output within the page text budget. Oversized arguments are omitted. Defaults to false."
+                },
                 "execution_before": {
                   "type": "string",
                   "description": "Opaque execution.pagination.next_before cursor for older rounds."

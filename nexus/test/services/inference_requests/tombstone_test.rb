@@ -94,8 +94,6 @@ class InferenceRequests::TombstoneTest < ActiveSupport::TestCase
   test "the terminal decision is not served from the query cache" do
     record = inference_request(status: "queued")
     body_ids = ContentBody.where(inference_request_id: record.id).pluck(:id)
-    fragment_ids = ContentBodyEntry.where(content_body_id: body_ids)
-      .pluck(:content_fragment_id)
     invocation_id = record.model_invocation.id
 
     ApplicationRecord.cache do
@@ -118,7 +116,6 @@ class InferenceRequests::TombstoneTest < ActiveSupport::TestCase
     ContentBody.where(id: body_ids).delete_all if body_ids
     ModelInvocation.where(inference_request_id: record.id).delete_all if record
     InferenceRequest.where(id: record.id).delete_all if record
-    ContentFragment.where(id: fragment_ids).delete_all if fragment_ids
   end
 
   test "a one shot inside its window is not reaped" do
@@ -147,7 +144,6 @@ class InferenceRequests::TombstoneTest < ActiveSupport::TestCase
   test "past the window the whole aggregate goes down leaves-first" do
     record = inference_request(uploads: 1)
     body = record.content_bodies.sole
-    fragment_id = body.content_body_entries.sole.content_fragment_id
     bound = body.content_uploads.sole
     InferenceRequests::Tombstone.call(inference_request: record)
     InferenceRequest.where(id: record.id).update_all(tombstoned_at: 31.days.ago)
@@ -158,11 +154,8 @@ class InferenceRequests::TombstoneTest < ActiveSupport::TestCase
     assert_equal 1, result[:reaped]
     assert_not InferenceRequest.exists?(id: record.id)
     assert_not ContentBody.exists?(id: body.id)
-    assert_equal 0, ContentBodyEntry.where(content_body_id: body.id).count
     assert_equal 0, ContentBodyUpload.where(content_body_id: body.id).count
     assert_equal 0, ModelInvocation.where(inference_request_id: record.id).count
-    assert ContentFragment.exists?(id: fragment_id),
-      "fragments are stranded for their own age-gated reaper, never cascaded here"
     assert ContentUpload.exists?(id: bound.id), "the upload outlives the work that bound it"
     assert_predicate bound.reload.file, :attached?
   end
@@ -186,9 +179,7 @@ class InferenceRequests::TombstoneTest < ActiveSupport::TestCase
   test "the reaper is wired to the recurring schedule" do
     production = recurring_schedule
 
-    assert_equal InferenceRequests::ReapJob.name,
-      production.dig("reap_tombstoned_inference_requests", "class")
-    assert_equal "every day at 4:25am",
-      production.dig("reap_tombstoned_inference_requests", "schedule")
+    assert_equal Sweeps::HygieneJob.name,
+      production.dig("kernel_hygiene_reap", "class")
   end
 end

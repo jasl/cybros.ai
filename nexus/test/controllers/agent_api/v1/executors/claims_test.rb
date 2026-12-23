@@ -144,4 +144,13 @@ class AgentAPI::V1::Executors::ClaimsTest < ActionDispatch::IntegrationTest
     claim(run, "alpha", headers: bearer(@member.secret))
     assert_response :unauthorized
   end
+
+  test "claim returns server-measured remaining_ms for monotonic runner deadlines" do
+    run = start!(seed(tool("alpha", "timeout_ms" => 45_000)))
+
+    claim(run, "alpha")
+    assert_response :ok
+    remaining_ms = response.parsed_body.dig("claim", "remaining_ms")
+    assert_in_delta 45_000, remaining_ms, 2_000
+  end
 end

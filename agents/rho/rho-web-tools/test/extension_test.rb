@@ -126,7 +126,7 @@ class ExtensionTest < Minitest::Test
   def test_the_gem_declares_the_loaders_metadata_key
     spec = Gem::Specification.load(File.expand_path("../rho-web-tools.gemspec", __dir__))
     assert_equal "rho/web-tools", spec.metadata["rho_extensions"]
-    assert_equal %w[reverse_markdown rho-env], spec.runtime_dependencies.map(&:name).sort
+    assert_equal %w[cgi reverse_markdown rho-env], spec.runtime_dependencies.map(&:name).sort
     assert_equal "Rho::WebTools", Rho::Env::Extensions::Loader.send(:module_named, "rho/web-tools").name
   end
 

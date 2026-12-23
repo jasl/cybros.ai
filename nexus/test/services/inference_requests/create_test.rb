@@ -69,37 +69,49 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
     body = inference_request.content_bodies.sole
     assert_equal "input", body.role
     assert_predicate body, :sealed?
-    assert_equal 1, body.content_body_entries.count
+    assert_equal 1, body.entry_payloads.count
 
     request = invocation.content_bodies.find_by!(role: "request")
     assert_predicate request, :sealed?
-    assert_equal body.content_body_entries.pluck(:content_fragment_id),
-      request.content_body_entries.pluck(:content_fragment_id),
-      "identity assembly reuses the source fragments without merging their authorities"
-    assert_equal InferenceRequestCreateReceipt.find_by(inference_request: inference_request).result, result.accepted
+    assert_equal body.entry_payloads,
+      request.entry_payloads,
+      "identity assembly clones the source entries without merging their authorities"
+    assert_equal IdempotencyReceipt.find_by!(host: inference_request, operation: "inference_request_create").response_body,
+      result.accepted
   end
 
-  # A continuation that resends its prefix must store only the new message, reusing unchanged
-  # fragments.
+  test "a newly created inference request can claim the reserved interactive slot" do
+    ModelInvocations::RunningCapacity::USER_BACKGROUND_LIMIT.times do
+      accepted = create.accepted
+      request = InferenceRequest.find_by!(public_id: accepted.fetch("inference_request_public_id"))
+      request.model_invocation.update!(status: "running")
+    end
+
+    accepted = create.accepted
+    request = InferenceRequest.find_by!(public_id: accepted.fetch("inference_request_public_id"))
+    pass = ModelCatalog.stub(:provider_concurrency_limit, 100) { ModelInvocations::AdmitQueuedWork.call }
+    assert_equal [request.model_invocation.id], pass.admitted.map { |admission| admission.invocation.id }
+  end
+
+  # A continuation that resends its prefix preserves the prefix entries and appends the new message.
   test "a second prompt over the same prefix stores only the message that changed" do
     prefix = [text_message("system rules"), text_message("first answer", role: "assistant")]
-    create(input: prefix)
+    first = create(input: prefix)
 
-    before = ContentFragment.count
     second = create(input: prefix + [text_message("second question")])
 
     assert_predicate second, :created?
-    assert_equal 1, ContentFragment.count - before,
-      "the unchanged prefix must re-reference its fragments instead of storing a copy"
+    first_body = InferenceRequest.find_by(public_id: first.accepted.fetch("inference_request_public_id")).content_bodies.sole
     body = InferenceRequest.find_by(public_id: second.accepted.fetch("inference_request_public_id")).content_bodies.sole
-    assert_equal 3, body.content_body_entries.count
+    assert_equal 3, body.entry_payloads.count
+    assert_equal first_body.entry_payloads, body.entry_payloads.first(2)
   end
 
   test "an exact replay returns the same accepted value and creates nothing new" do
     key = SecureRandom.uuid
     first = create(idempotency_key: key)
 
-    counts = -> { [InferenceRequest.count, ModelInvocation.count, ContentBody.count, InferenceRequestCreateReceipt.count] }
+    counts = -> { [InferenceRequest.count, ModelInvocation.count, ContentBody.count, IdempotencyReceipt.count] }
     before = counts.call
     replay = create(idempotency_key: key)
 
@@ -195,15 +207,16 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
   test "an expired reservation is taken over by a new create" do
     key = SecureRandom.uuid
     first = create(idempotency_key: key)
-    InferenceRequestCreateReceipt.update_all(created_at: 25.hours.ago)
+    IdempotencyReceipt.update_all(created_at: 25.hours.ago)
 
     second = create(idempotency_key: key)
 
     assert_predicate second, :created?
     assert_not_equal first.accepted, second.accepted
-    assert_nil InferenceRequestCreateReceipt.find_by(inference_request_id: InferenceRequest.find_by(
-      public_id: first.accepted.fetch("inference_request_public_id")
-    ).id), "the expired receipt stopped reserving the key"
+    assert_nil IdempotencyReceipt.find_by(
+      host_type: "InferenceRequest",
+      host_id: InferenceRequest.find_by!(public_id: first.accepted.fetch("inference_request_public_id")).id
+    ), "the expired receipt stopped reserving the key"
   end
 
   # The counts are DELTAS: this file shares its worker's database with tests
@@ -211,7 +224,7 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
   # absolute zero has read another test's rows under parallel workers; the
   # property is "a refusal writes nothing", which a delta states exactly.
   test "a refused command persists nothing and carries no target" do
-    before = [InferenceRequest.count, ContentBody.count, InferenceRequestCreateReceipt.count]
+    before = [InferenceRequest.count, ContentBody.count, IdempotencyReceipt.count]
     [
       { submitted: Nexus::SubmittedModelSelection.new(model: "dev/nope", reasoning_effort: nil) },
       { input: nil },
@@ -220,7 +233,7 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
       { upload_public_ids: ["not-a-uuid"] },
       # A billing subject no longer refuses by existing (C2-3 activated the
       # member); only one too long to store does.
-      { billing_subject: "x" * (BillingSubject::KEY_MAX_LENGTH + 1) },
+      { billing_subject: "x" * (Nexus::BillingTag::MAX_LENGTH + 1) },
       # A number the canonical encoder cannot carry is an answer, not a fault:
       # the digest is taken before the grammar, so nothing else can refuse it.
       { configuration: { "temperature" => 1e-20 } },
@@ -236,7 +249,7 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
       assert_nil result.accepted
     end
 
-    assert_equal before, [InferenceRequest.count, ContentBody.count, InferenceRequestCreateReceipt.count],
+    assert_equal before, [InferenceRequest.count, ContentBody.count, IdempotencyReceipt.count],
       "a refusal writes nothing"
   end
 
@@ -246,12 +259,12 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
   # transaction of their own.
   test "a refusal found after the owner insert takes its own writes back" do
     oversized = [text_message("x" * 1_100_000)]
-    before = [InferenceRequest.count, ContentBody.count, ContentFragment.count]
+    before = [InferenceRequest.count, ContentBody.count]
 
     result = create(input: oversized)
 
     assert_equal :refused, result.outcome
-    assert_equal before, [InferenceRequest.count, ContentBody.count, ContentFragment.count],
+    assert_equal before, [InferenceRequest.count, ContentBody.count],
       "the owner insert and everything under it were taken back"
 
     ApplicationRecord.transaction do
@@ -379,7 +392,7 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
     assert_predicate result, :created?
     body = InferenceRequest.find_by(public_id: result.accepted.fetch("inference_request_public_id")).content_bodies.sole
     assert_predicate body, :sealed?
-    assert_equal 0, body.content_body_entries.count
+    assert_equal 0, body.entry_payloads.count
     assert_equal audio, body.content_uploads.sole
   end
 
@@ -411,25 +424,18 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
     assert_equal 1, counting.calls,
       "a replay answers from the receipt and must not re-ask the model plane"
   end
-  # C2-3 addendum: the envelope member frozen at checkpoint 1 is now ACTIVE. A nonblank key is
-  # normalized, digested, create-or-verified, and frozen on the accepted InferenceRequest before any provider
-  # work; absent still digests the explicit null.
-  test "a nonblank billing subject is verified and frozen on the accepted one shot" do
+  test "a nonblank billing subject tag is normalized and frozen on the accepted one shot" do
     result = create(billing_subject: "  team-alpha  ")
 
     assert_predicate result, :created?
     inference_request = InferenceRequest.sole
-    subject = BillingSubject.sole
     assert_equal "team-alpha", inference_request.billing_subject_key
-    assert_equal subject.public_id, inference_request.billing_subject_public_id
-    assert_equal @creator.id, subject.owning_user_id
   end
 
-  test "an absent billing subject freezes nothing and creates no subject" do
+  test "an absent billing subject freezes nothing" do
     assert_predicate create, :created?
 
     assert_nil InferenceRequest.sole.billing_subject_key
-    assert_equal 0, BillingSubject.count
   end
 
   # The key belongs to the digested command, so two spellings of one key are
@@ -446,14 +452,12 @@ class InferenceRequests::CreateTest < ActiveSupport::TestCase
       create(idempotency_key: key, billing_subject: "team-beta").outcome
   end
 
-  test "a key owned by somebody else is refused stably and writes nothing" do
-    BillingSubject.create!(account: @account, owning_user: users(:owner), key: "team-alpha")
+  test "a billing subject tag is shared freely across users without ownership refusal" do
+    assert_predicate create(creating_user: users(:owner), billing_subject: "team-alpha"), :created?
 
     result = create(billing_subject: "team-alpha")
 
-    assert_equal :refused, result.outcome
-    assert_equal InferenceRequests::Create::BILLING_SUBJECT_NOT_OWNED, result.refusal
-    assert_equal 0, InferenceRequest.count
-    assert_equal 1, BillingSubject.count
+    assert_predicate result, :created?
+    assert_equal 2, InferenceRequest.where(billing_subject_key: "team-alpha").count
   end
 end

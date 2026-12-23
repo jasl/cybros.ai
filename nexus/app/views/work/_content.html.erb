@@ -1,9 +1,9 @@
-<%# locals: (text:, raw: true) %>
+<%# locals: (text:, raw: true, original_label: nil) %>
 <div class="min-w-0 space-y-2" data-controller="work-content" data-work-content-copy-value="<%= t('work_reading.copy_code') %>" data-work-content-copied-value="<%= t('work_reading.copied') %>">
-  <div class="prose prose-sm max-w-none min-w-0 wrap-anywhere [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:[overflow-wrap:normal] [&_th]:min-w-24 [&_td]:min-w-24" data-work-content-target="body"><%= work_markdown(text) %></div>
+  <div class="prose prose-zinc leading-6 sm:prose-sm sm:leading-6 dark:prose-invert max-w-none min-w-0 wrap-anywhere [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:[overflow-wrap:normal] [&_th]:min-w-24 [&_td]:min-w-24" data-work-content-target="body"><%= work_markdown(text) %></div>
   <% if raw %>
-    <details class="rounded-box border border-base-300 p-3">
-      <summary class="cursor-pointer text-xs font-medium"><%= t("work_reading.original") %></summary>
+    <details class="detail-disclosure border-t-0 [&>summary]:py-1.5" data-preserve-disclosure>
+      <summary><%= original_label || t("work_reading.original") %></summary>
       <%= render "work/copyable_text", text: text %>
     </details>
   <% end %>

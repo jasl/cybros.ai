@@ -440,6 +440,7 @@ module CybrosAgent
         ?access: Hash[untyped, untyped],
         ?memory_context: Hash[untyped, untyped]?
       ) -> Created
+      def import_history: (history: Array[Hash[untyped, untyped]], idempotency_key: String, ?conversation: Hash[untyped, untyped]) -> Created
       def fetch: (String public_id) -> Conversation
       def conversation: (String public_id) -> ConversationContext
 
@@ -481,6 +482,7 @@ module CybrosAgent
       def input_execution: (String input_public_id, ?position: KernelFeed::Position) -> InputExecution
       def execution: (CybrosAgent::InputMaterialization::Result result, ?position: KernelFeed::Position) -> InputExecution
       def links: () -> ConversationLinksContext
+      def thread_subscriptions: () -> ThreadSubscriptionsContext
       def schedules: () -> SchedulesContext
       def turns: () -> TurnsContext
       def history: () -> ConversationHistoryContext

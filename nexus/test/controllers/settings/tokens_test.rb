@@ -11,6 +11,7 @@ class Settings::TokensTest < ActionDispatch::IntegrationTest
 
     get settings_tokens_path
     assert_response :success
+    assert_select "details#new-access-token[open]", count: 0
     assert_select "td span.font-medium", text: mine.name
     assert_select "td span.font-medium", text: other.name, count: 0
   end
@@ -68,7 +69,29 @@ class Settings::TokensTest < ActionDispatch::IntegrationTest
     get settings_tokens_path(token: "x")
 
     assert_response :success
-    assert_select "input[type='password'][name='token[current_password]'][required]"
+    assert_select "details#new-access-token[open]" do
+      assert_select "input[type='password'][name='token[current_password]'][required]"
+    end
+  end
+
+  test "verified SSO opens token creation when the inventory has tokens" do
+    member = users(:member)
+    create_access_token_fixture(user: member, name: "Existing token")
+    provider = member.account.sso_providers.create!(name: "Staff", protocol: "oidc", issuer: "https://staff.example.test",
+      enabled: true, tested_at: Time.current)
+    provider.sso_connections.create!(identity: member.identity, subject: "99")
+    provider.sso_attempts.create!(purpose: "reauth", phase: "proved", session: member.identity.sessions.sole, subject: "99",
+      state_digest: SecureRandom.hex(32), browser_digest: SecureRandom.hex(32), nonce: SecureRandom.hex(32),
+      redirect_uri: "https://example.test/callback", provider_version: provider.lock_version,
+      action_name: "settings_token", action_target: member.public_id, expires_at: 5.minutes.from_now)
+
+    get settings_tokens_path
+    assert_response :success
+    assert_select "details#new-access-token[open]" do
+      assert_select "[role='status']", text: I18n.t("sso_identity.verified")
+      assert_select "input[name='token[current_password]']", count: 0
+    end
+    assert_select "table td span.font-medium", text: "Existing token"
   end
 
   test "minting without the current password creates no token" do
@@ -142,7 +165,7 @@ class Settings::TokensTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select "input[name='token[note]'][value=?][aria-invalid='true'][aria-describedby='token_note_errors']", note
-    assert_select "#token_note_errors p.field-error", text: "Note is too long (maximum is 2000 characters)"
+    assert_select "details#new-access-token[open] #token_note_errors p.field-error", text: "Note is too long (maximum is 2000 characters)"
   end
 
   test "the tokens list paginates past the page size" do

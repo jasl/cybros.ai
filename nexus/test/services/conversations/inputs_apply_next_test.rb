@@ -6,7 +6,7 @@ class Conversations::InputsApplyNextTest < ActiveSupport::TestCase
 
   test "the head materializes into a completed turn and the input dies with its body" do
     input = accept!(text: "materialize me")
-    fragment_ids = input.content_body.content_body_entries.pluck(:content_fragment_id)
+    input_payloads = input.content_body.entry_payloads
 
     assert_equal 1, drain!
 
@@ -21,8 +21,8 @@ class Conversations::InputsApplyNextTest < ActiveSupport::TestCase
     assert_equal "manual", variant.source
     body = variant.content_bodies.sole
     assert_predicate body, :sealed?, "materialization seals"
-    assert_equal fragment_ids, body.content_body_entries.pluck(:content_fragment_id),
-      "seal-then-clone: the same fragments, zero content bytes"
+    assert_equal input_payloads, body.entry_payloads,
+      "seal-then-clone preserves the exact entry payloads"
 
     @conversation.reload
     assert_equal 1, @conversation.timeline_position_head

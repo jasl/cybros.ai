@@ -115,7 +115,9 @@ module CybrosAgent
     # is no heartbeat to send; a claimant still at work EXTENDS that one
     # clock (`ExecutorTaskContext#extend`) and reads this same shape back,
     # `deadline_at` moved.
-    ClaimedTask = Data.define(:task, :claim_token, :deadline_at)
+    ClaimedTask = Data.define(:task, :claim_token, :deadline_at, :remaining_ms) do
+      def initialize(remaining_ms: nil, **members) = super(remaining_ms: remaining_ms, **members)
+    end
 
     ClaimStatus = Data.define(:active) do
       def active? = active
@@ -398,7 +400,7 @@ module CybrosAgent
     # kernel's wire name beside it when they differ; the rest by presence.
     ThreadCall = Data.define(
       :task_key, :tool_call_id, :name, :tool, :status, :is_error, :title, :metadata,
-      :output_preview, :output_bytes, :started_at, :completed_at
+      :tool_input, :output, :output_preview, :output_bytes, :started_at, :completed_at
     ) do
       def to_h = super.compact
     end

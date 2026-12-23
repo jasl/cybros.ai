@@ -1,12 +1,9 @@
-# The one wire shape a replay item takes, on both transports and both
-# hosts. Sequences are host-local, start at 1 and are contiguous (the cursor
-# row's lock allocates ranges); the cursor stays opaque.
 class EventItem::PublicProjection
   def self.render(item)
     {
       public_id: item.public_id,
       sequence: item.sequence,
-      cursor: EventItem::ReplayCursor.encode(item.sequence),
+      cursor: EventItem::ReplayCursor.encode(item.sequence, host_type: item.host_type),
       type: item.item_type,
       resource: {
         type: Nexus::RealtimeStreams.resource_type(item.host),

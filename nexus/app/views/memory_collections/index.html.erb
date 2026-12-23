@@ -1,59 +1,70 @@
 <% content_for :title, t("memory_collections.title") %>
+<% back = { path: memory_owner_path(@owner, scope: @owner_scope), label: memory_owner_name(@owner, scope: @owner_scope) } if @owner %>
+<% description = @owner ? t("memory_collections.owned_by", owner: back.fetch(:label)) : t("memory_collections.description") %>
+<% inventory = @owner_parameters.merge(query: @query.presence, scope: @scope,
+  status: (@status if params[:status].present?), page: (@pagy.page if @pagy.page > 1)).compact.presence %>
 <div class="space-y-8">
-  <% if @owner %><%= render "shared/back_navigation", path: memory_owner_path(@owner, scope: @owner_scope), label: memory_owner_name(@owner, scope: @owner_scope) %><% end %>
-  <%= render layout: "shared/page_header", locals: { title: t("memory_collections.title"), description: t("memory_collections.description") } do %>
-    <% if @new_path %><%= link_to t("memory_collections.new"), @new_path, class: "btn btn-primary btn-sm" %><% end %>
-  <% end %>
-
-  <% if @owner %>
-    <p class="text-sm text-base-content/70"><%= t("memory_collections.owned_by", owner: memory_owner_name(@owner, scope: @owner_scope)) %></p>
-  <% end %>
-  <%= form_with url: memory_collections_path, method: :get, class: "flex flex-wrap items-end gap-3", role: "search" do |form| %>
-    <% @owner_parameters.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
-    <div class="min-w-0 basis-56 grow">
-      <%= form.label :query, t("memory_collections.search"), class: "label text-xs" %>
-      <%= form.search_field :query, value: @query, maxlength: MemoryCollectionsController::SEARCH_QUERY_MAX_LENGTH, placeholder: t("memory_collections.search_placeholder"), class: "input input-sm w-full" %>
-    </div>
-    <div>
-      <%= form.label :scope, t("memory_collections.scope"), class: "label text-xs" %>
-      <%= form.select :scope, [[t("memory_collections.all_scopes"), ""], *%w[user workspace conversation].map { |scope| [t("memory_collections.scopes.#{scope}"), scope] }], { selected: @scope }, class: "select select-sm" %>
-    </div>
-    <div>
-      <%= form.label :status, t("memory_collections.status"), class: "label text-xs" %>
-      <%= form.select :status, %w[active archived all].map { |status| [t("memory_collections.statuses.#{status}"), status] }, { selected: @status }, class: "select select-sm" %>
-    </div>
-    <%= form.submit t("memory_collections.filter"), class: "btn btn-ghost btn-sm" %>
-    <% if @query.present? || @scope || @status != "active" %>
-      <%= link_to t("memory_collections.clear"), memory_collections_path(@owner_parameters), class: "btn btn-ghost btn-sm" %>
+  <% filters = capture do %>
+    <%= form_with url: memory_collections_path, method: :get, class: "inventory-filters", role: "search" do |form| %>
+      <% @owner_parameters.each do |key, value| %><%= hidden_field_tag key, value %><% end %>
+      <%= render "shared/directory_search", form:, label: t("memory_collections.search"), query: @query,
+        placeholder: t("memory_collections.search_placeholder"), maxlength: MemoryCollectionsController::SEARCH_QUERY_MAX_LENGTH %>
+      <div>
+        <%= form.label :scope, t("memory_collections.scope"), class: "form-label" %>
+        <%= form.select :scope, [[t("memory_collections.all_scopes"), ""], *%w[user workspace conversation].map { |scope| [t("memory_collections.scopes.#{scope}"), scope] }], { selected: @scope }, class: "form-select" %>
+      </div>
+      <div>
+        <%= form.label :status, t("memory_collections.status"), class: "form-label" %>
+        <%= form.select :status, %w[active archived all].map { |status| [t("memory_collections.statuses.#{status}"), status] }, { selected: @status }, class: "form-select" %>
+      </div>
+      <%= form.submit t("memory_collections.filter"), class: "action-secondary" %>
+      <% if @query.present? || @scope || @status != "active" %>
+        <%= link_to t("memory_collections.clear"), memory_collections_path(@owner_parameters), class: "action-quiet action-small" %>
+      <% end %>
     <% end %>
+  <% end %>
+  <%= render layout: "shared/page_header", locals: { filters:, title: t("memory_collections.title"), description:, back: } do %>
+    <% if @new_path %><%= link_to t("memory_collections.new"), new_memory_collection_path(@owner_parameters.merge(inventory: inventory)), class: "action-primary" %><% end %>
   <% end %>
 
   <% if @collections.any? %>
-    <section class="max-w-full overflow-x-auto rounded-box border border-base-300 bg-base-200">
-      <table class="table">
+    <%= render layout: "shared/table_panel", locals: { pagy: @pagy, noun: "memory_collections", aria_label: t("memory_collections.title") } do %>
+      <table class="data-table @3xl:table-fixed" aria-label="<%= t("memory_collections.title") %>">
         <thead><tr>
-          <% %w[name scope owner status created].each do |column| %><th><%= t("memory_collections.#{column}") %></th><% end %>
+          <th scope="col" class="@3xl:w-[45%]"><%= t("memory_collections.name") %></th>
+          <th scope="col" class="hidden @3xl:table-cell"><%= t("memory_collections.owner") %></th>
+          <th scope="col" class="hidden @3xl:table-cell @3xl:w-32"><%= t("memory_collections.created") %></th>
+          <th scope="col" class="text-end @3xl:w-24"><%= t("memory_collections.status") %></th>
         </tr></thead>
         <tbody>
           <% @collections.each do |collection| %>
-            <tr>
-              <td class="min-w-48">
-                <%= link_to memory_collection_name(collection), memory_collection_path(collection), class: "link link-hover font-medium wrap-anywhere" %>
-                <% if collection.is_default %><span class="badge badge-ghost badge-sm ml-1"><%= t("memory_collections.default_badge") %></span><% end %>
-                <% if collection.description.present? %><p class="mt-1 max-w-md text-sm text-base-content/60 wrap-anywhere"><%= collection.description %></p><% end %>
-              </td>
-              <td class="whitespace-nowrap"><%= t("memory_collections.scopes.#{collection.natural_scope}") %></td>
-              <td class="text-base-content/70 wrap-anywhere"><%= memory_collection_owner(collection) %></td>
-              <td><%= render "memory_collections/status", collection: collection %></td>
-              <td class="text-base-content/60 whitespace-nowrap"><%= l(collection.created_at.to_date, format: :long) %></td>
+            <tr class="relative">
+              <% owner = capture do %>
+                <span class="block wrap-anywhere"><%= memory_collection_owner(collection) %></span>
+                <span class="block text-zinc-500 hyphens-none dark:text-zinc-400">
+                  <span class="sr-only"><%= t("memory_collections.scope") %> </span><%= t("memory_collections.scopes.#{collection.natural_scope}") %>
+                </span>
+              <% end %>
+              <% created_on = collection.created_at.to_date %>
+              <% details = [
+                [t("memory_collections.owner"), owner],
+                [t("memory_collections.created"), tag.time(l(created_on), datetime: created_on.iso8601, class: "whitespace-nowrap tabular-nums")],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to memory_collection_name(collection), memory_collection_path(collection, inventory: inventory), class: "text-link row-link font-medium wrap-anywhere" %>
+                <% if collection.is_default %><span class="<%= badge_classes(false, tone: :neutral, extra: "ms-1") %>"><%= t("memory_collections.default_badge") %></span><% end %>
+                <% if collection.description.present? %><p class="mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400 wrap-anywhere"><%= collection.description %></p><% end %>
+              <% end %>
+              <td class="text-end align-top"><%= render "memory_collections/status", collection: collection %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
-    </section>
-    <%= render "shared/pagination_footer", pagy: @pagy, noun: "memory_collections", aria_label: t("memory_collections.title") %>
+    <% end %>
   <% else %>
-    <%= render "shared/empty_state", title: t("memory_collections.empty"), description: t("memory_collections.empty_help") %>
+    <% filtered = @query.present? || @scope || @status != "active" %>
+    <%= render "shared/empty_state", standalone: true, title: t(filtered ? "memory_collections.no_matches" : "memory_collections.empty"),
+      description: t(filtered ? "memory_collections.no_matches_help" : "memory_collections.empty_help") %>
   <% end %>
-  <p class="text-xs text-base-content/60"><%= t("memory_collections.inventory_help") %></p>
+  <p class="description-text max-w-prose"><%= t("memory_collections.inventory_help") %></p>
 </div>

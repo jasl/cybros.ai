@@ -41,6 +41,8 @@ class OpsTerminalsTest < Minitest::Test
     response = request(daemon, :get, "/terminals?workspace_public_id=ws-1", token: bearer(daemon))
     assert_equal "200", response.code, response.body
     assert_equal ["al-9"], JSON.parse(response.body).fetch("terminals").map { |row| row.fetch("public_id") }
+    list_call = api.requests.find { |path, *| path == "/agent_api/v1/workspaces/ws-1/runs" }
+    assert_equal "terminal", list_call&.dig(2, "tool_name")
     trace.fetch("tasks") << NexusDoubles::RUNNING_TRACE.fetch("tasks").first
     response = request(daemon, :get, "/terminals?workspace_public_id=ws-1", token: bearer(daemon))
     assert_equal "200", response.code, response.body

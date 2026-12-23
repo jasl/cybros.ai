@@ -5,7 +5,7 @@ import { Runs, RunScope, TaskScope } from './runs.js';
 import { InferenceRequests } from './inference.js';
 import { segment } from '../json.js';
 import type { MutationOptions, RequestOptions } from '../http.js';
-import type { CreateWorkspace, UpdateWorkspace, WorkspaceList, Version } from '../requests.js';
+import type { ClaimOutboxMessages, CreateOutboxMessage, CreateWorkspace, IngestTrigger, OutboxMessageList, SettleOutboxMessage, TriggerHandbackInput, UpdateWorkspace, WorkspaceList, Version } from '../requests.js';
 import type { AgentMessaging } from '../models.js';
 export class Workspaces extends Resource {
   list(query: WorkspaceList = {}, options: RequestOptions = {}) { return this.paged('WorkspaceSummary', 'workspaces', { ...options, query }); }
@@ -34,4 +34,18 @@ export class WorkspaceScope extends Resource {
   task(runId: string, taskKey: string) { return new TaskScope(this.transport, `${this.path}/runs/${segment(runId)}/tasks/${segment(taskKey)}`); }
   get schedules() { return new WorkspaceSchedules(this.transport, this.path + '/schedules'); }
   get inferenceRequests() { return new InferenceRequests(this.transport, this.path + '/inference_requests'); }
+  get triggers() { return new Triggers(this.transport, this.path + '/triggers'); }
+  get outboxMessages() { return new OutboxMessages(this.transport, this.path + '/outbox_messages'); }
+}
+
+export class Triggers extends Resource {
+  create(input: IngestTrigger, options: RequestOptions = {}) { return this.one('TriggerIngestion', '', undefined, { ...options, method: 'POST', body: { trigger: input }, success: [200, 201] }); }
+  handback(triggerId: string, input: TriggerHandbackInput, options: RequestOptions = {}) { return this.one('TriggerHandback', `/${segment(triggerId)}/handback`, undefined, { ...options, method: 'POST', body: { handback: input } }); }
+}
+
+export class OutboxMessages extends Resource {
+  list(query: OutboxMessageList = {}, options: RequestOptions = {}) { return this.many('OutboxMessage', 'outbox_messages', { ...options, query }); }
+  claim(input: ClaimOutboxMessages = {}, options: RequestOptions = {}) { return this.many('OutboxMessage', 'outbox_messages', { ...options, method: 'POST', body: { claim: input } }, '/claim'); }
+  create(input: CreateOutboxMessage, options: MutationOptions) { return this.receipt('OutboxMessage', 'outbox_message', { ...options, method: 'POST', body: { outbox_message: input }, success: [200, 201] }); }
+  settle(id: string, input: SettleOutboxMessage, options: RequestOptions = {}) { return this.one('OutboxMessage', `/${segment(id)}/settlement`, 'outbox_message', { ...options, method: 'POST', body: { settlement: input } }); }
 }

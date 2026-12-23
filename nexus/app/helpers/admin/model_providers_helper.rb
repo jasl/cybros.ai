@@ -13,11 +13,6 @@ module Admin::ModelProvidersHelper
     t("helpers.model_providers.rates").fetch(key.to_sym) { key.humanize }
   end
 
-  def provider_choice_classes(selected:)
-    class_names("inline-flex items-center justify-center rounded-full border px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2",
-      selected ? "border-base-content bg-base-content text-base-100" : "border-transparent text-base-content/60 hover:bg-base-300 hover:text-base-content")
-  end
-
   def provider_credential_label(provider)
     if provider.fetch(:reauthorization_required)
       t("helpers.model_providers.credentials.sign_in_required")
@@ -27,14 +22,6 @@ module Admin::ModelProvidersHelper
       provider.fetch(:credentials) == "api_key" ? t("helpers.model_providers.credentials.api_key_saved") : t("helpers.model_providers.subscription.connected")
     else
       provider.fetch(:credentials) == "api_key" ? t("helpers.model_providers.credentials.api_key_needed") : t("helpers.model_providers.credentials.not_connected")
-    end
-  end
-
-  def provider_credentials_path(provider)
-    if provider.fetch(:credentials) == "oauth_tokens"
-      admin_model_provider_authorization_path(provider.fetch(:id))
-    else
-      admin_model_provider_api_key_path(provider.fetch(:id))
     end
   end
 

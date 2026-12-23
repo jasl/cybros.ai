@@ -1,0 +1,20 @@
+<%# locals: (items: nil, label: t("management_console.recent_work"), name_label: t("work_console.work"), show_workspace: true, show_status: true) %>
+<%= render layout: "shared/table_panel" do %>
+  <table class="data-table" aria-label="<%= label %>">
+    <thead>
+      <tr>
+        <th scope="col"><%= name_label %></th>
+        <% if show_workspace %><th scope="col" class="hidden @3xl:table-cell"><%= t("work_console.workspace") %></th><% end %>
+        <th scope="col" class="hidden @3xl:table-cell"><%= t("conversation_console.last_activity") %></th>
+        <% if show_status %><th scope="col" class="text-end"><%= t("work_console.status") %></th><% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% if items %>
+        <% items.each do |item| %><%= render item %><% end %>
+      <% else %>
+        <%= yield %>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

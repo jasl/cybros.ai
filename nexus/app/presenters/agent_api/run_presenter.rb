@@ -7,7 +7,7 @@ module AgentAPI
       def public_status(...) = Runs::TaskProjection.public_status(...)
 
       def full(run)
-        nodes = run.tasks.includes(:sources, :addressed_executor, :target_executor, :mcp_connection, :approved_by_user)
+        nodes = run.tasks.includes(:sources, :addressed_executor, :target_executor, :approved_by_user)
           .order(:created_at, :id).to_a
         # The live server set, loaded ONCE for the page and threaded to every
         # row's addressee: never a query per task.

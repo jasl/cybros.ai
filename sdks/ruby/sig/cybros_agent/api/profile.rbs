@@ -144,7 +144,6 @@ module CybrosAgent
       def initialize: (dispatch: _Dispatch) -> void
       def register_ingress_speaker: (channel_key: String, external_id: String, display_name: String) -> IngressSpeaker
       def fetch: () -> Profile
-      def budgets: () -> Platform::BudgetReads
       # delegation_catalog entries may carry inherited_tool_names: Array[String].
       def declare_configuration: (
         tool_definitions: Array[Hash[String, untyped]]?, approval_mode: String?,

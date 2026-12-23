@@ -34,7 +34,7 @@ class CredentialRevocationTest < ActiveSupport::TestCase
     assert_equal :revoked, profile.revoke_connection, "the verb is idempotent"
   end
 
-  test "revoking a runner advances one epoch without touching its credential families" do
+  test "revoking a runner advances one epoch and synchronously revokes its transport credentials" do
     connect_runner(manager: @owner)
     current = connect_runner(manager: @owner)
     runner = @owner.managed_executors.sole
@@ -42,14 +42,11 @@ class CredentialRevocationTest < ActiveSupport::TestCase
     original_epoch = runner.credential_epoch
     runner.update!(last_seen_at: 1.minute.ago)
 
-    assert_equal 2, families.size,
-      "the synchronous command must stay constant-time as old lineages accumulate"
+    assert_equal 2, families.size
 
-    assert_no_queries_match(/\brefresh_token_families\b/i) do
-      assert_changes -> { runner.reload.credential_epoch },
-        from: original_epoch, to: original_epoch + 1 do
-        assert_equal :revoked, runner.revoke_credentials
-      end
+    assert_changes -> { runner.reload.credential_epoch },
+      from: original_epoch, to: original_epoch + 1 do
+      assert_equal :revoked, runner.revoke_credentials
     end
 
     assert_predicate runner.reload, :active?, "the machine survives losing its credential"
@@ -59,13 +56,9 @@ class CredentialRevocationTest < ActiveSupport::TestCase
     assert_nil AccessToken.authenticate_executor_token(current.executor_access_secret)
     assert_equal :invalid_grant,
       RefreshTokens::Rotate.call(presented: current.refresh_token).outcome
-    families.each do |family|
-      assert_nil family.reload.revoked_at,
-        "epoch fencing is immediate; durable family marking belongs to convergence"
-    end
-
-    assert_equal families.size, RefreshTokenFamily.mark_permanently_fenced.last
     families.each { |family| assert_predicate family.reload, :revoked? }
+    assert_predicate current.executor_access_token.reload, :revoked?
+    assert_not_nil current.refresh_token.reload.revoked_at
   end
 
   test "a fresh device ceremony re-pairs a runner after credential revocation" do

@@ -8,23 +8,27 @@ module Rho
     # that a handler that finishes never asks at all. A tool that clamps
     # itself (bash) is never given one of these.
     #
-    # `request` is the task run's own door, called with nothing — the ask
-    # is the row's own park, never one measured here; `park_seconds` times
-    # the asking alone. It answers `[handler_deadline, deadline_at, park_seconds]` — the
-    # new local clamp, kernel deadline and remaining granted park — or
-    # nil when the kernel refused. ONE REFUSAL STOPS THE ASKING: the
-    # deadline the kernel would not move is the deadline, and asking again
-    # at the next half would meet the same answer.
+    # Terminal semantic refusals stop the asking immediately; transient
+    # transport/5xx/429 failures retry with bounded backoff while headroom
+    # remains before the active handler clamp.
     class DeadlineExtension
-      attr_reader :due_at, :deadline_at
+      RETRY_SECONDS = 2.0
+      SUBMIT_HEADROOM_SECONDS = 15.0
+
+      Retry = Data.define(:delay)
+
+      attr_reader :due_at, :deadline_at, :park_until
 
       def initialize(park_seconds:, deadline_at:, clock:, &request)
         raise ArgumentError, "park_seconds must be positive" unless park_seconds.positive?
 
+        now = clock.call
         @deadline_at = deadline_at
         @clock = clock
         @request = request
-        @due_at = clock.call + (park_seconds / 2.0)
+        @park_until = now + park_seconds
+        @clamp_until = now + [park_seconds - [SUBMIT_HEADROOM_SECONDS, park_seconds / 4.0].min, 0.0].max
+        @due_at = now + (park_seconds / 2.0)
         @stopped = false
       end
 
@@ -40,20 +44,34 @@ module Rho
       end
 
       # Asks once. Answers the new handler deadline, or nil — and re-arms at
-      # half the remaining grant. A shorter renewal must not inherit the
-      # first claim's longer interval.
+      # half the remaining grant (or schedules a bounded transient retry if
+      # headroom remains before the current clamp).
       def call
         return nil if @stopped
 
         answer = @request.call
-        if answer.nil?
+        case answer
+        in nil
           @stopped = true
-          return nil
+          nil
+        in Retry(delay:)
+          now = @clock.call
+          wait_seconds = [delay.to_f, 0.1].max
+          if now + wait_seconds < @clamp_until
+            @due_at = now + wait_seconds
+          else
+            @stopped = true
+          end
+          nil
+        in [deadline, deadline_at, park]
+          now = @clock.call
+          @deadline_at = deadline_at
+          granted = [park.to_f, 0.0].max
+          @park_until = now + granted
+          @clamp_until = deadline || Float::INFINITY
+          @due_at = now + (granted / 2.0)
+          deadline
         end
-
-        deadline, @deadline_at, park = answer
-        @due_at = @clock.call + ([park, 0.0].max / 2.0)
-        deadline
       end
     end
   end

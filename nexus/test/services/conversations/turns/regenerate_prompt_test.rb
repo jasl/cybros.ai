@@ -116,7 +116,7 @@ class Conversations::Turns::RegeneratePromptTest < ActiveJob::TestCase
     end
 
     def body_text(body)
-      body.content_body_entries.flat_map { |entry| Array(entry.content_fragment.payload["parts"]) }
+      body.entry_payloads.flat_map { |payload| Array(payload["parts"]) }
         .filter_map { |part| part["text"] }.join("\n\n")
     end
 end

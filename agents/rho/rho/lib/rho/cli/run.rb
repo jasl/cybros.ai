@@ -90,6 +90,7 @@ module Rho
 
         def call(prompt, &fold)
           @started = monotonic
+          @out.program_status("working") if rendering?
           verdict = open(prompt, &fold) || follow
           stopped = stop! if EXIT.fetch(verdict) >= 2
           answer = read_result
@@ -99,10 +100,22 @@ module Rho
             conversation_id: @conversation, turn_id: @turn, run_id: @run_public_id, result: answer&.dig("output"),
             model_switches: @switches.dup, refusals: @refusals.dup)
           report(outcome, verdict)
+          @out.program_status(terminal_state(verdict)) if rendering?
           outcome
+        rescue Interrupt, SignalException
+          @out.program_status("idle") if rendering?
+          raise
         end
 
         private
+
+          def terminal_state(verdict)
+            case verdict
+            when :completed then "done"
+            when :canceled, :interrupted then "idle"
+            else "error"
+            end
+          end
 
           # ---- the Core primitives, composed ----
 

@@ -1,0 +1,37 @@
+<%# locals: (workspace:) %>
+<%
+  overview_active = controller_path == "workspaces" && action_name == "show"
+  conversations_active = controller_path == "workspaces/conversations" || controller_path == "conversations" || controller_path.start_with?("conversations/")
+  runs_active = controller_path == "workspaces/runs" || controller_path == "runs" || controller_path.start_with?("runs/")
+  schedules_active = controller_path == "workspaces/schedules"
+  attention_active = controller_path == "attention" || controller_path.start_with?("attention/")
+  data_active = %w[workspaces/data workspaces/characters workspaces/store_entries].include?(controller_path) || controller_path.start_with?("memory_collections")
+  usage_active = controller_path == "usage_reports"
+  settings_active = %w[workspaces/settings workspaces/messaging workspaces/ownership_transfers].include?(controller_path)
+
+  groups = [
+    [t("work_console.work"), [
+      [t("work_console.workspace_overview"), workspace_path(workspace), "heroicons--squares-2x2-20-solid", overview_active],
+      [t("work_console.conversations"), workspace_conversations_path(workspace), "heroicons--chat-bubble-left-right-20-solid", conversations_active],
+      [t("work_console.runs"), workspace_runs_path(workspace), "heroicons--play-20-solid", runs_active],
+      [t("schedules_console.schedules"), workspace_schedules_path(workspace), "heroicons--clock-20-solid", schedules_active],
+      [t("work_console.attention"), attention_path(workspace_public_id: workspace.public_id), "heroicons--exclamation-circle-20-solid", attention_active],
+    ]],
+    [t("work_console.workspace_governance"), [
+      [t("data_console.title"), workspace_data_path(workspace), "heroicons--circle-stack-20-solid", data_active],
+      [t("usage_reports.title"), usage_path(workspace_public_id: workspace.public_id), "heroicons--chart-bar-square-20-solid", usage_active],
+      [t("work_console.workspace_settings"), workspace_settings_path(workspace), "heroicons--adjustments-horizontal-20-solid", settings_active],
+    ]],
+  ]
+%>
+<div class="mb-5 space-y-2.5">
+  <%= link_to workspaces_path, class: "inline-flex items-center gap-2 text-xs/6 font-semibold text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white" do %>
+    <span class="iconify heroicons--arrow-left-16-solid size-4" aria-hidden="true"></span>
+    <%= t("layouts.application.all_workspaces") %>
+  <% end %>
+  <div class="flex flex-wrap items-center gap-1.5">
+    <%= render "workspaces/state_badge", workspace: workspace %>
+    <% if workspace.agent_identifier %><%= render "workspaces/agent_badge" %><% end %>
+  </div>
+</div>
+<%= render "layouts/shared/nav_groups", groups: groups %>

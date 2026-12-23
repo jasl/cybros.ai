@@ -1,9 +1,47 @@
 <% content_for :title, t("dashboard_work.admin.title") %>
-<div class="space-y-6">
-  <header class="space-y-2">
-    <h1 class="text-xl font-medium"><%= t("dashboard_work.admin.title") %></h1>
-    <p class="max-w-prose text-sm text-base-content/60"><%= t("usage_analysis.admin_coverage") %></p>
-  </header>
+<% cost_unit = @analysis.cost_unit %>
+<div class="space-y-8">
+  <%= render "shared/page_header", title: t("dashboard_work.admin.title"), description: t("usage_analysis.admin_coverage") %>
+
   <%= render "usage_reports/summary", analysis: @analysis %>
+
+  <section class="space-y-3" aria-label="<%= t('admin.users.cost_limits.member_breakdown_title') %>">
+    <div class="space-y-1">
+      <h2 class="section-heading"><%= t("admin.users.cost_limits.member_breakdown_title") %></h2>
+      <p class="description-text"><%= t("admin.users.cost_limits.member_breakdown_description") %></p>
+    </div>
+
+    <%= render layout: "shared/table_panel" do %>
+      <table class="data-table tabular-nums @3xl:table-fixed">
+        <thead>
+          <tr>
+            <th scope="col" class="@3xl:w-[22%]"><%= t("admin.users.index.user") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-[24%]"><%= t("admin.users.cost_limits.current_month") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-1/5"><%= t("admin.users.cost_limits.last_7_days") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-1/5"><%= t("admin.users.cost_limits.all_time") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-[14%]"><%= t("admin.users.cost_limits.cost_limit") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @ranked_members.each do |member| %>
+            <% usage = @member_usage.fetch(member.public_id) %>
+            <tr data-member-usage-id="<%= member.public_id %>">
+              <% details = [
+                [t("admin.users.cost_limits.current_month"), render("shared/usage_cell", totals: usage.current_month, cost_unit:, show_requests: true)],
+                [t("admin.users.cost_limits.last_7_days"), render("shared/usage_cell", totals: usage.last_7_days, cost_unit:)],
+                [t("admin.users.cost_limits.all_time"), render("shared/usage_cell", totals: usage.total, cost_unit:)],
+                [t("admin.users.cost_limits.cost_limit"), render("shared/cost_limit_cell", usage:, cost_unit:)],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to member_display_name(member), admin_user_path(member), class: "text-link font-semibold @3xl:font-medium" %>
+                <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400 wrap-anywhere"><%= member.email %></p>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
+
   <%= render "usage_reports/export", analysis: @analysis, path: admin_model_usage_export_path, scope: {} %>
 </div>

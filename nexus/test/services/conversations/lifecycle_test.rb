@@ -297,7 +297,7 @@ class Conversations::LifecycleTest < ActiveSupport::TestCase
     attempt = ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 1,
       admission_shape: "admitted_free", deadline_at: 10.minutes.from_now,
-      provider_started_at: Time.current, status: "running", settlement_state: "pending",
+      provider_started_at: Time.current, status: "running",
       consumer_public_id: @user.public_id, payer_public_id: @user.public_id
     )
     [invocation.reload, attempt]
@@ -333,8 +333,8 @@ class Conversations::LifecycleTest < ActiveSupport::TestCase
     assert Conversation.exists?(side.id), "a pending settlement fences the physical reap"
 
     assert_equal 0, Conversations::Reap.call(batch: 10).value[:reaped]
-    assert MemoryCollection.exists?(collection.id), "pending settlement retains the collection until owner eligibility"
-    attempt.update!(settlement_state: "settled", status: "canceled", terminal_at: Time.current)
+    assert MemoryCollection.exists?(collection.id), "a running attempt retains the collection until owner eligibility"
+    attempt.update!(status: "canceled", terminal_at: Time.current)
     ModelInvocation.where(id: invocation.id).update_all(status: "canceled")
 
     sweep = Conversations::Reap.call(batch: 10)

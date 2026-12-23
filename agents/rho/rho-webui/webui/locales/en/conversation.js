@@ -253,6 +253,8 @@ export default {
   "seat.stop_remains_available": " Stop remains available.",
   "seat.tool_action": "Tool action",
   "task.input": "Input",
+  "task.target": "Target",
+  "task.effect_profile": "Effect profile",
   "task.mcp_connection": "MCP connection",
   "task.mcp_account": "Account",
   "task.mcp_remote_tool": "Remote tool",

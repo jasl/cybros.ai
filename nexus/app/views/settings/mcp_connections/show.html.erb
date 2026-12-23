@@ -1,44 +1,94 @@
 <% content_for :title, @connection.name %>
 <% turbo_page_requires_reload if @connection.auth_type == "oauth" && request.get? %>
-<%= render layout: "settings/shell", locals: { current: :mcp_connections } do %>
-  <section class="space-y-5">
-    <%= link_to t("mcp_connections.back"), settings_mcp_connections_path, class: "link text-sm" %>
-    <h2 class="text-lg font-medium break-words"><%= @connection.name %></h2>
-    <p class="break-all text-sm text-base-content/70"><%= @connection.endpoint_url %></p>
-    <div class="flex flex-wrap gap-2">
-      <% if @connection.auth_type == "bearer" %>
-        <%= link_to t("mcp_connections.manage_credential"), settings_mcp_connection_credential_path(@connection), class: "btn btn-sm" %>
-      <% elsif @connection.auth_type == "oauth" %>
-        <%= button_to t("mcp_connections.authorize"), settings_mcp_connection_authorization_path(@connection), params: { command: { lock_version: @connection.lock_version } }, disabled: !@connection.enabled?, form: { data: { turbo: false } }, class: "btn btn-primary btn-sm" %>
-        <%= button_to t("mcp_connections.disconnect"), settings_mcp_connection_credential_path(@connection), method: :delete, params: { command: { lock_version: @connection.lock_version } }, class: "btn btn-error btn-outline btn-sm" %>
-      <% end %>
-      <%= button_to t("mcp_connections.refresh"), settings_mcp_connection_catalog_refresh_path(@connection), params: { command: { lock_version: @connection.lock_version } }, disabled: !@connection.enabled? || !@connection.credential_configured?, class: "btn btn-sm" %>
-    </div>
-    <% if @connection.auth_type == "oauth" %>
-      <p class="text-sm text-base-content/70"><%= t("mcp_connections.authorization_statuses.#{@connection.authorization_status}") %></p>
-      <p class="text-sm text-base-content/70"><%= t(@connection.enabled? ? "mcp_connections.oauth_hint" : "mcp_connections.oauth_disabled_hint") %></p>
-      <p class="text-sm text-base-content/70"><%= t("mcp_connections.disconnect_hint") %></p>
-    <% else %>
-      <p class="text-sm text-base-content/70"><%= t(@connection.auth_type == "none" ? "mcp_connections.no_auth_needed" : @connection.credential_configured? ? "mcp_connections.configured" : "mcp_connections.missing_credential") %></p>
-    <% end %>
-    <% unless @connection.enabled? %><p class="text-sm text-base-content/70"><%= t("mcp_connections.discovery_disabled_hint") %></p><% end %>
-    <%= form_with model: @connection, url: settings_mcp_connection_path(@connection), scope: :mcp_connection, method: :patch, class: "space-y-4" do |form| %>
-      <%= render "settings/mcp_connections/errors", connection: @connection %>
-      <%= form.hidden_field :lock_version %>
-      <div><%= form.label :name, t("mcp_connections.name"), class: "label" %><%= form.text_field :name, required: true, maxlength: McpConnection::NAME_MAX_LENGTH, class: "input w-full" %></div>
-      <div><%= form.label :account_label, t("mcp_connections.account_label"), class: "label" %><%= form.text_field :account_label, maxlength: McpConnection::ACCOUNT_LABEL_MAX_LENGTH, class: "input w-full" %></div>
-      <label class="flex items-center gap-2"><%= form.check_box :enabled, class: "checkbox checkbox-sm" %><%= t("mcp_connections.enabled") %></label>
-      <section class="space-y-3 rounded-box border border-base-300 p-4">
-        <h3 class="font-medium"><%= t("mcp_connections.tools") %></h3>
-        <p class="text-sm text-base-content/70"><%= t("mcp_connections.selection_hint") %></p>
-        <% @connection.tools_catalog.each do |tool| %>
-          <div class="flex items-start gap-3">
-            <span class="min-w-0"><span class="font-mono text-sm break-all"><%= tool.fetch("name") %></span><span class="block text-sm text-base-content/70 break-words"><%= tool.fetch("description") %></span></span>
-          </div>
+<% status = @connection.enabled? ? "enabled" : "disabled" %>
+<% badge = tag.span(t("mcp_connections.#{status}"), class: status_badge_classes(status)) %>
+<%= render layout: "settings/shell", locals: { current: :mcp_connections, title: @connection.name, badge:,
+  back: { path: settings_mcp_connections_path, label: t("mcp_connections.back") },
+} do %>
+  <%= render "shared/facts_panel", facts: {
+    t("mcp_connections.endpoint_url") => @connection.endpoint_url,
+    t("mcp_connections.account_label") => @connection.account_label.presence,
+  }.compact %>
+
+  <% connection_form = @connection_form || @connection %>
+  <%= tag.details class: "detail-disclosure", id: "connection-settings",
+    open: !@connection.enabled? || connection_form.errors.any? || (request.patch? && response.status >= 400) do %>
+    <summary><h2 id="connection-settings-heading" class="section-heading"><%= t("mcp_connections.connection_settings") %></h2></summary>
+    <div class="grid min-w-0 gap-x-8 gap-y-6 pt-3 @xl/settings-content:grid-cols-2">
+      <div class="space-y-2 description-text">
+        <% unless @connection.enabled? %>
+          <p class="body-copy"><%= t("mcp_connections.discovery_disabled_hint") %></p>
         <% end %>
-        <% if @connection.tools_catalog.empty? %><p class="text-sm"><%= t("mcp_connections.no_tools") %></p><% end %>
-      </section>
-      <%= form.submit t("mcp_connections.save"), class: "btn btn-primary" %>
+        <p><%= t("mcp_connections.fixed_target") %></p>
+      </div>
+      <%= form_with model: connection_form, url: settings_mcp_connection_path(@connection), scope: :mcp_connection, method: :patch,
+        class: "min-w-0 space-y-6", html: { aria: { labelledby: "connection-settings-heading" } } do |form| %>
+        <%= render "settings/mcp_connections/errors", connection: connection_form %>
+        <%= form.hidden_field :lock_version %>
+        <div>
+          <%= form.label :name, t("mcp_connections.name"), class: "form-label" %>
+          <%= validated_field form, :text_field, :name, connection_form.errors.full_messages_for(:name), required: true, maxlength: McpConnection::NAME_MAX_LENGTH %>
+        </div>
+        <div>
+          <%= form.label :account_label, t("mcp_connections.account_label"), class: "form-label" %>
+          <%= validated_field form, :text_field, :account_label, connection_form.errors.full_messages_for(:account_label), maxlength: McpConnection::ACCOUNT_LABEL_MAX_LENGTH %>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <%= form.label :enabled, class: "flex cursor-pointer items-center gap-3 body-copy font-medium" do %>
+            <%= form.check_box :enabled, class: "form-check" %>
+            <%= t("mcp_connections.enabled") %>
+          <% end %>
+          <%= form.submit t("mcp_connections.save"), class: "action-primary" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <section aria-label="<%= t("mcp_connections.auth_type") %>">
+    <% authentication = capture do %>
+      <p class="font-medium"><%= t("mcp_connections.#{@connection.auth_type}") %></p>
+      <% if @connection.auth_type == "bearer" %>
+        <p class="mt-1"><%= t(@connection.credential_configured? ? "mcp_connections.configured" : "mcp_connections.missing_credential") %></p>
+        <%= link_to t("mcp_connections.manage_credential"), settings_mcp_connection_credential_path(@connection), class: "action-secondary action-small mt-3" %>
+      <% elsif @connection.auth_type == "oauth" %>
+        <p class="mt-1"><%= t("mcp_connections.authorization_statuses.#{@connection.authorization_status}") %></p>
+        <p class="mt-1 description-text"><%= t(@connection.enabled? ? "mcp_connections.oauth_hint" : "mcp_connections.oauth_disabled_hint") %></p>
+        <%= button_to t("mcp_connections.authorize"), settings_mcp_connection_authorization_path(@connection),
+          params: { command: { lock_version: @connection.lock_version } }, disabled: !@connection.enabled?,
+          form: { class: "mt-3", data: { turbo: false } }, class: "action-primary action-small" %>
+      <% end %>
+    <% end %>
+    <%= render "shared/facts_panel", facts: { t("mcp_connections.auth_type") => authentication } %>
+    <% if @connection.auth_type == "oauth" %>
+      <div class="ruled-section">
+        <%= render layout: "shared/action_row", locals: { title: t("mcp_connections.disconnect"), description: t("mcp_connections.disconnect_hint") } do %>
+          <%= button_to t("mcp_connections.disconnect"), settings_mcp_connection_credential_path(@connection), method: :delete,
+            params: { command: { lock_version: @connection.lock_version } }, class: "action-danger action-small" %>
+        <% end %>
+      </div>
     <% end %>
   </section>
+
+  <section aria-labelledby="connection-tools-heading">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0 max-w-xl">
+        <h2 id="connection-tools-heading" class="section-heading"><%= t("mcp_connections.tools") %></h2>
+        <p class="mt-1 description-text"><%= t("mcp_connections.selection_hint") %></p>
+      </div>
+      <%= button_to t("mcp_connections.refresh"), settings_mcp_connection_catalog_refresh_path(@connection), params: { command: { lock_version: @connection.lock_version } }, disabled: !@connection.enabled? || !@connection.credential_configured?, class: "action-secondary action-small" %>
+    </div>
+    <% if @connection.tools_catalog.any? %>
+      <ul role="list" class="ruled-list mt-6">
+        <% @connection.tools_catalog.each do |tool| %>
+          <li class="py-4">
+            <p class="font-mono body-copy font-medium wrap-anywhere"><%= tool.fetch("name") %></p>
+            <p class="mt-1 description-text wrap-anywhere"><%= tool.fetch("description") %></p>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="ruled-section mt-6 pt-4 description-text"><%= t("mcp_connections.no_tools") %></p>
+    <% end %>
+  </section>
+
 <% end %>

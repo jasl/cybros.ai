@@ -45,10 +45,10 @@ class RunTaskAttachmentsTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", upload_bytes_path(upload_public_id: first.public_id), count: 1
       assert_select "a[href=?]", upload_preview_path(upload_public_id: second.public_id), count: 1
       assert_select "a[href=?]", upload_preview_path(upload_public_id: first.public_id), count: 0
-      assert_select "span", text: "13 Bytes · text/plain"
-      assert_select "span", text: /image\/png/
+      assert_select "li p", text: "13 Bytes · text/plain"
+      assert_select "li p", text: /image\/png/
       assert_select "a", text: "Declared label", count: 0
-      assert_select "span", text: /999999|application\/octet-stream/, count: 0
+      assert_select "li p", text: /999999|application\/octet-stream/, count: 0
     end
     assert_select "a[href=?]", upload_bytes_path(upload_public_id: unbound.public_id), count: 0
     assert_select "details pre", text: /Declared label/

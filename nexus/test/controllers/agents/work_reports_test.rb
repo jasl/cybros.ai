@@ -14,6 +14,10 @@ class Agents::WorkReportsTest < ActionDispatch::IntegrationTest
       assert_select "input[name='agent_public_id'][value=?]", @agent.public_id
     end
     assert_includes response.body, I18n.t("resource_work.usage_coverage")
+    assert_select "section[aria-labelledby='agent-work-execution-heading']" do
+      assert_select "dt", text: "Readable Runs"
+      assert_select "dt", text: "Runs with pruned details"
+    end
     assert_select "table", count: 0
   end
 

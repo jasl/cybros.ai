@@ -91,6 +91,6 @@ class AgentAPI::V1::InputContentEditTest < ActionDispatch::IntegrationTest
       assert_equal [@picture.public_id], body.upload_parts.map(&:public_id)
       assert_equal [{ "role" => "user", "parts" => [
         { "type" => "upload", "upload_public_id" => @picture.public_id },
-      ] }], body.content_body_entries.map { |entry| entry.content_fragment.payload }
+      ] }], body.entry_payloads
     end
 end

@@ -1,5 +1,0 @@
-inherit_from: ../rho/.rubocop.yml
-
-AllCops:
-  Exclude:
-    - bridge/node_modules/**/*

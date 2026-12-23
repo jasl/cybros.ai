@@ -22,6 +22,8 @@ en:
     disabled: Disabled
     group_migration: "The new group requirement can be published once the affected members below have another sign-in method."
     admission_changed: "The admission rules have changed. Sign in with %{provider} in a private window to verify this connection without ending your current session."
+    provider_identity: Provider identity
+    client_settings: Application credentials and access
     admission: New members
     jit_help: Enable automatic registration only for a closed enterprise provider or a required company group. Otherwise, users need an invitation.
     registration: Automatic registration
@@ -29,19 +31,23 @@ en:
     secret_set: A secret is configured. Leave blank to keep it.
     oauth2_fields: OAuth 2.0 endpoints and profile fields
     fixed_authority: A tested provider keeps the identity source and client ID it used to identify members. To change them, add a new provider.
-    complete_credentials: Configure this application’s credentials and endpoints to test it.
+    complete_credentials: Configure this application's credentials and endpoints to test it.
     test_before_enable: Run a successful test to enable this provider.
     callback: Redirect URI for the provider application
     canonical_url_required: Configure an HTTPS BASE_URL for this installation before testing sign-in.
     test: Test connection
+    connection_check: Connection check
+    provider_access: Provider access
     pending: Configuration changes are pending. A successful test publishes them.
     policy: Sign-in policy
     policy_mixed: Members can sign in with a local password or a connected provider.
     policy_sso: Members sign in through a connected provider.
     switch_mixed: Allow password sign-in
     switch_only: Require single sign-on
-    coverage: "%{ready} of %{total} active members are ready for SSO."
-    admin_coverage: "%{ready} of %{total} owners and administrators are ready."
+    readiness: SSO readiness
+    coverage: Active members
+    admin_coverage: Owners and administrators
+    ready_count: "%{ready} of %{total} ready"
     password_count: "Allowing passwords will restore password sign-in for %{count} active members."
     dormant: "Members who will need to reconnect when restored"
     review_deletion: "Review provider deletion"
@@ -50,6 +56,7 @@ en:
     affected: Members who would lose their last sign-in method
     existing_sessions: Existing sessions and tokens keep their current validity.
     last_provider: At least one enabled provider is required while SSO is enforced.
+    disable_affected: Give the affected members another sign-in method before disabling this provider.
     binding_count:
       one: "1 connection"
       other: "%{count} connections"
@@ -85,11 +92,15 @@ en:
       trusted_origins: Additional trusted discovery endpoint origins (space-separated)
       required_group: Required company group path (optional)
       jit: Allow eligible new users to register without an invitation
+  activerecord:
+    errors:
+      models:
+        sso_provider:
+          stale_configuration: The provider changed. Reload and try again.
   errors:
     messages:
       last_login_method: A member would lose their last sign-in method. Connect an alternative first.
       sso_not_ready: All active members need a tested, enabled SSO provider before you can enforce SSO.
-      stale_configuration: The provider changed. Reload and try again.
       immutable_authority: Changing the provider's identity source requires creating a new provider.
       incomplete_configuration: Configure the application credentials and endpoints first.
       test_required: Test this configuration before enabling it.

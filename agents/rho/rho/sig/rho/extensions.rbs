@@ -456,19 +456,27 @@ module Rho
       # `rho skills`' row half: the two kernel rungs
       # through the two memory doors.
       module SkillRoutes
-        WORKSPACE_PREFIX: String
-        AGENT_PREFIX: String
+        PREFIX: String
+        SCOPES: Array[String]
         def self.register: (untyped api) -> untyped
         def self.list: (untyped request, Daemon::Context ctx) -> untyped
         def self.push: (untyped request, Daemon::Context ctx) -> untyped
         def self.show: (untyped request, Daemon::Context ctx) -> untyped
         def self.remove: (untyped request, Daemon::Context ctx) -> untyped
+        def self.list_drafts: (untyped request, Daemon::Context ctx) -> untyped
+        def self.create_draft: (untyped request, Daemon::Context ctx) -> untyped
+        def self.approve_draft: (untyped request, Daemon::Context ctx) -> untyped
+        def self.dismiss_draft: (untyped request, Daemon::Context ctx) -> untyped
       end
 
       module Events
         def self.register: (untyped api) -> untyped
         def self.read: (untyped request, Daemon::Context ctx) -> untyped
         def self.materialization: (untyped request, Daemon::Context ctx) -> untyped
+      end
+
+      module SuperagentRoutes
+        def self.register: (untyped api) -> untyped
       end
 
       module RunRoutes

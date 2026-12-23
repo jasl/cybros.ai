@@ -15,7 +15,7 @@ For tools that must run where particular files live, use a [runner](index.md) in
 A tool provider has the same logical registration key as a Runner: its Account, Human manager and registration identifier. Assignment scope is separate access control. It has one non-revoked address, a transport-only credential and an epoch that re-pair advances. One manager cannot hold a Runner and a provider under the same identifier.
 
 1. Connect with `executor_kind: "tool_provider"` through the device flow; the human approves it in **Runners → Connect runner**.
-2. Announce the tool names it serves, with effect profiles and schemas, through the same announcement door a runner uses.
+2. Announce the tool names it serves, with effect profiles and schemas, under `services.tool_provider` on `PUT /agent_api/v1/executor/announcement` (to override `nexus.memory` in a workspace, the workspace owner enables it via `PUT /agent_api/v1/workspaces/{workspace_id}/tool_provider_overrides`; overridden inbox rows include a `scope` object with the active bindings).
 3. Read the inbox. Pool rows for the announced names appear for every eligible provider until the first claim wins; a provider row names no executor and is not canceled when another address is cleaned up.
 4. Claim, run, commit — exactly as a runner does. See [Claims and results](claims-and-results.md).
 

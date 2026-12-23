@@ -4,7 +4,6 @@ require "open3"
 require "rbconfig"
 
 class DatabaseNamesTest < Minitest::Test
-  # Read the real ERB without booting Rails or loading the operator's dotenv files.
   RENDER = <<~RUBY.freeze
     require "erb"
     require "json"
@@ -15,30 +14,26 @@ class DatabaseNamesTest < Minitest::Test
   def test_development_overrides_do_not_change_test_databases
     configuration = render_configuration(
       "RAILS_APP_DB_NAME" => "local_primary",
-      "RAILS_QUEUE_DB_NAME" => "local_queue",
-      "RAILS_CABLE_DB_NAME" => "local_cable"
+      "RAILS_QUEUE_DB_NAME" => "local_queue"
     )
 
     assert_equal "local_primary", configuration.dig("development", "primary", "database")
     assert_equal "local_queue", configuration.dig("development", "queue", "database")
-    assert_equal "local_cable", configuration.dig("development", "cable", "database")
     assert_equal "cybros_nexus_test", configuration.dig("test", "primary", "database")
-    assert_equal "cybros_nexus_cable_test", configuration.dig("test", "cable", "database")
+    assert_nil configuration.dig("development", "cable")
+    assert_nil configuration.dig("production", "cache")
+    assert_nil configuration.dig("production", "cable")
   end
 
   def test_test_overrides_are_independent_of_development_and_production
     configuration = render_configuration(
       "RAILS_APP_DB_NAME" => "local_primary",
-      "RAILS_CABLE_DB_NAME" => "local_cable",
-      "RAILS_TEST_APP_DB_NAME" => "isolated_primary",
-      "RAILS_TEST_CABLE_DB_NAME" => "isolated_cable"
+      "RAILS_TEST_APP_DB_NAME" => "isolated_primary"
     )
 
     assert_equal "isolated_primary", configuration.dig("test", "primary", "database")
-    assert_equal "isolated_cable", configuration.dig("test", "cable", "database")
     %w[development production].each do |environment|
       assert_equal "local_primary", configuration.dig(environment, "primary", "database")
-      assert_equal "local_cable", configuration.dig(environment, "cable", "database")
     end
   end
 
@@ -46,16 +41,12 @@ class DatabaseNamesTest < Minitest::Test
     configuration = render_configuration(
       "RAILS_DB_URL_BASE" => "postgres://localhost:5432",
       "RAILS_APP_DB_NAME" => "local_primary",
-      "RAILS_CABLE_DB_NAME" => "local_cable",
-      "RAILS_TEST_APP_DB_NAME" => "isolated_primary",
-      "RAILS_TEST_CABLE_DB_NAME" => "isolated_cable"
+      "RAILS_TEST_APP_DB_NAME" => "isolated_primary"
     )
 
     assert_equal "postgres://localhost:5432/isolated_primary", configuration.dig("test", "primary", "url")
-    assert_equal "postgres://localhost:5432/isolated_cable", configuration.dig("test", "cable", "url")
     %w[development production].each do |environment|
       assert_equal "postgres://localhost:5432/local_primary", configuration.dig(environment, "primary", "url")
-      assert_equal "postgres://localhost:5432/local_cable", configuration.dig(environment, "cable", "url")
     end
   end
 

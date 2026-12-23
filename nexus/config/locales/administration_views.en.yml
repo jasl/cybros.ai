@@ -22,6 +22,8 @@ en:
         invitations: Invitations
         email: Email
         role: Role
+        delivery: Delivery
+        expiry: Expiry
         create_invitation: Create invitation
         send_invitation: Send invitation
         pending: Pending
@@ -38,12 +40,17 @@ en:
           link manually instead.
         expired: Expired
         link_only: Link only
+        actions: "Invitation actions"
+        actions_for_email: "Invitation actions for %{email}"
         invitation_link: Invitation link
         copy: Copy
-        no_pending_invitations_expired_invitations_remain_available_under_all: No pending invitations.
-          Expired invitations remain available under All.
-        no_invitations_members_appear_on_the_members_page_once: No invitations. Users appear on the
-          Users page once they accept.
+        empty:
+          pending:
+            title: No pending invitations
+            description: Expired invitations remain available under All.
+          all:
+            title: No invitations
+            description: Users appear on the Users page once they accept.
         invitation_filters: Invitation filters
         resend_in_seconds: Resend in %{seconds}s
         revoke_the_invitation_for_email_every_shared_or_emailed: Revoke the invitation for %{email}? Every
@@ -69,6 +76,33 @@ en:
           text remains readable and searchable. Increasing this period cannot restore details already
           removed.
     users:
+      cost_limit_saved: Cost limit updated.
+      cost_unit_required: Configure an account cost unit before setting a cost limit.
+      invalid_cost_limit: Enter a non-negative amount with up to 18 decimal places, or leave blank for unlimited.
+      cost_limits:
+        section_title: Usage & cost limit
+        personal_section_title: My usage & quota
+        agent_section_title: Agent usage & cost limit
+        member_breakdown_title: Usage by member
+        member_breakdown_description: Aggregate consumption per Human account (including their managed Agents). Conversation content is never shown.
+        current_month: This month (UTC)
+        last_7_days: Last 7 days
+        all_time: All-time total
+        requests_and_tokens: '%{requests} requests · %{tokens} tokens'
+        cost_limit: Cost limit
+        remaining_allowance: Remaining allowance
+        used_of_limit: '%{spent} used of %{limit}'
+        cost_limit_description: Stop admitting new priced model calls once known spend reaches this limit. Leave blank for unlimited.
+        period: Limit period
+        period_description: Monthly limits reset automatically at 00:00 UTC on the first of each month.
+        periods:
+          monthly: Monthly
+          total: Cumulative total
+        unlimited: Unlimited
+        reached: Limit reached
+        save_limit: Save cost limit
+        clear_limit: Clear limit
+        placeholder: Leave blank for unlimited
       index:
         users: Users
         users_pages: User pages
@@ -79,9 +113,6 @@ en:
         role: Role
         status: Status
         joined: Joined
-        actions: Actions
-        manage: Manage
-        manage_user: Manage %{name}
         search: Search users
         search_placeholder: Name or email
         all_statuses: All statuses
@@ -103,7 +134,6 @@ en:
           password when they first sign in. To send an invitation instead, use Invitations.
         the_member_could_not_be_created_check_the_fields: The user could not be created. Check the fields below.
       show:
-        description: Manage this user's role and access.
         details: User details
         profile_settings: Edit your profile
         role: Role
@@ -137,11 +167,19 @@ en:
         agents: Agents
         agents_pages: Agent pages
         description: Manage Agent access and the people responsible for them. Connection settings and API keys are managed by each Agent's manager.
-        agent: Agent
         manager: Managed by
-        status: Status
-        manage_agent: Manage %{name}
         no_agents: No Agents have been added yet.
+        cleanup: Erase removed Agents
+        cleanup_description: Permanently erase removed Agents whose work has stopped. They cannot be restored or reconnected; historical conversations and tasks stay intact.
+        cleanup_confirm: Erase every removed Agent that has finished stopping? This cannot be undone. Agents still stopping will be left unchanged.
+      erasures:
+        created:
+          one: Erased 1 removed Agent. %{pending} still stopping and left unchanged.
+          other: Erased %{count} removed Agents. %{pending} still stopping and left unchanged.
+        pending:
+          one: No Agents were erased. 1 is still stopping and was left unchanged.
+          other: No Agents were erased. %{count} are still stopping and were left unchanged.
+        empty: There are no removed Agents to erase.
       show:
         description: Manage who is responsible for this Agent and whether it can access Nexus.
         added: Added

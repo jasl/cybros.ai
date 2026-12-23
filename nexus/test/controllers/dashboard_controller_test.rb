@@ -8,19 +8,20 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     sign_in_as @human
   end
 
-  test "overview uses the authenticated identity and four management entries without analysis or authoring" do
+  test "overview uses the authenticated identity and primary console entries without analysis or authoring" do
     assert_no_queries_match(/FROM "identities".*LIMIT/) { get root_path }
     assert_response :success
     assert_select "nav[aria-label='Primary']" do
       {
-        "Overview" => root_path, "Connect an Agent" => agent_connection_path,
-        "Agents" => agents_path, "Workspaces" => workspaces_path,
+        "Overview" => root_path, "Needs attention" => attention_path,
+        "Workspaces" => workspaces_path, "Agents" => agents_path,
         "Runners" => runners_path, "Settings" => settings_path,
       }.each { |label, path| assert_select "a[href=?]", path, text: label }
       ["/conversations", "/runs", "/schedules", "/conversations/new"].each do |path|
         assert_select "a[href=?]", path, count: 0
       end
     end
+    assert_select "main a[href=?]", agent_connection_path, text: "Connect an Agent"
     assert_select "form[method=get]", count: 0
     assert_select "svg a", count: 0
     assert_select "a[href=?]", admin_model_providers_path, count: 0
@@ -55,7 +56,12 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     travel_to now do
       get root_path, params: { from: "invalid", to: "invalid", workspace_public_id: workspaces(:personal).public_id }
       assert_response :success
-      assert_includes response.body, "2 calls · 127 tokens"
+      assert_select "dt", text: "Model calls" do |labels|
+        assert_equal "2", labels.sole.next_element.text
+      end
+      assert_select "dt", text: "Tokens" do |labels|
+        assert_equal "127", labels.sole.next_element.text
+      end
       assert_includes response.body, "1.25"
       assert_includes response.body, I18n.t("conversation_console.cost_incomplete")
       assert_select "a[href=?]", conversation_path(conversation, return_to: request.fullpath)
@@ -69,7 +75,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_nil Executor.address_for(agent)
     get root_path
     assert_response :success
-    assert_select "a[href=?]", agents_path, text: "Agents · #{@human.stewarded_agents.count}"
+    assert_select "a[href=?]", agents_path, text: /Agents\s+#{@human.stewarded_agents.count}\z/
     get agent_connection_path
     assert_response :success
     assert_includes response.body, "An application executor is optional"
@@ -92,10 +98,12 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     [root_path, agent_path(agent)].each do |path|
       get path
       assert_response :success
-      assert_select "article", count: 5
-      assert_select "article a[href=?]", run_path(standalone, return_to: path)
-      visible.first(4).each do |conversation|
-        assert_select "article a[href=?]", conversation_path(conversation, return_to: path)
+      assert_select "table[aria-label=?]", I18n.t("management_console.recent_work") do
+        assert_select "tbody tr", count: 5
+        assert_select "tbody tr a[href=?]", run_path(standalone, return_to: path), count: 1
+        visible.first(4).each do |conversation|
+          assert_select "tbody tr a[href=?]", conversation_path(conversation, return_to: path), count: 1
+        end
       end
       assert_not_includes response.body, visible.last.title
       assert_not_includes response.body, hidden.title
@@ -113,8 +121,24 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     hidden_task = awaiting_question(hidden)
     get root_path
     assert_response :success
-    assert_select "a[href=?]", run_task_path(writable, visible_task.node_key, return_to: root_path)
+    assert_select "article[data-task-key=?]", visible_task.node_key do
+      assert_select "h3 a[href=?]", run_task_path(writable, visible_task.node_key, return_to: root_path), text: visible_task.node_key
+      assert_select "a[href=?]", run_path(writable, return_to: root_path)
+      assert_select "a[href=?]", workspace_path(writable.workspace)
+    end
     assert_select "a[href=?]", run_task_path(hidden, hidden_task.node_key, return_to: root_path), count: 0
+    other_workspace = Workspace.create!(account: @human.account, creator: @human, owner: @human, name: "Another workspace")
+    other_run = Run.create!(workspace: other_workspace, creating_user: @human, status: "running", approval_mode: "bypass")
+    other_task = awaiting_question(other_run)
+    path = workspace_path(writable.workspace)
+    get path
+    assert_response :success
+    assert_select "section[aria-label='Needs attention']" do
+      assert_select "a[href=?]", run_task_path(writable, visible_task.node_key, return_to: path)
+      assert_select "a[href=?]", attention_path(workspace_public_id: writable.workspace.public_id)
+      assert_select "a[href=?]", run_task_path(other_run, other_task.node_key, return_to: path), count: 0
+      assert_select "a[href=?]", run_task_path(hidden, hidden_task.node_key, return_to: path), count: 0
+    end
     writable.update!(status: "canceled", stopped_at: Time.current)
     get root_path
     assert_select "a[href=?]", run_task_path(writable, visible_task.node_key, return_to: root_path), count: 0

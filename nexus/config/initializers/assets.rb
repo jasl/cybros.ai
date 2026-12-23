@@ -3,8 +3,8 @@
 # Version of your assets, change this if you want to expire all your assets.
 Rails.application.config.assets.version = "1.0"
 
-# Add additional assets to the asset load path.
-# Rails.application.config.assets.paths << Emoji.images_path
+# Static error pages load the font directly. The application stylesheet uses its digested URL.
+Rails.application.config.assets.paths << Rails.root.join("public/fonts")
 
 # THE BUILD'S INPUT IS NOT AN ASSET. Propshaft digests every file on its load
 # path, so `app/assets/stylesheets/application.tailwind.css` — the source the

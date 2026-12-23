@@ -1,8 +1,10 @@
 # Organize a Conversation
 
 Use the Nexus browser console to rename or archive a Conversation and read its
-saved candidates and branches. Open it under **Workspaces → Work → Conversations**.
-Management actions require full Conversation access and a writable Workspace.
+saved candidates and branches. Open a Workspace and choose **Conversations** in
+the Workspace sidebar. In the Conversation header, open **Management** to edit the title,
+archive the Conversation, or restore it. These actions require full Conversation access and a
+writable Workspace.
 
 ## Change the title
 

@@ -222,15 +222,15 @@ module Runs
       # The content addresses of each body's TEXT entries in entry order,
       # keyed by node and role: equal lists are equal text read.
       def text_digests(outputs:, inputs:)
-        ContentBodyEntry.joins(:content_body, :content_fragment)
-          .where(content_bodies: { task_id: outputs.map(&:id), role: "output" })
-          .or(ContentBodyEntry.joins(:content_body, :content_fragment)
-            .where(content_bodies: { task_id: inputs.map(&:id), role: "input" }))
-          .where("content_fragments.payload ? :key", key: Parks::ResultContent::TEXT)
-          .order("content_bodies.task_id", "content_bodies.role", "content_body_entries.position")
-          .pluck("content_bodies.task_id", "content_bodies.role", "content_fragments.digest")
-          .group_by { |node_id, role, _digest| [node_id, role] }
-          .transform_values { |entries| entries.map(&:last) }
+        rows = ContentBody.where(task_id: outputs.map(&:id), role: "output")
+          .or(ContentBody.where(task_id: inputs.map(&:id), role: "input"))
+          .pluck(:task_id, :role, :entries)
+        rows.each_with_object({}) do |(task_id, role, entries), acc|
+          digests = Array(entries).filter_map do |payload|
+            Nexus::CanonicalJson.digest(payload) if payload.key?(Parks::ResultContent::TEXT)
+          end
+          acc[[task_id, role]] = digests if digests.any?
+        end
       end
 
       def digests_of(node, role) = @digests.fetch([node.id, role], [])

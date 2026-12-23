@@ -10,6 +10,8 @@ An active owner or administrator can invite a human to join. In mixed login mode
 
 Open **Administration → Invitations** (`/admin/invitations`), enter the email address and choose the member or administrator role. The invited email and role are fixed; revoke and recreate to change them. An address already registered to a member cannot be invited.
 
+Open **Invitation actions** beneath the recipient’s address to copy, resend, or revoke the invitation.
+
 - An invitation is valid for seven days; there is one invitation per address, including expired ones.
 - Without outbound email, copy the invitation link and share it privately. Possession of the link permits joining with its fixed email and role; mailbox ownership is not separately verified.
 - With SMTP and a job worker configured, creation requests an email and **Resend** renews the invitation for seven days (at least 60 seconds apart). "Email requested" records the request, not delivery.
@@ -30,9 +32,17 @@ Password recovery is available in mixed mode. Email reset requires an existing l
 **Deployment-local recovery** when email is unavailable, run on the host:
 
 ```sh
-# Docker stack, from the installation directory
+# Combined Docker stack, from the installation directory
 ./cybros compose exec nexus bin/rails 'member_recovery:status[member@example.com]'
 ./cybros compose exec nexus bin/rails 'member_recovery:mint[member@example.com]'
+
+# Standalone Nexus Compose deployment, from nexus/
+docker compose --env-file .env.docker exec app bin/rails 'member_recovery:status[member@example.com]'
+docker compose --env-file .env.docker exec app bin/rails 'member_recovery:mint[member@example.com]'
+
+# Bare-metal production installation, from nexus/
+RAILS_ENV=production bin/rails 'member_recovery:status[member@example.com]'
+RAILS_ENV=production bin/rails 'member_recovery:mint[member@example.com]'
 ```
 
 `status` inspects without creating a secret. `mint` prints a one-time consume path valid for 15 minutes, immediately fences the member's existing sessions and tokens, and blocks password sign-in until recovery completes. Convey the path privately; opening it does not consume it, submitting a new password does. Minting again supersedes the earlier capability. Expiry does not clear the fence — mint another.
@@ -41,8 +51,8 @@ Agent and executor credentials have their own lifecycle; recovery is not a shutd
 
 ## Roles and self-service
 
-- Owners and administrators: account-wide settings, invitations, member removal, model providers, retention, budgets, system upgrade.
-- Every human: their own profile, email and password under **Settings**, personal access tokens and API sessions, their agents (steward) and runners (manager), and the workspaces they own.
+- Owners and administrators: account-wide settings, invitations, member removal, model providers, retention, usage reporting, system upgrade.
+- Every human: their own profile (including browser display language: English or Simplified Chinese), email and password under **Settings**, personal access tokens and API sessions, their agents (steward) and runners (manager), and the workspaces they own.
 - Changing an email requires the current password or verification with a connected provider and invalidates outstanding reset links. An ordinary password change invalidates earlier sessions and tokens but keeps the current browser signed in.
 
 ## Suspend and remove
@@ -58,5 +68,5 @@ status, and choose **Manage** to change a role, suspend or restore access, or re
 The owner can transfer ownership from another active administrator's page.
 
 **Administration → Agents** lists Agent identities separately. Administrators can change an
-Agent's manager or remove and restore its access. Connection settings, API keys and allowances
+Agent's manager or remove and restore its access. Connection settings and API keys
 remain on the current manager's personal **Agents** pages.

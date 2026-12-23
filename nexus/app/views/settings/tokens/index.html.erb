@@ -1,108 +1,107 @@
 <% content_for :title, t("settings.tokens.index.settings") %>
 
-<%= render layout: "settings/shell", locals: { current: :tokens } do %>
-  <div class="space-y-8">
-    <section class="space-y-4">
-      <div>
-        <h2 class="text-xs font-medium text-base-content/60"><%= t("settings.tokens.index.new_token") %></h2>
-        <p class="mt-1 text-sm text-base-content/60">
-          <%= t("settings.tokens.index.personal_access_tokens_authenticate_automation_acting_as_you_the") %>
-        </p>
+<%= render layout: "settings/shell", locals: { current: :tokens, title: t("settings.shell.tokens") } do %>
+  <% sso_verified = Sso::Proof.valid?(session: Current.session, action: "settings_token", target: Current.user.public_id) %>
+  <%= tag.details id: "new-access-token", class: "group/new-token", open: @tokens.empty? || request.post? || sso_verified do %>
+    <summary class="action-secondary toolbar-disclosure w-fit">
+      <%= t("settings.tokens.index.new_token") %>
+      <span class="iconify heroicons--chevron-down-16-solid size-4 shrink-0 group-open/new-token:rotate-180" aria-hidden="true"></span>
+    </summary>
+    <div class="ruled-section mt-4 grid min-w-0 gap-x-8 gap-y-6 pt-6 @xl/settings-content:grid-cols-2">
+      <div class="space-y-4">
+        <p class="description-text"><%= t("settings.tokens.index.personal_access_tokens_authenticate_automation_acting_as_you_the") %></p>
+        <%= render "settings/sso_verification", action_name: "settings_token", verified: sso_verified %>
       </div>
 
-        <%# The one-time secret reveal is a full-page response outside the Turbo cache. %>
-      <% sso_verified = Sso::Proof.valid?(session: Current.session, action: "settings_token", target: Current.user.public_id) %>
-      <%= render "settings/sso_verification", action_name: "settings_token", verified: sso_verified %>
-      <%= form_with url: settings_tokens_path, scope: :token, data: { turbo: false } do |form| %>
-        <div class="rounded-box border border-base-300 bg-base-200">
-          <%= render layout: "shared/form_row", locals: { form:, attribute: :name, label: t("settings.tokens.index.name") } do %>
-            <%= validated_field form, :text_field, :name, Array(@invalid_token&.errors&.full_messages_for(:name)), size: :sm, value: @token_form.fetch(:name), required: true, maxlength: AccessToken::NAME_MAX_LENGTH %>
-          <% end %>
-          <%= render layout: "shared/form_row", locals: { form:, attribute: :note, label: t("settings.tokens.index.note_optional") } do %>
-            <%= validated_field form, :text_field, :note, Array(@invalid_token&.errors&.full_messages_for(:note)), size: :sm, value: @token_form.fetch(:note), maxlength: AccessToken::NOTE_MAX_LENGTH %>
-          <% end %>
-          <% if !Current.account.sso_only? && Current.identity.password_digest.present? && !sso_verified %>
-            <%= render layout: "shared/form_row", locals: { form:, attribute: :current_password, label: t("settings.tokens.index.current_password") } do %>
-              <%= validated_field form, :password_field, :current_password, @current_password_errors, size: :sm, required: true, autocomplete: "current-password", maxlength: 72 %>
+      <%# The one-time secret reveal is a full-page response outside the Turbo cache. %>
+      <%= form_with url: settings_tokens_path, scope: :token, class: "min-w-0 space-y-6", data: { turbo: false } do |form| %>
+        <div class="space-y-4">
+          <div>
+            <%= form.label :name, t("settings.tokens.index.name"), class: "form-label" %>
+            <%= validated_field form, :text_field, :name, Array(@invalid_token&.errors&.full_messages_for(:name)), value: @token_form.fetch(:name), required: true, maxlength: AccessToken::NAME_MAX_LENGTH %>
+          </div>
+          <div>
+            <%= form.label :note, t("settings.tokens.index.note_optional"), class: "form-label" %>
+            <%= validated_field form, :text_field, :note, Array(@invalid_token&.errors&.full_messages_for(:note)), value: @token_form.fetch(:note), maxlength: AccessToken::NOTE_MAX_LENGTH %>
+          </div>
+        </div>
+
+        <% plane_errors = Array(@invalid_token&.errors&.full_messages_for(:credential_plane)) %>
+        <% plane_errors_id = form.field_id(:credential_plane, :errors) %>
+        <% plane_help_id = form.field_id(:credential_plane, :description) %>
+        <%= tag.fieldset class: "min-w-0", aria: {
+          invalid: plane_errors.any?.to_s,
+          describedby: [plane_help_id, (plane_errors_id if plane_errors.any?)].compact.join(" "),
+        } do %>
+          <legend class="body-copy font-semibold"><%= t("settings.tokens.index.token_kind") %></legend>
+          <p id="<%= plane_help_id %>" class="mt-1 description-text"><%= t(Current.user.admin? ? "settings.tokens.index.admin_token_scope" : "settings.tokens.index.member_token_scope") %></p>
+          <div class="mt-4 flex flex-wrap gap-x-4 gap-y-3">
+            <% planes = Current.user.admin? ? %w[member platform] : %w[member] %>
+            <% planes.each do |plane| %>
+              <label class="flex cursor-pointer items-center gap-2 body-copy font-medium">
+                <%= radio_button_tag "token[credential_plane]", plane, @token_form.fetch(:credential_plane) == plane, id: "token_plane_#{plane}", class: "form-radio" %>
+                <%= t("credential_planes.#{plane}") %>
+              </label>
             <% end %>
-          <% end %>
-          <% plane_errors = Array(@invalid_token&.errors&.full_messages_for(:credential_plane)) %>
-          <% plane_errors_id = form.field_id(:credential_plane, :errors) %>
-          <%= tag.fieldset(
-            class: "grid min-w-0 gap-3 px-4 py-4 sm:grid-cols-2 sm:items-center sm:gap-6",
-            aria: { invalid: plane_errors.any?.to_s, describedby: (plane_errors_id if plane_errors.any?) }
-          ) do %>
-            <legend class="sr-only"><%= t("settings.tokens.index.token_kind") %></legend>
-            <div class="min-w-0">
-              <p class="text-sm" aria-hidden="true"><%= t("settings.tokens.index.token_kind") %></p>
-              <p class="text-xs text-base-content/60"><%= t(Current.user.admin? ? "settings.tokens.index.admin_token_scope" : "settings.tokens.index.member_token_scope") %></p>
-              <%= validator_hints(plane_errors, id: plane_errors_id) %>
-            </div>
-            <div class="flex flex-wrap justify-start gap-4 sm:justify-end">
-              <% planes = Current.user.admin? ? %w[member platform] : %w[member] %>
-              <% planes.each do |plane| %>
-                <label class="label cursor-pointer gap-2 py-0 text-sm">
-                  <%= radio_button_tag "token[credential_plane]", plane, @token_form.fetch(:credential_plane) == plane, id: "token_plane_#{plane}", class: "radio radio-sm" %>
-                  <%= t("credential_planes.#{plane}") %>
-                </label>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-        <div class="mt-3 flex justify-end">
-          <%= form.submit t("settings.tokens.index.create_token"), class: "btn btn-primary btn-sm" %>
+          </div>
+          <%= validator_hints(plane_errors, id: plane_errors_id) %>
+        <% end %>
+
+        <% if !Current.account.sso_only? && Current.identity.password_digest.present? && !sso_verified %>
+          <div>
+            <%= form.label :current_password, t("settings.tokens.index.current_password"), class: "form-label" %>
+            <%= validated_field form, :password_field, :current_password, @current_password_errors, required: true, autocomplete: "current-password", maxlength: 72 %>
+          </div>
+        <% end %>
+        <div class="flex justify-end">
+          <%= form.submit t("settings.tokens.index.create_token"), class: "action-primary" %>
         </div>
       <% end %>
-    </section>
+    </div>
+  <% end %>
 
-    <section class="space-y-4">
-      <div>
-        <h2 class="text-xs font-medium text-base-content/60"><%= t("settings.tokens.index.your_tokens") %></h2>
-      </div>
+  <section class="space-y-4" aria-labelledby="token-inventory-heading">
+    <h2 id="token-inventory-heading" class="section-heading"><%= t("settings.tokens.index.your_tokens") %></h2>
 
-      <% if @tokens.any? %>
-        <div class="overflow-x-auto rounded-box border border-base-300 bg-base-200">
-          <table class="table">
-            <thead>
-              <tr>
-                <th><%= t("settings.tokens.index.name") %></th>
-                <th><%= t("settings.tokens.index.kind") %></th>
-                <th><%= t("settings.tokens.index.created") %></th>
-                <th><%= t("settings.tokens.index.last_used") %></th>
-                <th class="text-end"><%= t("settings.tokens.index.action") %></th>
+    <% if @tokens.any? %>
+      <%= render layout: "shared/table_panel", locals: { pagy: @tokens_pagy, noun: "tokens", aria_label: t("settings.tokens.index.token_pages") } do %>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= t("settings.tokens.index.name") %></th>
+              <th scope="col" class="hidden @3xl:table-cell"><%= t("settings.tokens.index.kind") %></th>
+              <th scope="col" class="hidden @3xl:table-cell"><%= t("settings.tokens.index.created") %></th>
+              <th scope="col" class="hidden @3xl:table-cell"><%= t("settings.tokens.index.last_used") %></th>
+              <th scope="col" class="text-end"><%= t("settings.tokens.index.action") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tokens.each do |token| %>
+              <% token_target = t("settings.tokens.index.token_identity", name: (token.name), token_id: (token.lookup_id)) %>
+              <tr data-token-id="<%= token.public_id %>">
+                <% details = [
+                  [t("settings.tokens.index.kind"), tag.span(t("credential_planes.#{token.credential_plane}"), class: badge_classes(true, tone: :neutral))],
+                  [t("settings.tokens.index.created"), t("settings.tokens.index.elapsed_ago", elapsed: (time_ago_in_words(token.created_at))), { title: token.created_at.iso8601 }],
+                  [t("settings.tokens.index.last_used"), token.last_used_at ? t("settings.tokens.index.elapsed_ago", elapsed: (time_ago_in_words(token.last_used_at))) : t("settings.tokens.index.never")],
+                ] %>
+                <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                  <span class="block font-medium"><%= token.name %></span>
+                  <span class="mt-1 block text-xs text-zinc-500 dark:text-zinc-400"><%= t("settings.tokens.index.token_id") %> <code class="break-all font-mono"><%= token.lookup_id %></code></span>
+                <% end %>
+                <td class="text-end align-middle">
+                  <% if token.revoked? %>
+                    <span class="<%= badge_classes(true, tone: :neutral) %>"><%= t("settings.tokens.index.revoked") %></span>
+                  <% else %>
+                    <%= button_to t("settings.tokens.index.revoke"), settings_token_revocation_path(token), method: :post, class: "action-quiet action-small whitespace-nowrap", aria: { label: t("settings.tokens.index.revoke_token", token: (token_target)) }, data: { turbo_confirm: t("settings.tokens.index.revoke_token_automation_using_it_stops_authenticating_immediately", token: (token_target)) } %>
+                  <% end %>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              <% @tokens.each do |token| %>
-                <% token_target = t("settings.tokens.index.token_identity", name: (token.name), token_id: (token.lookup_id)) %>
-                <tr data-token-id="<%= token.public_id %>">
-                  <td>
-                    <span class="block font-medium"><%= token.name %></span>
-                    <span class="mt-1 block text-xs text-base-content/60"><%= t("settings.tokens.index.token_id") %> <code class="break-all font-mono"><%= token.lookup_id %></code></span>
-                  </td>
-                  <td>
-                    <span class="badge badge-ghost badge-sm"><%= t("credential_planes.#{token.credential_plane}") %></span>
-                  </td>
-                  <td class="text-base-content/60" title="<%= token.created_at.iso8601 %>"><%= t("settings.tokens.index.elapsed_ago", elapsed: (time_ago_in_words(token.created_at))) %></td>
-                  <td class="text-base-content/60">
-                    <%= token.last_used_at ? t("settings.tokens.index.elapsed_ago", elapsed: (time_ago_in_words(token.last_used_at))) : t("settings.tokens.index.never") %>
-                  </td>
-                  <td class="text-end">
-                    <% if token.revoked? %>
-                      <span class="badge badge-ghost badge-sm"><%= t("settings.tokens.index.revoked") %></span>
-                    <% else %>
-                      <%= button_to t("settings.tokens.index.revoke"), settings_token_revocation_path(token), method: :post, class: "btn btn-ghost btn-sm", aria: { label: t("settings.tokens.index.revoke_token", token: (token_target)) }, data: { turbo_confirm: t("settings.tokens.index.revoke_token_automation_using_it_stops_authenticating_immediately", token: (token_target)) } %>
-                    <% end %>
-                  </td>
-                </tr>
-              <% end %>
-            </tbody>
-          </table>
-        </div>
-        <%= render "shared/pagination_footer", pagy: @tokens_pagy, noun: "tokens", aria_label: t("settings.tokens.index.token_pages") %>
-      <% else %>
-        <p class="text-sm text-base-content/60"><%= t("settings.tokens.index.no_tokens_yet") %></p>
+            <% end %>
+          </tbody>
+        </table>
       <% end %>
-    </section>
-  </div>
+    <% else %>
+      <%= render "shared/empty_state", title: t("settings.tokens.index.no_tokens_yet"), icon: "heroicons--key" %>
+    <% end %>
+  </section>
 <% end %>

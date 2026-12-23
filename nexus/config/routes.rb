@@ -22,8 +22,8 @@ Rails.application.routes.draw do
       end
     end
     resource :profile, only: [:show, :update]
+    resource :language, only: :update
     resource :persona, only: [:show, :update, :destroy]
-    resources :budgets, only: [:index, :show], param: :public_id
     resource :email, only: [:show, :update]
     resource :password, only: [:show, :update]
     resources :sessions, only: [:index, :destroy]
@@ -107,12 +107,12 @@ Rails.application.routes.draw do
   # The member-facing Workspace surface: reads resolve inside effective
   # access, Humans create their own rows and manage them through named resources,
   # and there is no administrator counterpart.
-  resources :workspaces, only: [:index, :show, :new, :create, :edit, :update], param: :public_id do
+  resources :workspaces, only: [:index, :show, :new, :create], param: :public_id do
     scope module: :workspaces do
       resources :conversations, only: :index
       resources :runs, only: :index
       resources :schedules, only: :index
-      resource :settings, only: :show, controller: "settings"
+      resource :settings, only: [:show, :update], controller: "settings"
       resource :data, only: :show, controller: :data
       resource :data_export, only: :show
       resource :character, only: [:show, :edit, :update, :destroy], controller: :characters
@@ -133,11 +133,9 @@ Rails.application.routes.draw do
   resource :runner_connection, only: :show
   resources :agents, only: [:index, :show, :new, :create], param: :public_id do
     scope module: :agents do
-      resource :configuration, only: :show
+      resource :configuration, only: [:show, :update]
       resource :work_report, only: :show
-      resources :budgets, only: [:index, :show, :new, :create, :edit, :update], param: :public_id do
-        resource :revocation, only: :create, module: :budgets
-      end
+      resource :cost_limit, only: :update
       resources :api_keys, only: [:index, :new, :create] do
         resource :revocation, only: :create, controller: "api_keys/revocations"
       end
@@ -175,21 +173,11 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resource :session, only: [:show, :create, :destroy]
-      resource :profile, only: :show do
-        resources :budgets, only: [:index, :show], param: :public_id, controller: "profiles/budgets" do
-          resources :entries, only: :index, controller: "profiles/budgets/entries"
-        end
-      end
+      resource :profile, only: :show
       resources :agents, only: [:index, :show, :create] do
         scope module: :agents do
           resource :configuration, only: :show
-          resources :budgets, only: [:index, :show, :create], param: :public_id do
-            patch "", action: :update, on: :member
-            scope module: :budgets do
-              resources :entries, only: :index
-              resource :revocation, only: :create
-            end
-          end
+          put "cost_limit", to: "cost_limits#update"
           resources :api_keys, only: [:index, :create] do
             resource :revocation, only: :create, controller: "api_keys/revocations"
           end
@@ -249,19 +237,10 @@ Rails.application.routes.draw do
             delete "api_key", to: "api_keys#destroy"
           end
         end
-        resources :users, only: [], param: :public_id do
+        resources :users, only: [:index, :show], param: :public_id do
           scope module: :users do
             resource :removal, only: :create
-            # The budget ledger's three doors: open, ADJUST (PATCH, the
-            # attributed credit or debit) and the named REVOKE command — every
-            # write under an Idempotency-Key.
-            resources :budgets, only: [:index, :show, :create], param: :public_id do
-              patch "", action: :update, on: :member
-              scope module: :budgets do
-                resources :entries, only: :index
-                resource :revocation, only: :create
-              end
-            end
+            put "cost_limit", to: "cost_limits#update"
           end
         end
         # The budget-open path's precondition: the configure-once account
@@ -306,9 +285,6 @@ Rails.application.routes.draw do
       resource :work_report, only: :show, controller: "work_reports"
       resource :work_analysis, only: :show, controller: "work_analyses"
       resource :profile, only: :show do
-        resources :budgets, only: [:index, :show], param: :public_id, controller: "profiles/budgets" do
-          resources :entries, only: :index, controller: "profiles/budgets/entries"
-        end
         resources :ingress_speakers, only: :create, controller: "profiles/ingress_speakers"
         resources :memory_collections, only: [:index, :create], controller: "profiles/memory_collections"
         # THE PRINCIPAL'S OWN STORE: the ACTING user's row — an agent's is
@@ -468,9 +444,16 @@ Rails.application.routes.draw do
             end
           end
           resource :conversation_search, only: :show
-          # THE WORKSPACE'S SCHEDULED JOBS, across its conversations: the
-          # overview; each job's own doors stay under its conversation.
           resources :schedules, only: :index
+          resources :triggers, only: :create, param: :public_id do
+            resource :handback, only: :create, module: :triggers
+          end
+          resources :outbox_messages, only: [:index, :create], param: :public_id do
+            collection do
+              resource :claim, only: :create, module: :outbox_messages
+            end
+            resource :settlement, only: :create, module: :outbox_messages
+          end
           # The conversation plane: DELETE is delete intent — the tombstone
           # command — and archive/unarchive are the recycle bin's named POST
           # verbs, never overloads. The default list is the working surface
@@ -483,12 +466,14 @@ Rails.application.routes.draw do
             # one-spelling rule (`model_providers` above).
             patch "", action: :update, on: :member
             collection do
+              post "import", action: :import_history
               resources :archived, only: :index, module: :conversations, controller: "archived"
             end
             scope module: :conversations do
               resources :links, only: [:index, :show, :create], param: :public_id do
                 resource :closure, only: :create, module: :links
               end
+              resources :thread_subscriptions, only: [:index, :create, :destroy], param: :public_id
               resource :history, only: :show
               resource :export, only: :show
               resource :archive, only: :create
@@ -713,10 +698,8 @@ Rails.application.routes.draw do
     resource :retention, only: [:show, :update]
     resources :users, only: [:index, :show, :new, :create] do
       scope module: :users do
-        resources :budgets, only: [:index, :show, :new, :create, :edit, :update], param: :public_id do
-          resource :revocation, only: :create, module: :budgets
-        end
         resource :role, only: :update
+        resource :cost_limit, only: :update
         resource :suspension, only: :create
         resource :activation, only: :create
         resource :removal, only: :create
@@ -725,6 +708,9 @@ Rails.application.routes.draw do
       end
     end
     resources :agents, only: [:index, :show] do
+      collection do
+        resource :erasure, only: :create, module: :agents, as: :agents_erasure
+      end
       scope module: :agents do
         resource :removal, only: :create
         resource :restoration, only: :create

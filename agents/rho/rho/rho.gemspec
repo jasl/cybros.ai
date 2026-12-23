@@ -33,6 +33,7 @@ Gem::Specification.new do |spec|
       (f.end_with?(".md") && f != "README.md" && !f.start_with?("examples/"))
   end
 
+  spec.add_dependency "tzinfo", "~> 2.0"
   spec.add_dependency "cybros_agent"
   spec.add_dependency "cmctl", "~> 0.1"
   # COMPOSED, NOT CONTAINED: the runner is its own gem so it can also run

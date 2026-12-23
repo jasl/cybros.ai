@@ -1,71 +1,32 @@
-# Cybros Instructions
+# Cybros Agent Instructions
 
-**Applies to:** every project; individual modules narrow their scope explicitly.
+**Applies to:** every project; individual modules declare narrower scope where applicable.
 
-The root and project-local `AGENTS.md` files are entry points. This directory holds the
-current, durable rules, organized by their owning concern. Keep one primary definition of
-each rule and link to it from related modules. Update that definition in place; dates,
-revision notes, superseded wording and implementation-stage narratives belong in Git history,
-not alongside the current rule.
+Root and nested `AGENTS.md` files route coding agents to the minimum high-signal rules for each task. Keep one primary home per fact class, update rules in place, and leave historical migration/revision narratives to Git history.
 
-## Current Rules
+## Four-Tier Architecture
 
-These modules state the repository's current design and implementation rules. Public contracts
-live under `guides/`, the public documentation site: `guides/reference/` is normative for every
-wire fact — routes, request and response shapes, identifiers, status codes, statuses, event
-types, limits and vocabularies — and the guide pages under `guides/build/`, `guides/runners/`,
-`guides/operate/` and `guides/use/` are normative for reachable behavior and procedures. Code
-and tests establish the behavior currently implemented. Apply the user's explicit requirements
-and reconcile any conflict with those contracts before implementation.
+1. **Tier 0 — Always-Read Core (`AGENTS.md`, `.ai/repository.md`, `.ai/boundaries.md`)**: universal domain vocabulary, monorepo map, Ruby idioms, trust/credential planes, and architectural gates.
+2. **Tier 1 — Subproject Entry Points (`<project>/AGENTS.md`, `.ai/rho.md`)**: local boundaries, static code-style guards, and verification commands for `nexus/`, `agents/rho/`, `sdks/`, `e2e/`, `guides/`, `cmctl/`, and `install/`.
+3. **Tier 2 — Topic Guardrail Modules (`.ai/*.md`, target ≤ 220 lines each)**: cross-feature rules for `backend-rails`, `patterns`, `database`, `api`, `jobs`, `security`, `frontend`, `testing`, `review`, `ci`, `guides`, `git`, `nexus`, and `rho`. Mechanical style/layering/lock-order laws belong in RuboCop, `Archspec`, `test/code_style/*`, and `test/lock_order/*` — prose states the principle and cites the guard.
+4. **Tier 3 — On-Demand Manuals & Normative Wire Contracts**:
+   - **`guides/reference/` & `contracts/nexus/v1/`**: normative public HTTP/OAuth routes, payloads, status/error codes, and cross-SDK fixtures (enforced by `RouteDocsTest` and `openapi:check`). Guide procedures live under `guides/{get-started,use,build,runners,operate}/`.
+   - **`docs/architecture/` & `docs/review-precedents.md`**: internal contributor manuals for specific Nexus and `rho` subsystems and historical review non-findings (`docs/README.md`). Public manuals and source comments never cite `docs/`.
+   - **`docs/plans/DEFERRALS.md` & `guides/overview/roadmap.md`**: unimplemented accepted design intents — never interleaved as live behavior in `.ai/`.
 
-The Agent API, Platform API and OAuth contracts are one common-contract page per family
-(`guides/reference/agent-api.md`, `platform-api.md`, `oauth.md`) beside one page per resource
-in the family's directory. The route-documentation guard
-(`nexus/test/code_style/route_docs_test.rb`) pins every public route to those pages. `docs/`
-is the internal development manual: public manuals and source comments do not cite it, and it
-carries no contract text.
+## Module Index
 
-Instructions must be usable from a fresh clone. State the required behavior and its reason
-here or in its tracked owning contract; do not require a development plan, retired specification,
-private checkout, or cached external repository to interpret a rule. Keep accepted design intent
-explicitly separate from implemented behavior. Public manuals and source comments follow
-`repository.md`'s self-contained documentation rule.
-
-## Modules
-
-- `repository.md`: scope, projects, shared Ruby style, design direction, development placement,
-  implementation entry, and reference research.
-- `boundaries.md`: trust and credential planes, product ownership, administration, lifecycle,
-  design expansion, public identifiers, and package boundaries.
-- `backend-rails.md`: Nexus Rails structure, models, concerns, application services, and logging.
-- `patterns.md`: self-contained Nexus pattern index with applicability and implementation owners.
-- `database.md`: schema, migrations, queries, transactions, and locking.
-- `api.md`: public contracts, boundary parameters, controllers, responses, and pagination.
-- `jobs.md`: Active Job and Solid Queue execution and recovery.
-- `security.md`: authorization implementation, secrets, outbound requests, shell/path safety,
-  parsing, and LLM/tool safety.
-- `frontend.md`: JavaScript tooling and surface principles; Nexus Hotwire and Tailwind rules.
-- `testing.md`: coverage, Minitest, fixtures, system tests, and E2E assertions.
-- `review.md`: evidence standards, merge readiness, and verified findings.
-- `ci.md`: canonical verification commands, test isolation, and pipeline policy.
-- `git.md`: branches, commits, staging, and integration.
-- `nexus.md`: kernel mechanisms and their implementation rules.
-- `guides.md`: the public documentation site — readers, page shapes, voice, reference
-  rewriting, exports and languages.
-
-## Scope And Loading
-
-Read live copies of `repository.md` and `boundaries.md` before implementation or modeling,
-then every applicable module listed by `AGENTS.md` and the nearest nested `AGENTS.md`.
-Earlier reads, conversation summaries and memory do not satisfy this entry gate.
-
-`repository.md`, `boundaries.md`, `review.md`, `git.md`, and `ci.md` apply across projects, as
-do `security.md`'s language-independent clauses and `frontend.md`'s Surface Principles.
-Its JavaScript Toolchain rules apply to frontend projects; the TypeScript server SDK owns
-its Node.js toolchain. Rails-specific rules are scoped to Nexus: `backend-rails.md`,
-`database.md`, `api.md`, `jobs.md`, `patterns.md`, `nexus.md`, and `frontend.md`'s Nexus Stack.
-
-New projects inherit the cross-cutting rules and add stack guidance when code exists to
-describe. Each gets its own toolchain, local verification entry in `ci.md`, and explicit root
-CI job. Mechanical rules belong in their owning static guard tests where practical;
-instructions state the principle and reference those guards rather than duplicating them.
+- `repository.md`: naming, monorepo map, shared Ruby style, dev/test placement, research cache.
+- `boundaries.md`: `Account` trust domain, credential planes, kernel vs agent ownership, lifecycle/mutation topology, threat-model & expansion gates, UUIDv7 IDs.
+- `nexus.md`: cross-cutting Nexus kernel invariants and pointers to `docs/architecture/nexus-*.md`.
+- `rho.md`: `agents/rho` architecture, configuration, extension, WebUI, and Bot/Preset guardrails.
+- `backend-rails.md` & `patterns.md`: Nexus Rails layering, concerns, services, closed shapes, logging, and recipe limits.
+- `database.md`: schema/fold policy, migrations, bounded discovery plans, 5-rung lock ladder, implicit FK edges.
+- `api.md`: REST verb/status doctrine, controllers, Strong Parameters, presenters, pagination/SSE.
+- `jobs.md`: execution hosts, shallow Active Job shells, keyset continuation/recovery, failure handling.
+- `security.md`: default-deny auth, OAuth domain separation, `StateFile` safety, secrets/KDF, outbound HTTP, SSRF/shell/HTML/LLM rules.
+- `frontend.md`: Bun toolchain, accessibility/i18n surface principles, Nexus Hotwire/Tailwind Plus Catalyst UI Kit stack.
+- `testing.md`: Minitest fixtures-first behavior tests, system viewports, E2E contract rules.
+- `review.md`: reachability, concurrency materiality, serial-order authority, and evidence-capture gates.
+- `ci.md`: verification scope selection, per-project commands, DB isolation, CI alignment.
+- `guides.md` & `git.md`: VitePress documentation rules and Git branch/commit hygiene.

@@ -411,12 +411,14 @@ module Runs
             internal_creation_key: node.invocation_creation_key,
             request_options: step_request_options(selection, node, source: source)
           )
+          prefix_source = source ? source.invocation_body("request") : node.input_body
           request = ContentBodies::Replace.call(
             owner: invocation, role: "request",
             entries: node.image_generation? ? Nexus::InputEntries.for_image(normalized.value.value,
               upload_public_ids: normalized.value.uploads.map(&:public_id)) : Nexus::InputEntries.for(normalized.value.value),
             uploads: normalized.value.uploads,
-            seal: true
+            seal: true,
+            prefix_source: prefix_source
           )
           unless request.accepted?
             invocation.terminalize(status: "failed", reason_key: "request_unstorable")

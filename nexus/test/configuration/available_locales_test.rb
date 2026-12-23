@@ -1,9 +1,8 @@
 require "test_helper"
 
-# A locale is declared only when it has strings and a switch; neither
-# exists for anything but English (a locale switch is the UI round's).
 class AvailableLocalesTest < ActiveSupport::TestCase
-  test "English is the only available locale" do
-    assert_equal [:en], I18n.available_locales
+  test "the console supports English and Simplified Chinese" do
+    assert_equal %i[en zh-CN], I18n.available_locales
+    assert_equal :en, I18n.default_locale
   end
 end

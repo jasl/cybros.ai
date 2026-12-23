@@ -211,8 +211,6 @@ fn shared_wire_documents_decode_with_their_typed_fields() {
         "",
         &mut e,
     );
-    decode::<p::Budget>("platform_budgets", "valid_open_fixture", "/budget", &mut e);
-    decode::<p::BudgetAdjustment>("platform_budgets", "unknown_entry_kind_fixture", "", &mut e);
     decode::<p::DeploymentState>(
         "platform_deployment",
         "valid_state_fixture",

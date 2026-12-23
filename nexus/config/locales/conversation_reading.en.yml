@@ -24,7 +24,7 @@ en:
         to check it.
       unsupported_workload: This model cannot produce a text reply. Choose a text
         model.
-      conversation_archived: This Conversation is archived. Unarchive it before submitting
+      conversation_archived: This Conversation is archived. Restore it before submitting
         or changing input.
       conversation_busy: This Conversation is already processing a reply. Wait for
         its current work to finish.

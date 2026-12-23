@@ -4,15 +4,19 @@ module SchedulesHelper
   end
 
   def schedule_time(time)
-    time ? time.utc.strftime("%Y-%m-%d %H:%M:%S UTC") : t("schedules_console.not_set")
+    return t("schedules_console.not_set") unless time
+
+    utc_text = time.utc.strftime("%Y-%m-%d %H:%M:%S UTC")
+    content_tag(:time, utc_text, datetime: time.iso8601, title: time.utc.iso8601, data: { controller: "local-time" })
   end
 
   def schedule_rule(rule)
     case rule.fetch("kind")
     when "once"
-      t("schedules_console.rules.once", at: schedule_time(Time.iso8601(rule.fetch("run_at"))))
+      t("schedules_console.rules.once", at: Time.iso8601(rule.fetch("run_at")).utc.strftime("%Y-%m-%d %H:%M:%S UTC"))
     when "interval"
-      t("schedules_console.rules.interval", seconds: rule.fetch("every_seconds"), at: schedule_time(Time.iso8601(rule.fetch("starts_at"))))
+      t("schedules_console.rules.interval", seconds: rule.fetch("every_seconds"),
+        at: Time.iso8601(rule.fetch("starts_at")).utc.strftime("%Y-%m-%d %H:%M:%S UTC"))
     when "daily"
       t("schedules_console.rules.daily", time: rule.fetch("local_time"), zone: rule.fetch("time_zone"))
     else
@@ -24,7 +28,8 @@ module SchedulesHelper
     t("schedules_console.refusals.#{reason}", default: [
       :"conversation_reading.refusals.#{reason}",
       :"work_console.error.codes.#{reason}",
-      reason.to_s.humanize,
+      :"work_console.reasons.#{reason}",
+      reason.to_s,
     ])
   end
 

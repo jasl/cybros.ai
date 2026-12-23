@@ -148,24 +148,15 @@ module Runs
 
     private
 
-      # The raw string becomes the frozen verified pair or the create is
-      # refused: a receipt is immutable, so an unverified string would lose
-      # the spend's attribution forever. Nil only for a key owned by somebody else.
+      # The raw string becomes the normalized tag or the create is refused:
+      # a receipt is immutable, so an invalid tag cannot be accepted. Nil marks
+      # an unrepresentable or invalid tag.
       def verified_billing_attribution
-        key = @command.billing_subject
-        return {} if key.blank?
+        key = Nexus::BillingTag.normalize(@command.billing_subject)
+        return {} if key.nil?
+        return nil unless Nexus::BillingTag.valid?(key)
 
-        result = BillingSubjects::CreateOrVerify.call(
-          account: @command.workspace.account,
-          acting_user: @command.creating_user,
-          key: key
-        )
-        return nil unless result.verified?
-
-        {
-          billing_subject_key: result.billing_subject.key,
-          billing_subject_public_id: result.billing_subject.public_id,
-        }
+        { billing_subject_key: key }
       end
 
       # A mechanism outside the vocabulary is refused as invalid; `assembly`
@@ -239,7 +230,7 @@ module Runs
       end
 
       def create_digest
-        RunAppendReceipt.digest_for(
+        IdempotencyReceipt.digest_for(envelope: {
           "steps" => @command.steps,
           "billing_subject" => @command.billing_subject,
           "prompt_mechanism" => @command.prompt_mechanism,
@@ -248,55 +239,47 @@ module Runs
           "default_runner_executor_public_id" => @command.default_runner_executor_public_id,
           "speaker_public_id" => @command.speaker_public_id,
           "model_selection" => @command.model_selection, "fallback_models" => @command.fallback_models,
-          "memory_context" => @command.memory_context
-        )
+          "memory_context" => @command.memory_context,
+        })
       end
 
-      # A retried create cannot name the loop the lost response minted —
-      # the workspace-scoped receipt is how it finds it. Expired receipts
-      # are deleted at lookup (the family idiom).
       def replayed_create
         key = @command.idempotency_key
         return nil if key.blank?
 
-        # Release only the key being consulted. The hourly reaper owns bulk
-        # cleanup, so an ordinary create never drains other callers' receipts.
-        scope = RunCreateReceipt.where(
+        scope_key = IdempotencyReceipt.scope_key_for(
+          operation: "run_create",
+          account_id: @command.workspace.account_id,
           workspace_id: @command.workspace.id,
-          creating_user_id: @command.creating_user.id,
-          idempotency_key: key
+          acting_user_id: @command.creating_user.id
         )
-        scope.where(created_at: ...RunCreateReceipt::RETENTION.ago).delete_all
+        scope = IdempotencyReceipt.where(scope_key: scope_key, idempotency_key: key)
+        scope.where(created_at: ...IdempotencyReceipt::RETENTION.ago).delete_all
         receipt = scope.first
         return nil if receipt.nil?
         return Result.refused(:idempotency_envelope_mismatch) unless
           receipt.request_digest == create_digest
-        # A tombstone removes the loop from EVERY product surface, and the
-        # replay is a surface: resurfacing a deleted loop's full trace here
-        # is the one hole the `listable` scope did not cover.
-        return Result.refused(:run_deleted) if receipt.run.tombstoned?
 
-        # Authored appends advance revision from zero under the loop lock;
-        # revision one is always the seed, even after later appends. Its
-        # receipt restores any answer tokens lost with the create response.
-        seed = receipt.run.run_append_receipts
+        run = receipt.host
+        return Result.refused(:run_deleted) if run.nil? || run.tombstoned?
+
+        seed = run.run_append_receipts
           .find_by!("response_body ->> 'revision' = ?", "1")
-        Result.replayed(receipt.run, seed.response_body)
+        Result.replayed(run, seed.response_body)
       end
 
       def persist_create_receipt(run)
         key = @command.idempotency_key
         return if key.blank?
 
-        RunCreateReceipt.create!(
+        IdempotencyReceipt.create!(
           account: run.account,
           workspace: @command.workspace,
-          creating_user: @command.creating_user,
-          run: run,
+          acting_user: @command.creating_user,
+          host: run,
+          operation: "run_create",
           idempotency_key: key,
           request_digest: create_digest,
-          # The create replay window must end before its seed receipt can
-          # expire, including time spent compiling after the seed append.
           created_at: run.created_at
         )
       end

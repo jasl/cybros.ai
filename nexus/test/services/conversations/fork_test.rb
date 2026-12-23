@@ -183,9 +183,9 @@ class Conversations::ForkTest < ActiveSupport::TestCase
 
     adopted_variant = adopted.active_variant
     assert_equal "fork", adopted_variant.source
-    assert_equal chosen.content_bodies.sole.content_body_entries.pluck(:content_fragment_id),
-      adopted_variant.content_bodies.sole.content_body_entries.pluck(:content_fragment_id),
-      "the clone points at the SAME fragments — zero content bytes moved"
+    assert_equal chosen.content_bodies.sole.entry_payloads,
+      adopted_variant.content_bodies.sole.entry_payloads,
+      "the clone carries the exact sealed entry payloads"
 
     assert_equal [0, 1], child.timeline.entries(surface: :timeline).map(&:position)
     assert_predicate adopted.reload, :tail?, "immediately editable and regenerable"
@@ -225,7 +225,6 @@ class Conversations::ForkTest < ActiveSupport::TestCase
   end
 
   test "forking a fork caps every inherited bound at the new edge and copies the root's billing and answerer" do
-    BillingSubject.create!(account: @account, owning_user: @user, key: "root-team")
     root = Conversations::Create.call(Conversations::Create::Command.new(
       workspace: @workspace, creating_user: @user, title: nil,
       metadata: {}, billing_subject: "root-team", answering_user_public_id: users(:agent).public_id
@@ -420,13 +419,13 @@ class Conversations::ForkTest < ActiveSupport::TestCase
     digest = SecureRandom.hex(32)
 
     run = lambda do
-      ConversationCommandReceipt::Idempotent.call(
+      IdempotencyReceipt::Idempotent.call(
         account: @account, workspace: @workspace, acting_user: @user,
         operation: "fork", idempotency_key: "fork-1", request_digest: digest,
         host: @source
       ) do
         result = fork!(turn: target)
-        ConversationCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 201,
           body: { "public_id" => result.value.public_id },
           host: result.value

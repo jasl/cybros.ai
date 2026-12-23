@@ -20,10 +20,10 @@ class AgentsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "title", text: /My agents/
-    assert_select "tr[data-agent-id='#{mine.public_id}']" do
-      assert_select "a[href=?]", agent_path(mine.public_id), text: "Manage"
+    assert_select "li[data-agent-id='#{mine.public_id}']" do
+      assert_select "a[href=?]", agent_path(mine.public_id), text: mine.display_name, count: 1
     end
-    assert_select "tr[data-agent-id='#{theirs.public_id}']", count: 0
+    assert_select "li[data-agent-id='#{theirs.public_id}']", count: 0
     assert_select "a[href=?]", agent_connection_path, text: "Connect agent"
   end
 
@@ -47,8 +47,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as @member
 
-    assert_nil family.reload.revoked_at,
-      "family marker convergence is intentionally asynchronous"
+    assert_predicate family.reload, :revoked?
     assert_not_equal family.credential_epoch, address.reload.credential_epoch
     assert_equal :no_credential,
       Executor.credential_readiness_for([address]).fetch(address.id)
@@ -56,15 +55,15 @@ class AgentsTest < ActionDispatch::IntegrationTest
     get agents_path
 
     assert_response :success
-    assert_select "tr[data-agent-id='#{profile.public_id}']", text: /Registered/
-    assert_select "tr[data-agent-id='#{profile.public_id}']", text: /No credential/
-    assert_select "tr[data-agent-id='#{profile.public_id}']", text: /Connected/, count: 0
+    assert_select "li[data-agent-id='#{profile.public_id}']", text: /Registered/
+    assert_select "li[data-agent-id='#{profile.public_id}']", text: /No credential/
+    assert_select "li[data-agent-id='#{profile.public_id}']", text: /Connected/, count: 0
 
     get agent_path(profile.public_id)
 
     assert_response :success
     assert_select "[data-address-id='#{address.public_id}']" do
-      assert_select ".badge", text: "No credential"
+      assert_select "span", text: "No credential"
       assert_select "button", text: "Revoke credentials"
     end
 
@@ -94,7 +93,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
     get agents_path
 
     assert_response :success
-    assert_select "tr[data-agent-id='#{profile.public_id}']", text: /Ready/
+    assert_select "li[data-agent-id='#{profile.public_id}']", text: /Ready/
   end
 
   test "another steward's profile is not found rather than forbidden" do
@@ -117,7 +116,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
     assert_select "[data-address-id]", 1, "an Agent has one address, so the page shows one"
     assert_select "body", text: /Laptop/
     assert_select "body", text: /Reconnecting from another device replaces the previous credentials/
-    assert_select "body", text: /Access status shows whether credentials are valid; last seen shows recent activity/
+    assert_select "body", text: /Credential readiness shows whether credentials are valid. Presence shows recent activity/
     assert_select "button[data-turbo-confirm]", text: "Revoke credentials" do |buttons|
       assert_equal(
         "Revoke credentials for Laptop? It ends this registration and invalidates any current credentials immediately. The profile and its data stay; connecting again creates a new registration.",
@@ -148,7 +147,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
     get agent_path(profile.public_id)
 
     assert_response :success
-    assert_select "p", text: "No application connected"
+    assert_select "h3", text: "No application connected"
     assert_select "span[title='#{last_seen_at.iso8601}']", text: /Offline · last seen .* ago/
     assert_select "body", text: /Online|Not yet seen/, count: 0
   end
@@ -189,7 +188,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-address-id]", 0
-    assert_select "p", text: "No application connected"
+    assert_select "h3", text: "No application connected"
   end
 
   test "revoking credentials ends the connection and its address" do
@@ -206,7 +205,7 @@ class AgentsTest < ActionDispatch::IntegrationTest
     assert_predicate address.reload, :revoked?
 
     get agent_path(profile.public_id)
-    assert_select "p", text: "No application connected"
+    assert_select "h3", text: "No application connected"
   end
 
   # There is no verb for moving work between clients, because a profile has only one address to move
@@ -344,14 +343,18 @@ class AgentsNamedAgentsTest < ActionDispatch::IntegrationTest
     get agents_path
 
     assert_response :success
-    assert_select "tr[data-agent-id='#{@reviewer.public_id}']" do
-      assert_select "td[data-defined-by]", text: /My rho\s+Belongs to this application/
-      assert_select "td", text: /Reviewer does its job\./
-      assert_select "span", text: I18n.t("agent_resources.shared_title")
-      assert_select "p", text: I18n.t("agent_resources.shared_readiness", readiness: "Ready")
+    assert_select "li[data-agent-id='#{@reviewer.public_id}']" do
+      assert_select "dt", text: "Defined by"
+      assert_select "dd", text: "My rho (Belongs to this application)"
+      assert_select "p", text: /Reviewer does its job\./
+      assert_select "dd", text: /Shared application connection.*shares its application/m
+      assert_select "dd", text: I18n.t("agent_resources.shared_readiness", readiness: "Ready")
     end
-    assert_select "tr[data-agent-id='#{@published.public_id}'] td[data-defined-by]", text: /My rho\s+Shared across your applications/
-    assert_select "tr[data-agent-id='#{@parent.public_id}'] td[data-defined-by]", text: "—"
+    assert_select "li[data-agent-id='#{@published.public_id}'] dd", text: "My rho (Shared across your applications)"
+    assert_select "li[data-agent-id='#{@parent.public_id}']" do
+      assert_select "dt", text: "Defined by", count: 0
+      assert_select "dd", text: "Registered"
+    end
   end
 
   test "show renders a named row with no address" do

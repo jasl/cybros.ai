@@ -24,11 +24,18 @@ en:
       confirm_dialog:
         cancel: Cancel
         confirm: Confirm
-        close: close
+        close: Close
         dismiss: Dismiss
   shared:
+    usage_and_cost_limit:
+      limit_with_unit: Cost limit (%{unit})
+    validation_alert:
+      title: Review the following errors
     back_navigation:
       back: Back
+    copyable_id:
+      copy: Copy
+      copy_id: "Copy ID %{id}"
     member_search_form:
       search_members: Search members
       search: Search

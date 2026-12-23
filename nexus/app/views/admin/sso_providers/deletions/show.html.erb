@@ -1,22 +1,30 @@
 <% content_for :title, t("sso.review_deletion") %>
-<div class="max-w-3xl space-y-4">
-  <%= link_to @provider.name, admin_sso_provider_path(@provider), class: "link" %>
-  <h1 class="text-xl font-semibold"><%= t("sso.review_deletion") %></h1>
-  <p><%= t("sso.delete_effect", active: @bindings.fetch("active", 0), suspended: @bindings.fetch("suspended", 0), removed: @bindings.fetch("removed", 0)) %></p>
-  <% if @dormant.any? %>
-    <h2 class="font-medium"><%= t("sso.dormant") %></h2>
-    <ul class="list-disc pl-5"><% @dormant.each do |member| %>
-      <li class="break-words"><%= link_to member.display_name, admin_user_path(member), class: "link" %> · <%= member.identity.email %> · <%= t("members.statuses.#{member.status}") %></li>
-    <% end %></ul>
-    <%= render "shared/pagination_footer", pagy: @dormant_pagy, noun: "users", aria_label: t("sso.dormant") %>
+<div class="mx-auto max-w-4xl space-y-8">
+  <%= render "shared/page_header", title: t("sso.review_deletion"), back: { path: admin_sso_provider_path(@provider), label: @provider.name } %>
+  <%= render layout: "shared/alert", locals: { tone: :warning, icon: "heroicons--exclamation-triangle-20-solid" } do %>
+    <p id="sso-deletion-effect"><%= t("sso.delete_effect", active: @bindings.fetch("active", 0), suspended: @bindings.fetch("suspended", 0), removed: @bindings.fetch("removed", 0)) %></p>
   <% end %>
-  <% if @blocked %><p><%= t("sso.delete_blocked") %></p><% end %>
-  <%= form_with url: admin_sso_provider_path(@provider), method: :delete, data: { turbo_confirm: t("sso.confirm_delete") } do |form| %>
+  <% if @dormant.any? %>
+    <%= render layout: "admin/sso_providers/members", locals: { members: @dormant, pagy: @dormant_pagy, title: t("sso.dormant") } do |member| %>
+      <span class="<%= status_badge_classes(member.status) %>"><%= t("members.statuses.#{member.status}") %></span>
+    <% end %>
+  <% end %>
+  <% if @blocked %>
+    <%= render layout: "shared/alert", locals: { tone: :error, icon: "heroicons--exclamation-circle-20-solid" } do %>
+      <p><%= t("sso.delete_blocked") %></p>
+    <% end %>
+  <% end %>
+  <%= form_with url: admin_sso_provider_path(@provider), method: :delete, html: { aria: { describedby: "sso-deletion-effect" } }, data: { turbo_confirm: t("sso.confirm_delete"), turbo_confirm_tone: "error" } do |form| %>
     <%= form.hidden_field :lock_version, value: @provider.lock_version %>
     <% if @bindings.values.sum.positive? %>
-      <%= form.label :confirmation, t("sso.confirm_name", name: @provider.name), class: "label" %>
-      <%= form.text_field :confirmation, required: true, class: "input" %>
+      <div class="settings-fields">
+        <%= render layout: "shared/form_row", locals: { form:, attribute: :confirmation, label: t("sso.confirm_name", name: @provider.name) } do %>
+          <%= form.text_field :confirmation, required: true, disabled: @blocked, autocomplete: "off", class: "form-input w-full" %>
+        <% end %>
+      </div>
     <% end %>
-    <%= form.submit t("sso.delete"), disabled: @blocked, class: "btn btn-error btn-sm" %>
+    <div class="mt-6 flex justify-end">
+      <%= form.submit t("sso.delete"), disabled: @blocked, class: "action-danger" %>
+    </div>
   <% end %>
 </div>

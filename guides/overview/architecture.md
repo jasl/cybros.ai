@@ -7,7 +7,7 @@ Nexus is the gateway. Every other component connects to it over outbound HTTP an
                      │
                      ▼
             ┌──────────────────┐      ┌──────────────────────┐
-            │ agent│◀────▶│        Nexus          │◀──── model providers
+            │ agent            │◀────▶│        Nexus         │◀──── model providers
             │ (rho or yours)   │      │ kernel and gateway    │      (API key, subscription,
             └──────────────────┘      │ conversations, runs,  │       local server)
                                       │ inbox, approvals,     │

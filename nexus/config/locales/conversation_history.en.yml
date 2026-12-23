@@ -6,6 +6,7 @@ en:
     context: View context
     continue: Continue reading
     navigation: Content navigation
+    variant_identifier: Version ID
     empty: No saved text in this window.
     excerpt: Excerpt. Open the result to read its saved content.
     inherited: This text is inherited from another conversation.

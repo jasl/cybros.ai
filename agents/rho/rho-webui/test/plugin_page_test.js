@@ -271,23 +271,12 @@ test("a card opens the detail at /plugins/<id>, the crumbs return to the list, a
   expect(p.element.querySelector(".plugins__detail .empty-state").hidden).toBe(false);
 });
 
-test("the sidebar row opens the page, marks it current, collapses to an icon and warns while a running plugin needs setup", () => {
+test("Plugins registers as a Settings section as well as its direct main panel", () => {
   const p = pages([plugin("telegram")]);
-  const container = el("nav");
-  const outlet = listOutlet(p.shell.slots, "sidebar.panellist", container, { current: "conversation", collapsed: false });
-  const row = container.querySelector(".panel-row");
-  expect(row.getAttribute("href")).toBe("/plugins");
-  expect(row.querySelector(".panel-row__badge").hidden).toBe(true);
-  press(row);
-  expect(p.navigated).toEqual(["plugins"]);
-  p.inventory.update((value) => ({ ...value, plugins: [plugin("telegram", { readiness: { ready: false, issues: [] } })] }));
-  expect(row.querySelector(".panel-row__badge").hidden).toBe(false);
-  expect(row.querySelector(".sr-only").textContent).toBe("A running plugin needs setup");
-  outlet.update({ current: "plugins", collapsed: true });
-  expect(row.getAttribute("aria-current")).toBe("page");
-  expect([row.getAttribute("aria-label"), row.dataset.tip]).toEqual(["Plugins", "Plugins"]);
-  p.router.push({ plugin: "telegram" });
-  press(row);
-  expect(p.router.read().plugin).toBeNull();
-  expect(p.navigated).toEqual(["plugins"]);
+  const sectionEntry = p.shell.slots.entries("settings.section").find((entry) => entry.cell === "plugins");
+  expect(sectionEntry).toBeDefined();
+  expect(sectionEntry.meta.label()).toBe("Plugins");
+  const mounted = sectionEntry.component({});
+  expect(mounted.element.querySelectorAll("article[data-plugin-id]")).toHaveLength(1);
+  mounted.dispose?.();
 });

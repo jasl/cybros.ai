@@ -1,6 +1,8 @@
 module Workspaces
   # Collects tombstones 30 days after delete acceptance; the obligation gate
-  # protects the model-work graph. Level-triggered and restartable.
+  # protects the model-work graph. Level-triggered and restartable. An
+  # operator-driven drain (`Users::CollectErased`) narrows the pass to named
+  # tombstones and shortens the retention gate with `cutoff:`/`only_ids:`.
   class Collect
     RETENTION_PERIOD = 30.days
 
@@ -12,14 +14,15 @@ module Workspaces
 
     # Two charge units: one per ordinary row, one per InferenceRequest aggregate
     # with its whole bounded fan-out.
-    def initialize(budget:, after_deleted_at: nil, after_id: 0)
+    def initialize(budget:, after_deleted_at: nil, after_id: 0, cutoff: RETENTION_PERIOD.ago, only_ids: nil)
       @budget = budget
       @after_deleted_at = Time.zone.iso8601(after_deleted_at) if after_deleted_at
       @after_id = after_id
+      @cutoff = cutoff
+      @only_ids = only_ids
     end
 
     def call
-      @cutoff = RETENTION_PERIOD.ago
       @candidate_window = candidate_scope.to_a
       # Leaves-first, in the order the foreign keys dictate: deleting bodies
       # cascades their entries and upload joins, releasing uploads and
@@ -30,8 +33,7 @@ module Workspaces
       processed += drain_documents(PromptDocument, @budget - processed)
       processed += drain_conversations(@budget - processed)
       processed += drain_runs(@budget - processed)
-      processed += drain_receipts(WorkspaceCommandReceipt, @budget - processed)
-      processed += drain_receipts(ConversationCommandReceipt, @budget - processed)
+      processed += drain_receipts(IdempotencyReceipt, @budget - processed)
       processed += drain_workspaces(@budget - processed)
 
       Sweeps::Pass.new(
@@ -79,7 +81,7 @@ module Workspaces
       # A pending-settlement Attempt has a receipt writer that may still
       # run; reclaiming under it would discard permanent accounting evidence.
       def unsettled_attempt_work
-        ModelInvocationAttempt.where(settlement_state: "pending")
+        ModelInvocationAttempt.where(status: "running")
           .joins(:model_invocation)
           .where("model_invocations.workspace_id = workspaces.id")
       end
@@ -195,7 +197,7 @@ module Workspaces
       end
 
       def unsettled_conversation_attempts
-        ModelInvocationAttempt.where(settlement_state: "pending")
+        ModelInvocationAttempt.where(status: "running")
           .joins(:model_invocation)
           .where("model_invocations.conversation_id = conversations.id")
       end
@@ -248,7 +250,7 @@ module Workspaces
       end
 
       def unsettled_loop_attempts
-        ModelInvocationAttempt.where(settlement_state: "pending")
+        ModelInvocationAttempt.where(status: "running")
           .joins(:model_invocation)
           .where("model_invocations.run_id = runs.id")
       end
@@ -284,15 +286,8 @@ module Workspaces
           .where(<<~SQL.squish)
             NOT EXISTS (
               SELECT 1
-              FROM workspace_command_receipts
-              WHERE workspace_command_receipts.workspace_id = workspaces.id
-            )
-          SQL
-          .where(<<~SQL.squish)
-            NOT EXISTS (
-              SELECT 1
-              FROM conversation_command_receipts
-              WHERE conversation_command_receipts.workspace_id = workspaces.id
+              FROM idempotency_receipts
+              WHERE idempotency_receipts.workspace_id = workspaces.id
             )
           SQL
           .where(<<~SQL.squish)
@@ -348,7 +343,8 @@ module Workspaces
       end
 
       def eligible_scope
-        Workspace.where(state: :deleted).where(deleted_at: ..@cutoff)
+        scope = Workspace.where(state: :deleted).where(deleted_at: ..@cutoff)
+        @only_ids ? scope.where(id: @only_ids) : scope
       end
   end
 end

@@ -16,20 +16,21 @@ class ScopedRunCollectionsTest < ActionDispatch::IntegrationTest
     unrelated = related_run(other)
     get runner_runs_path(@runner), params: { executor_public_id: other.public_id, limit: 1, order: "asc" }
     assert_response :success
-    assert_select "article[data-run-id=?]", first.public_id
-    assert_select "article[data-run-id=?]", unrelated.public_id, count: 0
+    assert_select "tr[data-run-id=?]", first.public_id
+    assert_select "tr[data-run-id=?]", unrelated.public_id, count: 0
     assert_select "input[name=executor_public_id]", count: 0
     assert_select "a[href=?]", runner_runs_path(@runner), text: "Reset"
     next_path = css_select("a").find { |link| link.text == "Next page" }["href"]
     get next_path
     assert_response :success
-    assert_select "article[data-run-id=?]", second.public_id
-    detail_path = css_select("article a").first["href"]
+    assert_select "tr[data-run-id=?]", second.public_id
+    detail_path = run_path(second, return_to: next_path)
+    assert_select "tr[data-run-id=?] a[href=?]", second.public_id, detail_path
     get detail_path
     assert_response :success
     assert_select "a[href=?]", next_path
     get runner_runs_path(@runner)
-    assert_select "article[data-run-id]", 2
+    assert_select "tr[data-run-id]", 2
     get runner_runs_path(@runner), params: { workspace_public_id: workspaces(:personal).public_id }
     assert_response :not_found
   end
@@ -42,11 +43,11 @@ class ScopedRunCollectionsTest < ActionDispatch::IntegrationTest
     [@runner, other].each do |runner|
       get runner_runs_path(runner)
       assert_response :success
-      assert_select "article[data-run-id=?]", run.public_id
+      assert_select "tr[data-run-id=?]", run.public_id
     end
     run.tasks.destroy_all
     get runner_runs_path(@runner)
-    assert_select "article[data-run-id]", 0
+    assert_select "tr[data-run-id]", 0
     get runner_path(@runner)
     assert_select "a[href=?]", runner_runs_path(@runner), text: "View 0 related runs"
   end
@@ -61,18 +62,18 @@ class ScopedRunCollectionsTest < ActionDispatch::IntegrationTest
     unrelated = related_run(@runner)
     get attention_runs_path, params: { attention: "", workspace_public_id: @workspace.public_id, limit: 1, order: "asc" }
     assert_response :success
-    assert_select "article[data-run-id=?]", standalone.public_id
+    assert_select "tr[data-run-id=?]", standalone.public_id
     assert_select "option[value=all][selected]"
     assert_select "input[name=attention]", count: 0
     assert_select "a[href=?]", attention_runs_path, text: "Reset"
     get css_select("a").find { |link| link.text == "Next page" }["href"]
-    assert_select "article[data-run-id=?]", hosted.public_id
-    assert_select "article[data-run-id=?]", unrelated.public_id, count: 0
+    assert_select "tr[data-run-id=?]", hosted.public_id
+    assert_select "tr[data-run-id=?]", unrelated.public_id, count: 0
     get run_path(hosted)
     assert_response :success
     assert_select "form[action=?]", run_pause_path(hosted), count: 0
     get attention_runs_path
-    assert_select "article[data-run-id]", 2
+    assert_select "tr[data-run-id]", 2
     get attention_path
     assert_select "a[href=?]", attention_runs_path
   end

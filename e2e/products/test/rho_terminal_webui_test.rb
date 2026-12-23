@@ -26,8 +26,10 @@ class RhoTerminalWebuiTest < Minitest::Test
     origin = URI(console_url)
     origin.path = "/plugins/rho.terminal"
     @page.visit(origin.to_s)
-    assert @page.has_unchecked_field?("Terminal enabled", visible: :all, wait: WAIT)
-    @page.check "Terminal enabled", allow_label_click: true
+    @page.within(".plugin-detail") do
+      assert @page.has_unchecked_field?("Terminal enabled", visible: :all, wait: WAIT)
+      @page.check "Terminal enabled", allow_label_click: true
+    end
     assert @page.has_text?("Saved and applied.", wait: WAIT)
     @page.click_button "New conversation"
     assert @page.has_button?("Terminals", wait: WAIT)
@@ -111,10 +113,13 @@ class RhoTerminalWebuiTest < Minitest::Test
     assert @page.has_css?('.frame[data-dock="docked"]', wait: WAIT)
     @page.click_button "New tab", exact: true
     assert @page.has_css?(".dock__guide-entry", text: "Terminals")
-    @page.click_link "Plugins", exact: true
+    @page.click_link "Settings", exact: true
+    @page.click_button "Plugins", exact: true
     @page.click_button "Terminal", exact: true
-    assert @page.has_checked_field?("Terminal enabled", visible: :all, wait: WAIT)
-    @page.uncheck "Terminal enabled", allow_label_click: true
+    @page.within(".plugin-detail") do
+      assert @page.has_checked_field?("Terminal enabled", visible: :all, wait: WAIT)
+      @page.uncheck "Terminal enabled", allow_label_click: true
+    end
     assert @page.has_text?("Saved and applied.", wait: WAIT)
     @page.click_button "New conversation"
     assert @page.has_no_button?("Terminals")
@@ -128,9 +133,12 @@ class RhoTerminalWebuiTest < Minitest::Test
     screenshot("terminal-disabled")
     # Bounded history survives more than 30 seconds with its viewer unloaded.
     sleep 31
-    @page.click_link "Plugins", exact: true
+    @page.click_link "Settings", exact: true
+    @page.click_button "Plugins", exact: true
     @page.click_button "Terminal", exact: true
-    @page.check "Terminal enabled", allow_label_click: true
+    @page.within(".plugin-detail") do
+      @page.check "Terminal enabled", allow_label_click: true
+    end
     assert @page.has_text?("Saved and applied.", wait: WAIT)
     @page.click_button "New conversation"
     assert @page.has_button?("Terminals", wait: WAIT)
@@ -154,6 +162,39 @@ class RhoTerminalWebuiTest < Minitest::Test
     assert_clean_console
   end
 
+
+  def test_program_status_follows_the_shell_across_tabs
+    binary = File.join(@root, "rho-webrtc")
+    E2E::WebrtcFixture.build(File.expand_path("../../..", __dir__), "agents/rho/rho-env/transport", binary, ".")
+    boot_console(width: 1400, height: 1000, settings: {
+      "plugins" => { "rho.terminal" => { "enabled" => true, "configuration" => { "executable" => binary } } },
+    })
+    @page.click_button "New conversation"
+    @page.click_button "Terminals", exact: true
+    @page.click_button "New terminal"
+    assert @page.has_css?('.terminal[data-connection="connected"]', wait: 30)
+    first = @page.find('.dock__tab-button[aria-selected="true"]').text
+    @page.find(".xterm-screen").click
+    @page.driver.browser.action.send_keys("printf '\\033]7501;state=blocked:kind=question:app=demo\\007'; read -r REPLY", :enter).perform
+    assert @page.has_button?("#{first} · Waiting for an answer", exact: true, wait: WAIT)
+    assert @page.has_css?(".terminal__program", text: "demo · Waiting for an answer")
+    @page.click_button "New tab", exact: true
+    assert @page.has_css?('.dock__tab-button[aria-selected="false"]', text: "Waiting for an answer")
+    @page.click_button "#{first} · Waiting for an answer", exact: true
+    @page.find(".xterm-screen").click
+    @page.driver.browser.action.send_keys("yes", :enter).perform
+    assert @page.has_button?(first, exact: true, wait: WAIT)
+    assert @page.has_no_css?(".terminal__program")
+
+    # Query from a foreground program that can read the terminal's response.
+    probe = <<~'BASH'.strip
+      saved=$(stty -g); stty -icanon -echo; printf '\033]7501;?\007'; IFS= read -r -t 5 -d '\' reply; stty "$saved"; case "$reply" in *states=*blocked*) printf '\033]7501;state=done:app=probe\007';; esac
+    BASH
+    @page.driver.browser.action.send_keys(probe, :enter).perform
+    assert @page.has_button?("#{first} · Done", exact: true, wait: WAIT)
+    assert @page.has_css?(".terminal__program", text: "probe · Done")
+    assert_clean_console
+  end
 
   def test_unrecoverable_output_clears_the_screen_and_keeps_the_shell
     binary = File.join(@root, "rho-webrtc")

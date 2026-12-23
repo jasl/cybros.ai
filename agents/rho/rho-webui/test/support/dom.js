@@ -77,6 +77,7 @@ class Text extends Node {
   get textContent() { return this.data; }
   set textContent(value) { this.data = String(value); }
   get nodeValue() { return this.data; }
+  set nodeValue(value) { this.data = String(value); }
 }
 
 class DocumentFragment extends Node {
@@ -285,7 +286,35 @@ function parseSelectorList(selector) {
   return selector.split(",").map((part) => part.trim()).filter(Boolean).map(parseComplex);
 }
 function parseComplex(text) {
-  const tokens = text.replace(/\s*>\s*/g, " > ").trim().split(/\s+/);
+  const tokens = [];
+  let current = "";
+  let inBracket = 0;
+  let inQuote = null;
+  for (const ch of text.trim()) {
+    if (inQuote) {
+      current += ch;
+      if (ch === inQuote) inQuote = null;
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch;
+      current += ch;
+    } else if (ch === "[") {
+      inBracket += 1;
+      current += ch;
+    } else if (ch === "]") {
+      inBracket = Math.max(0, inBracket - 1);
+      current += ch;
+    } else if (inBracket === 0 && ch === ">") {
+      if (current.trim()) tokens.push(current.trim());
+      tokens.push(">");
+      current = "";
+    } else if (inBracket === 0 && /\s/.test(ch)) {
+      if (current.trim()) tokens.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) tokens.push(current.trim());
   const steps = [];
   let combinator = " ";
   for (const token of tokens) {
@@ -375,6 +404,7 @@ class Document extends Node {
     this.title = "";
     this.hidden = false;
     this.visibilityState = "visible";
+    this.defaultView = globalThis;
   }
   createElement(tag) { return new Element(tag); }
   createElementNS(_ns, tag) { return new Element(tag); }
@@ -398,7 +428,8 @@ class Storage {
 }
 
 export function installDocument({ url = "http://localhost/", dark = false } = {}) {
-  const names = ["document", "window", "Event", "CustomEvent", "KeyboardEvent", "PointerEvent", "MouseEvent", "InputEvent", "HTMLElement", "Element", "Node", "localStorage", "sessionStorage", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "location", "history", "navigator", "innerWidth", "innerHeight", "addEventListener", "removeEventListener", "dispatchEvent", "listeners"];
+  const elementAliases = ["HTMLElement", "HTMLIFrameElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLButtonElement", "HTMLFormElement", "SVGElement", "Element"];
+  const names = ["document", "window", "Event", "CustomEvent", "KeyboardEvent", "PointerEvent", "MouseEvent", "InputEvent", ...elementAliases, "Node", "localStorage", "sessionStorage", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "location", "history", "navigator", "innerWidth", "innerHeight", "addEventListener", "removeEventListener", "dispatchEvent", "listeners"];
   const previous = Object.fromEntries(names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const document = new Document();
   const window = globalThis;
@@ -407,7 +438,8 @@ export function installDocument({ url = "http://localhost/", dark = false } = {}
   define("window", window);
   define("listeners", new Map());
   define("Event", Event); define("CustomEvent", Event); define("KeyboardEvent", Event); define("PointerEvent", Event); define("MouseEvent", Event); define("InputEvent", Event);
-  define("HTMLElement", Element); define("Element", Element); define("Node", Node);
+  for (const alias of elementAliases) define(alias, Element);
+  define("Node", Node);
   define("localStorage", new Storage()); define("sessionStorage", new Storage());
   define("matchMedia", (query) => ({ matches: dark && query.includes("dark"), media: query, addEventListener() {}, removeEventListener() {} }));
   define("requestAnimationFrame", (callback) => setTimeout(() => callback(performance.now()), 0));

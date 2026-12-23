@@ -49,6 +49,10 @@ Without an inline declaration, an ordinary input resolves the answering User’s
 | Field | Meaning |
 | --- | --- |
 | `tool_definitions` | The tools a model may call: function declarations in nested or flat form, kernel tools declared in the exact bytes the [kernel tool catalog](../reference/kernel-tools.md) serves (or through the compact alias grammar), and runner declarations carrying a `route`. Stored canonically by name under a 1 MiB bound. |
+| `kernel_tools` | Canonical kernel tool names imported directly from Nexus's registry without repeating their schema JSON. |
+| `runner_executor_public_ids`, `runner_tool_names` | Candidate Runner UUIDs and tool-name filter (`null` imports all model tools from the selected Runner; `[]` imports none). |
+| `mcp_tools` | Exact `{ connection_public_id, tool_name, name }` imports from the steward's Nexus HTTP MCP connections. |
+| `delegation_catalog` | Published role declarations (including optional `inherited_tool_names`) selectable by `spawn`. |
 | `approval_mode`, `approval_rules` | `bypass`, `ask` or `rules`, and the rule list. See [Approvals and rules](approvals-and-rules.md). |
 | `prompt_mechanism` | `default`, `assembly` or `raw`; see below. |
 | `prompt_template` | The block order for `assembly`. |

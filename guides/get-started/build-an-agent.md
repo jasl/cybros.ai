@@ -60,6 +60,5 @@ rho uses only the public APIs, so its source is a complete worked example. The r
 | MCP servers as tools, with OAuth login | `rho-mcp` |
 | Reading the web safely from a runner | `rho-web-tools` |
 | Serving an editor over a standard protocol, and delegating to other agents | `rho-acp`, `rho-acp-client` |
-| Delegating a coding assignment to another harness | `rho-t3` |
 
 Your application does not have to look like rho. A chat bot with no runner, a workflow service with no conversation interface, or a second agent beside rho with a different persona and stricter rules are all ordinary agents on the same Nexus.

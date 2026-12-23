@@ -6,17 +6,20 @@ import shell from "../webui/locales/en/shell.js";
 import conversation from "../webui/locales/en/conversation.js";
 import settings from "../webui/locales/en/settings.js";
 import nexus from "../webui/locales/en/nexus.js";
+import superagent from "../webui/locales/en/superagent.js";
 import english from "../webui/locales/en.js";
 
-const WEBUI = join(import.meta.dir, "../webui");
+const SOURCE_ROOTS = ["webui", "src"].map((directory) => join(import.meta.dir, "..", directory));
 // Keys looked up with a computed suffix: their prefix is the contract.
 const DYNAMIC_PREFIXES = ["status.", "roles.", "plugins.", "kernel_tools.", "nexus.workload_", "nexus.protocol_", "nexus.rate_", "nexus.limit_", "nexus.capability_", "nexus.fact_", "nexus.media_",
   "memory_bindings.", "terminal.", "deployment.check_", "deployment.status_", "deployment.phase_"];
 
 function files(directory) {
   return readdirSync(directory).flatMap((name) => {
+    if (name === "bundle") return [];
     const path = join(directory, name);
-    return statSync(path).isDirectory() ? files(path) : path.endsWith(".js") ? [path] : [];
+    if (statSync(path).isDirectory()) return files(path);
+    return /\.[jt]sx?$/.test(path) ? [path] : [];
   });
 }
 
@@ -50,7 +53,7 @@ test("missing application copy or interpolation fails visibly instead of printin
 
 test("the catalog parts define every key once", () => {
   const seen = new Map();
-  for (const [part, catalog] of Object.entries({ shell, conversation, settings, nexus })) {
+  for (const [part, catalog] of Object.entries({ shell, conversation, settings, nexus, superagent })) {
     for (const key of Object.keys(catalog)) {
       expect(seen.has(key) ? `${key} defined in ${seen.get(key)} and ${part}` : "").toBe("");
       seen.set(key, part);
@@ -61,7 +64,7 @@ test("the catalog parts define every key once", () => {
 
 test("every literal key the page looks up exists, and every catalog key is looked up somewhere", () => {
   const used = new Set();
-  for (const path of files(WEBUI)) {
+  for (const path of SOURCE_ROOTS.flatMap(files)) {
     if (path.includes("/locales/")) continue;
     for (const match of readFileSync(path, "utf8").matchAll(/\bt\(\s*["'`]([a-z0-9_.-]+)["'`]/g)) used.add(match[1]);
   }

@@ -1,0 +1,22 @@
+<%# locals: (back: nil) %>
+<%
+  surface = sidebar_nav_partial
+  workspace = navigation_workspace if surface == "layouts/shared/workspace_nav"
+  context = (workspace || surface == "layouts/shared/admin_nav") && content_for?(:title)
+%>
+<% if back || context %>
+  <div class="mb-5 min-w-0 items-center justify-between gap-x-6 <%= back ? "flex" : "hidden lg:flex lg:group-[.is-collapsed]/shell:hidden" %>">
+    <%= render "shared/back_navigation", **back if back %>
+    <% if context %>
+      <nav aria-label="<%= t("layouts.application.breadcrumb") %>" class="hidden min-w-0 items-center gap-2 text-sm/6 text-zinc-500 lg:flex lg:group-[.is-collapsed]/shell:hidden dark:text-zinc-400">
+        <% if workspace %>
+          <%= link_to t("layouts.application.workspaces"), workspaces_path, class: "shrink-0 hover:underline" %>
+          <% if workspace.name != content_for(:title) %><span aria-hidden="true">/</span><%= link_to workspace.name, workspace_path(workspace), class: "truncate hover:underline" %><% end %>
+        <% else %>
+          <%= link_to t("layouts.application.administration"), admin_model_usage_path, class: "shrink-0 hover:underline" %>
+        <% end %>
+        <span aria-hidden="true">/</span><span aria-current="page" class="truncate"><%= content_for(:title) %></span>
+      </nav>
+    <% end %>
+  </div>
+<% end %>

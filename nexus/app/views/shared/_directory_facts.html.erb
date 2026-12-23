@@ -1,0 +1,11 @@
+<%# locals: (facts:) %>
+<% if facts.any? %>
+  <dl class="paired-facts body-copy sm:flex sm:flex-wrap sm:gap-x-5">
+    <% facts.each do |label, value| %>
+      <div class="sm:flex sm:gap-x-1.5">
+        <dt class="text-zinc-500 wrap-anywhere dark:text-zinc-400"><%= label %></dt>
+        <dd class="min-w-0 wrap-anywhere"><%= value %></dd>
+      </div>
+    <% end %>
+  </dl>
+<% end %>

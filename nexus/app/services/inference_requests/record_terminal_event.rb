@@ -16,8 +16,8 @@ module InferenceRequests
     def call
       return false if @inference_request.nil?
 
-      InferenceRequestEvents::Append.call(
-        inference_request: @inference_request,
+      Event::Append.call(
+        host: @inference_request,
         idempotency_key: @invocation.public_id,
         items: ModelInvocations::TerminalEventItems.call(invocation: @invocation, model_change: @model_change, model_skips: @model_skips)
       )

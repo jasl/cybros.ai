@@ -78,11 +78,6 @@ extension point or a required base class. See the public
 
 ### Agent delegation
 
-- **rho-t3/** (`rho.t3`) — optional delegation to native coding harnesses (Codex,
-  Claude Code) through a T3 service over authenticated Effect RPC. rho keeps the
-  Nexus task, questions, Stop and artifacts; the harness owns its native session.
-  Disabled by default.
-
 - **rho-acp-client/** (`rho.acp-client`) — the reverse ACP direction: rho as an
   ACP *client*, delegating work to other ACP agents (`codex-acp`, `opencode acp`,
   Gemini CLI, …) through the `delegate_agent` runner tool. Child permission
@@ -106,8 +101,8 @@ cybros_agent (external SDK)
               │                ├── rho-codemode
               ├── rho-ingress-telegram
               ├── rho-acp ──► rho-acp-client
-              ├── rho-t3       ├── rho-mcp
-              └── rho-dev      └── rho-web-tools
+              └── rho-dev      ├── rho-mcp
+                               └── rho-web-tools
 ```
 
 - `rho` hard-depends on `rho-env`; everything else loads through the extension
@@ -115,8 +110,7 @@ cybros_agent (external SDK)
   so optional gems contribute tools, CLI verbs, control routes and web modules
   without changing the core.
 - Tool extensions depend only on `rho-env`; surface gems depend on `rho`;
-  `rho-t3` and `rho-acp-client` depend on both, and `rho-acp-client` also depends
-  on `rho-acp` for the wire protocol.
+  `rho-acp-client` depends on both and also depends on `rho-acp` for the wire protocol.
 
 ## Working in this monorepo
 

@@ -1,0 +1,17 @@
+<%# locals: (groups:) %>
+<ul role="list" class="flex flex-1 flex-col gap-y-8">
+  <% groups.each do |heading, items| %>
+    <li class="<%= "mt-auto" unless heading %>">
+      <% if heading %>
+        <p class="px-2 text-xs/6 font-medium text-zinc-500 dark:text-zinc-400"><%= heading %></p>
+      <% end %>
+      <ul role="list" class="space-y-0.5 <%= "mt-1" if heading %>">
+        <% items.each do |label, path, icon, active| %>
+          <li>
+            <%= render "layouts/shared/nav_link", label:, path:, icon:, active: %>
+          </li>
+        <% end %>
+      </ul>
+    </li>
+  <% end %>
+</ul>

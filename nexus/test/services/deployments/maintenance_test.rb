@@ -29,7 +29,6 @@ class Deployments::MaintenanceTest < ActiveJob::TestCase
     end
 
     assert_equal "completed", attempt.reload.status
-    assert_equal "settled", attempt.settlement_state
     assert Deployments::Maintenance.status.fetch(:drained)
     assert Deployments::Maintenance.active?
   end
@@ -126,7 +125,7 @@ class Deployments::MaintenanceTest < ActiveJob::TestCase
     assert_equal at + 2.hours + 1.minute, attempt.deadline_at
   end
 
-  test "terminal attempts awaiting late accounting do not block the execution drain" do
+  test "terminal attempts without a receipt do not block the execution drain" do
     attempt = admitted_attempt
     start(attempt)
     attempt.update!(status: "canceled")
@@ -134,7 +133,7 @@ class Deployments::MaintenanceTest < ActiveJob::TestCase
 
     status = Deployments::Maintenance.prepare
 
-    assert_equal "pending", attempt.reload.settlement_state
+    assert_equal "canceled", attempt.reload.status
     assert_equal 0, status.fetch(:model_attempts)
     assert status.fetch(:drained)
     assert_not status.fetch(:active_work)

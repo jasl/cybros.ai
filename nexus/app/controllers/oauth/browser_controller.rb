@@ -5,6 +5,8 @@ class OAuth::BrowserController < ApplicationController
   include CapabilityPageResponse
   include BooleanParameter
 
+  layout "public"
+
   VERIFIED_GRANT_CONTEXT_COOKIE_NAME = :verified_device_grant_context
   VERIFIED_GRANT_CONTEXT_COOKIE_TTL =
     DeviceAuthorization::TTL + DeviceAuthorization::TERMINAL_RETENTION

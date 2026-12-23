@@ -21,7 +21,7 @@ class Runs::ExecutionTest < ActiveJob::TestCase
     assert_equal 3, ModelInvocations::AttemptOrdinal::BUDGETS.fetch("task")
     request = invocation.content_bodies.find_by!(role: "request")
     assert_equal "make a plan",
-      request.content_body_entries.sole.content_fragment.payload.dig("parts", 0, "text")
+      request.entry_payloads.sole.dig("parts", 0, "text")
     assert_equal "queued", node(run, "write").status
 
     run_step!(run, sse_success("the plan"))
@@ -233,7 +233,7 @@ class Runs::ExecutionTest < ActiveJob::TestCase
     assert_equal "running", consumer.status
     texts = ModelInvocation.find(consumer.selected_model_invocation_id)
       .content_bodies.find_by!(role: "request")
-      .content_body_entries.map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+      .entry_payloads.map { |e| e.dig("parts", 0, "text") }
     assert_equal ["the original question", "Mock: source output", "and now summarize"],
       texts, "the source's sealed input verbatim, then its answer, then this " \
         "task's own question - the prefix extends"
@@ -514,10 +514,9 @@ class Runs::ExecutionTest < ActiveJob::TestCase
       "the wake's round is the answer now; the side's error result held nothing"
   end
 
-  test "a verified billing subject rides every step's usage receipt" do
-    run = seed(model("billed"), billing_subject: "client-x")
+  test "a billing subject tag rides every step's usage receipt" do
+    run = seed(model("billed"), billing_subject: "  client-x  ")
     assert_equal "client-x", run.billing_subject_key
-    assert_not_nil run.billing_subject_public_id
 
     start!(run)
     invocation = ModelInvocation.find(node(run, "billed").selected_model_invocation_id)
@@ -525,17 +524,17 @@ class Runs::ExecutionTest < ActiveJob::TestCase
 
     receipt = UsageRecord.find_by!(model_invocation_public_id: invocation.public_id)
     assert_equal "client-x", receipt.billing_subject_key
-    assert_equal run.billing_subject_public_id, receipt.billing_subject_public_id
   end
 
-  test "a billing subject owned by someone else refuses the create" do
-    owner_result = BillingSubjects::CreateOrVerify.call(
-      account: @account, acting_user: users(:owner), key: "owners-key"
-    )
-    assert_predicate owner_result, :verified?
+  test "a billing subject tag is shared freely across users and bounded in length" do
+    seed(model("first"), creating_user: users(:owner), billing_subject: "shared-tag")
 
-    result = create_loop(model("t"), billing_subject: "owners-key")
-    assert_equal :billing_subject_not_owned, result.outcome
+    result = create_loop(model("second"), billing_subject: "shared-tag")
+    assert_predicate result, :created?
+    assert_equal "shared-tag", result.run.billing_subject_key
+
+    too_long = create_loop(model("t"), billing_subject: "x" * (Nexus::BillingTag::MAX_LENGTH + 1))
+    assert_not_predicate too_long, :created?
   end
 
   test "cancel is the default: a settled race stops its losers, unless the author says run_out" do

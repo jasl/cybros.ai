@@ -4,6 +4,8 @@ module Rho
     # operations and records observations under the same live claim.
     class ClaimOrchestration
       POLL_SECONDS = 0.01
+      OBSERVE_INITIAL_SECONDS = 0.25
+      OBSERVE_MAX_SECONDS = 2.0
       Request = Data.define(:method, :arguments, :answer)
       private_constant :Request
 
@@ -14,6 +16,14 @@ module Rho
         @claim_token = claim_token
         @log = log
         @pending = Thread::Queue.new
+        @wake = Thread::SizedQueue.new(1)
+      end
+
+      def wake
+        @wake.push(true, true)
+        nil
+      rescue ThreadError
+        nil
       end
 
       def run(program:, runtime:)
@@ -115,11 +125,14 @@ module Rho
         end
 
         def observe(after:)
+          delay = OBSERVE_INITIAL_SECONDS
           loop do
+            @wake.pop(timeout: 0)
             read = request(:observe, after: after)
             return [read.observation.to_h] unless read.waiting?
 
-            sleep 0.25
+            wait_for_wake(delay)
+            delay = [delay * 2, OBSERVE_MAX_SECONDS].min
           end
         rescue CybrosAgent::Api::RateLimited => error
           wait_for_retry(error.retry_after)
@@ -132,6 +145,17 @@ module Rho
           raise error if trace.empty?
 
           trace
+        end
+
+        def wait_for_wake(seconds)
+          context = ExecutionContext.current
+          until_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+          loop do
+            context&.raise_if_cancelled!
+            remaining = until_at - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            break unless remaining.positive?
+            break if @wake.pop(timeout: [remaining, 0.25].min)
+          end
         end
 
         # The worker retains its live invocation while the control reactor

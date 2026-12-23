@@ -24,6 +24,14 @@ impl Conversations {
         Conversation,
         Some("conversation")
     );
+    create!(
+        import_history,
+        "import",
+        ImportConversation,
+        None,
+        Conversation,
+        Some("conversation")
+    );
     pub fn conversation(&self, id: &str) -> Result<ConversationContext> {
         Ok(ConversationContext(self.0.id(id)?))
     }
@@ -78,6 +86,11 @@ impl ConversationContext {
     );
     child!(inputs, "inputs", ConversationInputs);
     child!(links, "links", ConversationLinks);
+    child!(
+        thread_subscriptions,
+        "thread_subscriptions",
+        ThreadSubscriptions
+    );
     child!(schedules, "schedules", Schedules);
     child!(memory, "memory", Memory);
     child!(
@@ -368,4 +381,30 @@ handle!(ConversationLinkContext);
 impl ConversationLinkContext {
     get!(fetch, "", ConversationLink, Some("link"));
     command!(close, POST, "closure", ConversationLink, Some("link"));
+}
+
+handle!(ThreadSubscriptions);
+impl ThreadSubscriptions {
+    get!(
+        list,
+        "",
+        Vec<ThreadSubscription>,
+        Some("thread_subscriptions")
+    );
+    write!(
+        create,
+        POST,
+        "",
+        CreateThreadSubscription,
+        Some("thread_subscription"),
+        ThreadSubscription,
+        Some("thread_subscription")
+    );
+    pub fn subscription(&self, id: &str) -> Result<ThreadSubscriptionContext> {
+        Ok(ThreadSubscriptionContext(self.0.id(id)?))
+    }
+}
+handle!(ThreadSubscriptionContext);
+impl ThreadSubscriptionContext {
+    command!(delete, DELETE, "", Empty, None);
 }

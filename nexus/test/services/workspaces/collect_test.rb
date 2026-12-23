@@ -121,7 +121,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     assert first.more?
     assert Workspace.exists?(@workspace.id)
     assert_equal 0, StoreEntry.where(workspace_id: @workspace.id).count
-    assert_equal 3, WorkspaceCommandReceipt.where(workspace_id: @workspace.id).count
+    assert_equal 3, IdempotencyReceipt.where(workspace_id: @workspace.id).count
 
     second = Workspaces::Collect.call(budget: 3)
 
@@ -129,7 +129,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     assert second.more?,
       "a fully consumed work budget schedules one conservative continuation"
     assert Workspace.exists?(@workspace.id), "the default collection costs a separate unit before receipts"
-    assert_equal 0, WorkspaceCommandReceipt.where(workspace_id: @workspace.id).count
+    assert_equal 0, IdempotencyReceipt.where(workspace_id: @workspace.id).count
 
     third = Workspaces::Collect.call(budget: 3)
     assert_equal 1, third[:processed]
@@ -140,7 +140,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
   test "conversation receipts with collected hosts drain before their workspace" do
     collectible = create_tombstone(name: "Collected receipt hosts", at: 31.days.ago)
     insert_conversation_receipts(workspace: collectible, count: 3)
-    receipts = ConversationCommandReceipt.where(workspace: collectible)
+    receipts = IdempotencyReceipt.where(workspace: collectible)
     assert_equal 3, receipts.count, "weak host references survive host collection"
     assert_not Conversation.exists?(workspace: collectible)
 
@@ -166,8 +166,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     end
     insert_conversation_receipts(workspace: collectible, count: 3)
     remaining_receipts = -> {
-      WorkspaceCommandReceipt.where(workspace: collectible).count +
-        ConversationCommandReceipt.where(workspace: collectible).count
+      IdempotencyReceipt.where(workspace: collectible).count
     }
 
     first = Workspaces::Collect.call(budget: 3)
@@ -298,14 +297,14 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     insert_receipts(workspace: live, count: 8_000)
     insert_receipts(workspace: collectible, count: 400)
     ApplicationRecord.lease_connection.execute(
-      "ANALYZE workspaces, workspace_command_receipts"
+      "ANALYZE workspaces, idempotency_receipts"
     )
 
     source_scan = nil
     subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
       sql = payload[:sql].to_s
-      if sql.start_with?('SELECT "workspace_command_receipts"."id"') &&
-          sql.include?('"workspace_command_receipts"."workspace_id"')
+      if sql.start_with?('SELECT "idempotency_receipts"."id"') &&
+          sql.include?('"idempotency_receipts"."workspace_id"')
         source_scan ||= [sql.dup, payload.fetch(:binds).dup]
       end
     end
@@ -320,10 +319,10 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     plan = explain(*source_scan)
     assert_match(/Limit/, plan)
     assert_match(
-      /Index(?: Only)? Scan using index_workspace_command_receipts_on_workspace_id_and_id/,
+      /Index(?: Only)? Scan using index_idempotency_receipts_on_workspace_id_and_id/,
       plan
     )
-    assert_no_match(/Seq Scan on workspace_command_receipts(?:\s|$)/, plan)
+    assert_no_match(/Seq Scan on idempotency_receipts(?:\s|$)/, plan)
   end
 
   test "the conversation receipt source scan is index bounded at scale" do
@@ -333,16 +332,16 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     collectible = create_tombstone(name: "Collectible conversation receipt history", at: 31.days.ago)
     insert_conversation_receipts(workspace: live, count: 8_000)
     insert_conversation_receipts(workspace: collectible, count: 400)
-    ApplicationRecord.lease_connection.execute("ANALYZE workspaces, conversation_command_receipts")
+    ApplicationRecord.lease_connection.execute("ANALYZE workspaces, idempotency_receipts")
 
     source_scan = nil
     deletes = []
     subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
       sql = payload[:sql].to_s
-      if sql.start_with?('SELECT "conversation_command_receipts"."id"') &&
-          sql.include?('"conversation_command_receipts"."workspace_id"')
+      if sql.start_with?('SELECT "idempotency_receipts"."id"') &&
+          sql.include?('"idempotency_receipts"."workspace_id"')
         source_scan ||= [sql.dup, payload.fetch(:binds).dup]
-      elsif sql.start_with?('DELETE FROM "conversation_command_receipts"')
+      elsif sql.start_with?('DELETE FROM "idempotency_receipts"')
         deletes << sql
       end
     end
@@ -354,8 +353,8 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
 
     assert source_scan, "the collector must charge conversation receipts before parent deletion"
     assert_equal 100, result[:processed]
-    assert_equal 300, ConversationCommandReceipt.where(workspace: collectible).count
-    assert_equal 8_000, ConversationCommandReceipt.where(workspace: live).count
+    assert_equal 300, IdempotencyReceipt.where(workspace: collectible).count
+    assert_equal 8_000, IdempotencyReceipt.where(workspace: live).count
     assert_equal 1, deletes.length
     assert_no_match(/SELECT/i, deletes.sole, "applying the window deletes only materialized ids")
 
@@ -364,7 +363,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
       .select_values("EXPLAIN (ANALYZE, BUFFERS) #{sql}", "EXPLAIN", binds).join("\n")
     assert_match(/Limit .*actual .*rows=100(?:\.0+)? loops=1/, plan)
     assert_match(
-      /Index(?: Only)? Scan using index_conversation_command_receipts_on_workspace_id_and_id .*actual .*rows=100(?:\.0+)? loops=1/,
+      /Index(?: Only)? Scan using index_idempotency_receipts_on_workspace_id_and_id .*actual .*rows=100(?:\.0+)? loops=1/,
       plan
     )
     assert_match(/Index Cond: \(workspace_id = /, plan)
@@ -426,7 +425,7 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     end
 
     def create_receipt(workspace, key:)
-      WorkspaceCommandReceipt.create!(
+      IdempotencyReceipt.create!(
         account: workspace.account,
         workspace: workspace,
         acting_user: users(:owner),
@@ -440,12 +439,20 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
 
     def insert_receipts(workspace:, count:)
       now = Time.current
-      WorkspaceCommandReceipt.insert_all!(
+      acting_user_id = users(:owner).id
+      scope_key = IdempotencyReceipt.scope_key_for(
+        operation: "store_entry_create",
+        account_id: workspace.account_id,
+        workspace_id: workspace.id,
+        acting_user_id: acting_user_id
+      )
+      IdempotencyReceipt.insert_all!(
         count.times.map do |index|
           {
             account_id: workspace.account_id,
             workspace_id: workspace.id,
-            acting_user_id: users(:owner).id,
+            acting_user_id: acting_user_id,
+            scope_key: scope_key,
             operation: "store_entry_create",
             idempotency_key: "collect-plan-#{workspace.id}-#{index}",
             request_digest: "a" * 64,
@@ -462,14 +469,24 @@ class Workspaces::CollectTest < ActiveSupport::TestCase
     def insert_conversation_receipts(workspace:, count:)
       host = Conversation.create!(workspace: workspace, creating_user: users(:owner))
       accepted_at = 32.days.ago
-      ConversationCommandReceipt.insert_all!(
+      acting_user_id = users(:owner).id
+      scope_key = IdempotencyReceipt.scope_key_for(
+        operation: "input_create",
+        account_id: workspace.account_id,
+        workspace_id: workspace.id,
+        acting_user_id: acting_user_id,
+        host_type: "Conversation",
+        host_id: host.id
+      )
+      IdempotencyReceipt.insert_all!(
         count.times.map do |index|
           {
             account_id: workspace.account_id,
             workspace_id: workspace.id,
             host_type: "Conversation",
             host_id: host.id,
-            acting_user_id: users(:owner).id,
+            acting_user_id: acting_user_id,
+            scope_key: scope_key,
             operation: "input_create",
             idempotency_key: "collect-input-#{workspace.id}-#{index}",
             request_digest: "a" * 64,

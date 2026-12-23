@@ -84,9 +84,10 @@ module Rho
 
       def submit(conversation_id, text:, speaker:, idempotency_key:, mode: "queue", observe: false, model: nil, approval_mode: nil, tool_names: nil, workspace_public_id: nil, upload_public_ids: [], expected_steering_run_public_id: nil, inline: nil, deliver_at: nil)
         restored ||= false
+        target_agent = (@agent_public_id unless observe || @agent_public_id == Settings::PERSONAL_ID)
         @core.say(conversation_id, text, mode: mode, idempotency_key: idempotency_key,
           speaker_public_id: speaker, kind: ("message" if observe), model: (model unless observe), wait: false,
-          **{ to: (@agent_public_id unless observe), approval_mode: approval_mode, tool_names: tool_names,
+          **{ to: target_agent, approval_mode: approval_mode, tool_names: tool_names,
             workspace_public_id: workspace_public_id, upload_public_ids: (upload_public_ids unless upload_public_ids.empty?),
             expected_steering_run_public_id: expected_steering_run_public_id, inline: inline, deliver_at: deliver_at }.compact)
       rescue Rho::Core::Refused => error

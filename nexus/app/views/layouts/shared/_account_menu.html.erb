@@ -1,0 +1,37 @@
+<%# locals: (sidebar: false) %>
+<details class="account-menu relative <%= sidebar ? "min-w-0 flex-1" : "shrink-0" %>" data-controller="dropdown" data-action="toggle->dropdown#position resize@window->dropdown#position click@document->dropdown#close keydown.esc@document->dropdown#close">
+  <summary aria-label="<%= t("layouts.application.account_menu") %>" class="toolbar-disclosure w-full gap-2 p-1.5">
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-200 text-sm font-semibold text-zinc-700 inset-ring inset-ring-zinc-950/5 dark:bg-zinc-700 dark:text-white" aria-hidden="true"><%= Current.user&.display_name&.first&.upcase %></span>
+    <% if sidebar %>
+      <span class="min-w-0 text-start">
+        <span class="block truncate text-sm/5 font-medium"><%= Current.user&.display_name %></span>
+        <span class="block truncate text-xs/5 text-zinc-500 dark:text-zinc-400"><%= Current.identity&.email %></span>
+      </span>
+      <span class="iconify heroicons--chevron-up-16-solid ms-auto size-4 shrink-0 text-zinc-500" aria-hidden="true"></span>
+    <% end %>
+  </summary>
+  <div class="dropdown-panel w-64 max-w-[calc(100vw-2rem)] divide-y divide-zinc-950/5 dark:divide-white/5 <%= sidebar ? "menu-above start-0" : "end-0" %>">
+    <div class="px-4 py-3">
+      <p class="body-copy font-semibold text-zinc-950 wrap-anywhere dark:text-white"><%= Current.user&.display_name %></p>
+      <p class="description-text mt-0.5 wrap-anywhere"><%= Current.identity&.email %></p>
+    </div>
+    <div class="py-1" role="group" aria-label="<%= t("layouts.application.appearance") %>">
+      <p class="px-3.5 py-1.5 text-sm/5 font-medium text-zinc-500 sm:px-3 sm:text-xs/5 dark:text-zinc-400"><%= t("layouts.application.appearance") %></p>
+      <% current_theme = explicit_theme || "system" %>
+      <% %w[light dark system].each do |value| %>
+        <button type="button" class="dropdown-item group/choice justify-between" aria-pressed="<%= current_theme == value %>" data-theme-target="choice" data-theme-value-param="<%= value %>" data-action="theme#choose">
+          <%= t("layouts.application.theme_#{value}") %>
+          <span aria-hidden="true" class="iconify heroicons--check-16-solid invisible group-aria-pressed/choice:visible" data-slot="trailing"></span>
+        </button>
+      <% end %>
+    </div>
+    <div class="py-1">
+      <%= button_to session_path, method: :delete,
+            params: (request.path.start_with?(oauth_device_path) ? { return_to: request.fullpath } : {}),
+            class: "dropdown-item" do %>
+        <span class="iconify heroicons--arrow-right-start-on-rectangle-16-solid" data-slot="icon" aria-hidden="true"></span>
+        <%= t("layouts.application.sign_out") %>
+      <% end %>
+    </div>
+  </div>
+</details>

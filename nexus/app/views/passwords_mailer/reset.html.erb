@@ -1,3 +1,5 @@
-<p>
-  <%= t("passwords_mailer.reset.instructions_html", link: link_to(t("passwords_mailer.reset.reset_link"), edit_password_url(token: @identity.password_reset_token))) %>
+<h1 style="margin: 0 0 12px; font-size: 24px; line-height: 32px; font-weight: 600;"><%= t("passwords_mailer.reset.subject") %></h1>
+<p style="margin: 0; color: #3f3f46;">
+  <%= t("passwords_mailer.reset.instructions") %>
 </p>
+<%= render "layouts/mailer_action", label: t("passwords_mailer.reset.subject"), url: edit_password_url(token: @identity.password_reset_token) %>

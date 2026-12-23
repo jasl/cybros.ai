@@ -17,12 +17,10 @@ export default class extends Controller {
     this.defaultsTarget.hidden = !Object.hasOwn(this.definitionsValue, this.inheritTarget.value)
     this.factsTarget.replaceChildren(...defaults.facts.map(fact => {
       const row = document.createElement("div")
-      row.className = "min-w-0"
+      row.className = "facts-row"
       const label = document.createElement("dt")
-      label.className = "text-xs text-base-content/60 wrap-anywhere"
       label.textContent = fact.label
       const value = document.createElement("dd")
-      value.className = "mt-1 text-sm wrap-anywhere"
       value.textContent = fact.value
       row.append(label, value)
       return row

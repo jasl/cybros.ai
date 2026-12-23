@@ -145,7 +145,7 @@ class AgentAPI::V1::Workspaces::BaseController < AgentAPI::V1::BaseController
 
     # Absence is a real answer (no receipt written), but a key the caller did
     # send must fit the receipt column: 400 at the boundary, never a 500 later.
-    def optional_idempotency_key(max_bytes: WorkspaceCommandReceipt::IDEMPOTENCY_KEY_MAX_BYTES)
+    def optional_idempotency_key(max_bytes: IdempotencyReceipt::IDEMPOTENCY_KEY_MAX_BYTES)
       key = request.headers["Idempotency-Key"]
       return nil if key.blank?
       raise APIErrors::ParameterInvalid, :idempotency_key if key.bytesize > max_bytes
@@ -158,7 +158,7 @@ class AgentAPI::V1::Workspaces::BaseController < AgentAPI::V1::BaseController
       if key.blank?
         render_error(:idempotency_key_required, "Idempotency-Key header is required", status: :bad_request)
         nil
-      elsif key.bytesize > WorkspaceCommandReceipt::IDEMPOTENCY_KEY_MAX_BYTES
+      elsif key.bytesize > IdempotencyReceipt::IDEMPOTENCY_KEY_MAX_BYTES
         raise APIErrors::ParameterInvalid, :idempotency_key
       else
         key

@@ -1,5 +1,14 @@
-<% providers.each do |provider| %>
-  <%= button_to t("sso.verify_with", provider: provider.name), sso_start_path(provider),
-        params: { purpose: "reauth", action_name: action_name, target: target, return_to: return_to },
-        class: "btn btn-ghost btn-sm", form: { data: { turbo: false } } %>
+<%# locals: (providers:, action_name:, target:, return_to:) %>
+<% if providers.any? %>
+  <ul role="list" class="flex min-w-0 flex-wrap gap-2">
+    <% providers.each do |provider| %>
+      <li class="min-w-0 max-w-full">
+        <%= button_to sso_start_path(provider),
+          params: { purpose: "reauth", action_name: action_name, target: target, return_to: return_to },
+          class: "action-secondary action-small text-start", form: { data: { turbo: false } } do %>
+          <span class="min-w-0 wrap-anywhere"><%= t("sso.verify_with", provider: provider.name) %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
 <% end %>

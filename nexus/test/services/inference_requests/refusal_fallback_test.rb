@@ -63,7 +63,7 @@ class InferenceRequests::RefusalFallbackTest < ActiveJob::TestCase
     assert_equal 2, AgentAPI::InferenceRequestPresenter.full(inference_request).dig(:usage_summary, "request_count"),
       "both calls were billed"
 
-    items = inference_request.inference_request_event_items.order(:sequence).map { |item| [item.item_type, item.payload] }
+    items = inference_request.event_items.order(:sequence).map { |item| [item.item_type, item.payload] }
     assert_equal %w[text_delta rollback run_status usage text_delta run_status provider_output_item_completed usage result],
       items.map(&:first)
     assert_equal({ "status" => "queued", "model_change" => SWITCH }, items.fetch(2).last,
@@ -98,7 +98,7 @@ class InferenceRequests::RefusalFallbackTest < ActiveJob::TestCase
     fallback = ModelInvocation.where(inference_request_id: inference_request.id).order(:id).last
     assert_equal %w[queued mock-unmetered], fallback.values_at(:status, :model_ref)
     assert_equal({ "status" => "queued", "model_change" => SWITCH.merge("reason" => "provider_overloaded") },
-      inference_request.inference_request_event_items.where(item_type: "run_status").order(:sequence).last.payload)
+      inference_request.event_items.where(item_type: "run_status").order(:sequence).last.payload)
   end
 
   # A stream that fails where nothing retries it — a budget spent mid-stream — is withdrawn: the
@@ -118,7 +118,7 @@ class InferenceRequests::RefusalFallbackTest < ActiveJob::TestCase
     stream(attempt, cut)
 
     assert_equal "provider_transient_exhausted", invocation.reload.failure_reason_key
-    types = invocation.inference_request.inference_request_event_items.order(:sequence).pluck(:item_type)
+    types = invocation.inference_request.event_items.order(:sequence).pluck(:item_type)
     assert_equal %w[text_delta rollback], types.select { |type| %w[text_delta rollback].include?(type) },
       "the partial streamed, then was withdrawn"
   end
@@ -130,7 +130,7 @@ class InferenceRequests::RefusalFallbackTest < ActiveJob::TestCase
     fallback = ModelInvocation.where(inference_request_id: inference_request.id).order(:id).last
     switch = SWITCH.merge("category" => "cyber")
     assert_equal({ "status" => "queued", "model_change" => switch },
-      inference_request.inference_request_event_items.where(item_type: "run_status").sole.payload)
+      inference_request.event_items.where(item_type: "run_status").sole.payload)
 
     refuse!(admit(fallback))
     converge!(fallback)

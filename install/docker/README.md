@@ -96,7 +96,7 @@ runs Propshaft with the JS/CSS rebuild tasks disabled. The runtime image needs n
 
 rho is built on `ubuntu:26.04` by the same `install/install.sh` a person runs on a host —
 from the packaged gem trees of the checkout, into `/opt/rho` as uid 1000. It runs the complete rho application with its Local execution environment. The separate rho deployment
-guide is [Deploying rho](../../docs/rho-deploy.md). The image carries the management CLI and
+guide is [Deployment layouts](../../guides/operate/deployment-layouts.md). The image carries the management CLI and
 `rho run` alone; the verbs that operate a conversation from a terminal are `rho-dev`'s, a development gem the
 checkout's e2e supplies and no target of this Dockerfile installs (`agents/rho/rho-dev/README.md`).
 
@@ -139,17 +139,9 @@ is the base tag, checked against the manifest's `toolchains.base` at the first s
 `apt.chromium` / `apt.cowork` are the image's; `rake install:bump` refreshes mise and gh from their release
 checksum files like every other row.
 
-`toolchains.native_coding.packages` pins the native coding programs separately.
-T3 stays on an explicitly validated protocol-2 build; `install:bump` preserves
-these pins until its protocol is checked. npm verifies registry integrity and
-selects the matching native platform packages. The `rho.t3` plugin is disabled
-by default even when these programs are preinstalled. Configure and explicitly
-enable it through Settings → Plugins or the coding-agent setup commands below.
-Local mode runs T3 as one foreground process owned by rho inside the
-same container and persists native configuration under `/var/lib/rho/plugins/rho.t3`.
-Host mode connects to an explicitly configured, independently managed T3 origin.
-Follow [coding-agent setup](../stack/README.md#optional-coding-agents), including
-native login, project selection and the distinct readiness checks.
+`toolchains.native_coding.packages` pins optional CLI coding programs (`codex`,
+`claude`) in the `toolchains` target; npm verifies registry integrity and selects
+the matching native platform packages.
 
 ```
 docker build -f install/docker/Dockerfile --target browser -t rho:dev .

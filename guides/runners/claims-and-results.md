@@ -38,9 +38,14 @@ Exactly one executor may execute a parked call, decided atomically under the row
 
 A grant answers `{ task, claim: { claim_token, deadline_at } }` — the executable row beside the token. **The token rotates on every claim**, so a runner returning from the dead cannot settle over whoever holds the work. A claim stands until the park's own deadline — one clock, no lease, no heartbeat — and taking the work restarts that clock.
 
-## Extend
+## Extend and progress
 
-A claimant still at work as the deadline nears may extend it: the same clock moved, bounded and narrated as `task_deadline_extended`, never a second timer. Waiting for children or a person keeps this same claim and renewal contract.
+```http
+POST /agent_api/v1/executor/inbox/{run_public_id}/{task_key}/extend
+POST /agent_api/v1/executor/progress
+```
+
+A claimant still at work as the deadline nears may extend it with `{ claim_token, timeout_ms }`: the same clock moved, bounded and narrated as `task_deadline_extended`, never a second timer. Waiting for children or a person keeps this same claim and renewal contract. Ephemeral streaming output and timing updates use `POST /agent_api/v1/executor/progress` (`202`). Overridden kernel rows (such as `nexus.memory`) also carry a `scope` object on the inbox row so the executor can enforce bound roots.
 
 ## Read the claim
 
@@ -86,7 +91,7 @@ A claim that passes its deadline with no result is settled by the sweep accordin
 
 ## Push
 
-The executor inbox channel on `/agent_api/v1/cable` delivers `work_available` (a run, a task key and a tool name, nothing executable) and `work_canceled` to the claimant so a stopped row's handler stops with it. Keep polling while subscribed.
+The executor inbox channel on `/agent_api/v1/cable` delivers `work_available` (a run, a task key and a tool name, nothing executable) and `work_canceled` to the claimant so a stopped row's handler stops with it. Custom clients subscribing without an official SDK must answer server `ping` frames with an Action Cable `message` carrying `{"action":"pong"}` to maintain presence and keep the socket open. Keep polling while subscribed.
 
 ## Child operations
 

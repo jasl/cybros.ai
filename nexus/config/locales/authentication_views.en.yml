@@ -10,11 +10,8 @@ en:
     new:
       join_brand: Join %{brand}
       your_name: Your name
-      enter_your_display_name: Enter your display name
       password: Password
-      enter_a_password: Enter a password
       repeat_password: Repeat password
-      repeat_the_password: Repeat the password
       accept_invitation: Accept invitation
       some_fields_need_attention_before_you_can_join: Some fields need attention before you can join.
       invited_as_html: You were invited as %{role} with %{email}
@@ -23,16 +20,13 @@ en:
     acceptance:
       introduction: You have been invited to join %{account} on %{brand} as %{role}.
       accept_invitation: Accept your invitation
-      accept_before_html: >-
-        %{link} before %{expires_at}. A later invitation email carries the same reusable link and may
-        renew its expiry.
+      expires_at: This invitation expires at %{expires_at}.
       accept_before: 'Accept your invitation before %{expires_at}:'
       renewal_notice: A later invitation email carries the same reusable link and may renew its expiry.
   passwords:
     edit:
       update_your_password: Update your password
       new_password: New password
-      enter_new_password: Enter new password
       repeat_new_password: Repeat new password
       save: Save
       the_password_could_not_be_changed_check_the_highlighted: The password could not be changed — check
@@ -43,7 +37,6 @@ en:
       forgot_your_password: Forgot your password?
       back_to_sign_in: Back to sign in
       email: Email
-      enter_your_email_address: Enter your email address
       email_reset_instructions: Email reset instructions
       we_will_email_you_instructions_to_reset_it: We will email you instructions to reset it
       password_reset_by_email_is_unavailable_because_this_installation: >-
@@ -51,34 +44,28 @@ en:
         your administrator.
   passwords_mailer:
     reset:
-      reset_link: this password reset page
-      instructions_html: You can reset your password within the next 15 minutes on %{link}.
+      instructions: You can use this link to reset your password within the next 15 minutes.
       instructions_text: 'You can reset your password within the next 15 minutes on this password reset
         page: %{url}'
   sessions:
     new:
       sign_in: Sign in
       email: Email
-      enter_your_email_address: Enter your email address
       password: Password
-      enter_your_password: Enter your password
       forgot_password: Forgot password?
-      welcome_to_brand: Welcome to %{brand}
+      alternative_sign_in: Or
       sign_in_to_your_console: Sign in to your console
   setups:
     show:
       set_up_brand: Set up %{brand}
+      installation: Installation
+      administrator: Administrator
       installation_name: Installation name
       your_name: Your name
-      enter_your_display_name: Enter your display name
       email: Email
-      enter_your_email_address: Enter your email address
       password: Password
-      enter_a_password: Enter a password
       repeat_password: Repeat password
-      repeat_the_password: Repeat the password
       setup_secret: Setup secret
-      enter_the_deployment_setup_secret: Enter the deployment setup secret
       cost_unit: Cost unit
       create_installation: Create installation
       create_your_administrator_account_to_get_started: Create your administrator account to get started.
@@ -115,6 +102,13 @@ en:
           its next check.
         this_connection_is_no_longer_pending: This connection is no longer pending.
         connection_status: Connection status
+        results:
+          connected: Waiting for the program
+          consumed: Connection complete
+          expired: Request expired
+          canceled: Connection canceled
+          invalidated: Request invalidated
+          unavailable: Request unavailable
         this_subject_will_be_private_to_agents_managed_by: This %{subject} will be private to Agents managed
           by the member who connected it.
         this_subject_will_be_available_account_wide_for_authorized: This %{subject} will be available
@@ -144,12 +138,13 @@ en:
           your current role permits.
         assignment_scope_legend: Assignment scope
         connect_subject: Connect %{subject}
-        compare_the_code_below_with_the_subject_connect_only: Compare the code below with the %{subject}.
+        verify_request: Verify the device request
+        compare_the_code_below_with_the_subject_connect_only: Compare this code with the %{subject}.
           Connect only when it matches exactly.
         code_shown_by_the_subject: Code shown by the %{subject}
         connect_this_only_if_you_started_it_yourself_just: >-
           Connect this only if you started it yourself, just now, on a machine you control. Completing
-          this connection grants the %{subject} the access described above.
+          this connection grants the %{subject} the access described on this page.
         if_the_same_subject_is_already_connected_then_once: >-
           If the same %{subject} is already connected, then once this connection finishes it replaces
           the old device immediately and its credentials stop working. Work already running there cannot

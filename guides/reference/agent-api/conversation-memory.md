@@ -212,6 +212,10 @@ disables memory. Each explicit binding contains a unique `name`, `access`
 ```
 
 Use this selection in the replacement operation or at conversation creation.
+Optional `mode` selects how non-skill documents enter assembled turns: `"full"`
+(default, omitted when default) injects the newest document bodies within the
+16 KiB budget, while `"index"` injects a sorted path and byte-size directory so
+bodies load on demand through `memory_read`.
 
 Relative scope sources select a default collection. Exact sources select a
 specific collection UUID. Names match `[a-z][a-z0-9_-]{0,31}`; at most 16

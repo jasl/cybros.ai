@@ -21,14 +21,19 @@ rho run "Check this project" --output-format json --timeout 300
 | Option | Effect |
 | --- | --- |
 | `--model PROVIDER/MODEL` | Override the default model for this request |
+| `--agent NAME` | Run as a specific Bot or named Agent |
+| `--instructions TEXT` | Supply custom instructions for this request |
 | `--workspace`, `--runner`, `--dir` | Select the workspace, runner and working directory without changing defaults |
 | `-p` | Print the final answer alone |
 | `--output-format json` | Print a result document; `stream-json` prints events followed by the final result |
 | `--attach PATH` | Attach a file the daemon can read; repeatable |
 | `--code-mode` / `--no-code-mode` | Override the conversation's code-mode choice |
+| `--until CMD` / `--attempts N` | Repeat bounded attempts until `CMD` succeeds or `N` attempts are spent ([Until mode](plugins-and-code-mode.md#until-mode)) |
 | `--timeout SECONDS` | Stop waiting after the limit |
 
 Normal output includes the conversation ID so its history can be found later.
+
+On a TTY, normal text output reports `working`, then `done`, `error` or `idle` (canceled or interrupted) to terminals that understand [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status). Pipes, `-p`, JSON and stream-JSON receive only their usual output.
 
 ## Decisions
 

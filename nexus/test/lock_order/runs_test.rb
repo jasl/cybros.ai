@@ -21,7 +21,7 @@ class RunsLockOrderTest < ActiveSupport::TestCase
       assert_equal 1, Runs::ConvergeTerminalSteps.call(invocation_id: invocation.id)[:recorded]
     end
     collapsed = sequences.map { |tables| tables.chunk_while { |a, b| a == b }.map(&:first) }
-    assert_includes collapsed, %w[users runs model_invocations content_fragments event_cursors]
+    assert_includes collapsed, %w[users runs model_invocations event_cursors]
     assert_equal 1, run.tasks.sole.output_body.content_uploads.count
   end
 
@@ -69,7 +69,6 @@ class RunsLockOrderTest < ActiveSupport::TestCase
     end
 
     seen = sequences.flatten
-    assert_includes seen, "content_fragments"
     assert_includes seen, "event_cursors"
     assert_equal "dispatched", run.tasks.find_by(node_key: "probe").status,
       "the tool parks on its runner"
@@ -264,7 +263,7 @@ class RunsLockOrderTest < ActiveSupport::TestCase
 
     seen = sequences.flatten
     assert_includes seen, "content_uploads", "the commit pins the capture it binds"
-    %w[runs content_uploads tasks content_fragments].each_cons(2) do |above, below|
+    %w[runs content_uploads tasks].each_cons(2) do |above, below|
       assert_operator seen.index(above), :<, seen.index(below),
         "the commit descends #{above} before #{below}: #{seen.inspect}"
     end

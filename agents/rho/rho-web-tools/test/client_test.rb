@@ -244,9 +244,14 @@ class ClientTest < Minitest::Test
     end
   end
 
-  # A SAME-SITE HOP WITH A RETRY-AFTER that is neither seconds nor an HTTP
-  # date: httpx parses it after building the next request and before
-  # sending it, so the redirect is reported with the URL it names.
+  def test_same_site_redirects_accept_seconds_and_http_dates
+    %w[seconds date].each do |kind|
+      page = client.get("#{@site}/retry-after/#{kind}")
+      assert_equal "#{@site}/notes.txt", page.final_url
+      assert_equal 1, page.redirects
+    end
+  end
+
   def test_a_same_site_redirect_with_a_malformed_retry_after_is_reported_not_followed
     error = assert_raises(Rho::WebTools::Redirected) { client.get("#{@site}/retry-after") }
     assert_equal "redirect: #{@site}/retry-after → #{@site}/notes.txt; the server's Retry-After is not a number of " \

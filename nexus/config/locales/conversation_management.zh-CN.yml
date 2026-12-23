@@ -1,0 +1,33 @@
+zh-CN:
+  conversation_management:
+    title:
+      edit: "编辑标题"
+      explanation: "更改用于查找和辨认此会话的标题。"
+      label: "会话标题"
+      help: "最多 255 个字符。留空则显示为「无标题会话」。"
+      save: "保存标题"
+      saved: "已保存会话标题。"
+      conflict: "此表单打开后，会话发生了变化。你的标题草稿已保留。请查看当前标题和版本，再重新保存。"
+      current: "当前保存的标题"
+      current_version: "当前版本：%{version}"
+      review_version: "我已查看当前标题，想基于此版本保存草稿。"
+      archived: "请先恢复此会话，再修改其标题。"
+    archive:
+      title: "归档会话"
+      submit: "归档会话"
+      scope: "此操作会归档该会话及其子 Agent 会话。普通分支互不影响。"
+      side_effect: "此会话树中的旁支会话将被永久丢弃，未完成的工作也会停止。恢复会话时不会恢复这些旁支。"
+      accepted_work: "此会话及其子 Agent 会话中已接受的普通工作将继续，包括排队输入、审批或问题的答复，以及需要投递的结果。归档不会停止这些工作。"
+      readable: "归档后的会话仍可读取和导出。提交新输入或更改标题前请先恢复会话。费用上限仍可调整。"
+      saved: "会话已归档。已接受的普通工作仍可完成。"
+    unarchive:
+      title: "恢复会话"
+      submit: "恢复会话"
+      scope: "此操作会恢复该会话及其子 Agent 会话，以便继续使用。"
+      side_effect: "此前丢弃的旁支会话不会恢复。普通分支互不影响。"
+      no_restart: "恢复会话不会重新启动已完成或已停止的工作、恢复文件或生成新回复。"
+      saved: "已恢复会话。"
+    refusals:
+      not_found: "此会话已不可用。"
+      subagent_follows_parent: "请归档或恢复父会话，以更改此子 Agent 会话的状态。"
+      side_conversation: "旁支会话无法单独归档或恢复。"

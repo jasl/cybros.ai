@@ -103,20 +103,15 @@ do not contact a registry, run Docker, or advance an upgrade.
 - [Profile](platform-api/profile.md) — inspect the acting member and the presented
   credential's plane.
 - [Persona](platform-api/persona.md): the authenticated Human's durable prompt document.
-- [Balances and allowances](platform-api/budgets.md): own Human balance reads and current-steward Agent allowance management.
 - [Agent settings](platform-api/agents.md), [Agent API keys](platform-api/agent-api-keys.md)
   provide steward-owned connection management.
 - [Managed Runners](platform-api/runners.md): machine declarations, management scope
   and execution eligibility for Runners and Tool providers.
 - [Admin Users](platform-api/admin-users.md) — Human-authorized member removal.
 - [Admin Deployment](platform-api/admin-deployment.md) — inspect Nexus releases and accepted Nexus upgrades.
-- [Admin Budgets](platform-api/admin-budgets.md) — the budget ledger's three doors
-  (open, adjust, revoke) and the configure-once account cost unit they
-  require.
 - [Admin Models](platform-api/admin-models.md) — provider and model definitions, model
-  availability and visibility, provider enablement, and write-only API-key management.
+  availability and visibility, provider enablement, write-only API-key management, and the configure-once account cost unit.
 - [Account Retention](platform-api/retention.md) — configurable execution-detail cleanup while retaining conversation text.
-- [Admin Model Usage](platform-api/admin-model-usage.md) — recorded usage and cost statistics;
-  reports do not change budgets or settlement.
+- [Admin Model Usage](platform-api/admin-model-usage.md) — recorded usage and cost statistics.
 - [Provider subscription authorization](platform-api/provider-authorization.md): current/exact
   session reads, start/resume, explicit restart and clear through Human administration.

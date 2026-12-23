@@ -3,6 +3,17 @@ module WorkHelper
     t("work_console.statuses.#{status}")
   end
 
+  def work_status_badge(status)
+    content_tag(:span, work_status_label(status), class: status_badge_classes(status, extra: "whitespace-nowrap"))
+  end
+
+  def work_reason_label(reason)
+    key = reason.to_s
+    return t("runs_console.none") if key.blank?
+
+    t("work_console.reasons.#{key}", default: key)
+  end
+
   def work_run_title(run)
     title = run.turn.conversation.title if !run.standalone?
     title.presence || t("work_console.run_label", id: run.public_id.first(8))

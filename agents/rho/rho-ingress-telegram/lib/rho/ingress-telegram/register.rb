@@ -118,6 +118,10 @@ module Rho
     # extension ownership or sibling lineage in the channel.
     def self.agent_selector(ctx, value)
       id = String.try_convert(value).to_s.downcase
+      if id == Settings::PERSONAL_ID
+        yield({ public_id: Settings::PERSONAL_ID, audience: "owner" }) if block_given?
+        return id
+      end
       unless Settings::UUID.match?(id)
         return Rho::Daemon::Refusal.malformed(Locales::ENGLISH.fetch("agent_uuid_required"))
       end

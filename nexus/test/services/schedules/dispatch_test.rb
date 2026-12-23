@@ -63,11 +63,10 @@ class Schedules::DispatchTest < ActiveSupport::TestCase
   end
 
   test "birth reads the current parent memory and access carrier and copies its billing and eligible runner" do
-    subject = BillingSubject.create!(account: @account, owning_user: @user, key: "scheduled-work")
     runner = connect_runner(manager: users(:owner), registration_identifier: "scheduled-runner",
       assignment_scope: :account_wide).executor_access_token.executor
     @conversation = Conversation.create!(workspace: @workspace, creating_user: @user, answering_user: @agent,
-      billing_subject_key: subject.key, billing_subject_public_id: subject.public_id, default_runner_executor: runner)
+      billing_subject_key: "scheduled-work", default_runner_executor: runner)
     job = create_job!
     @conversation.update!(memory_context: { "bindings" => [] }, access_default: "read")
 
@@ -75,7 +74,7 @@ class Schedules::DispatchTest < ActiveSupport::TestCase
     child = job.reload.last_execution_conversation
     assert_equal({ "bindings" => [] }, child.memory_context)
     assert_equal "read", child.access_default
-    assert_equal [subject.key, subject.public_id], [child.billing_subject_key, child.billing_subject_public_id]
+    assert_equal "scheduled-work", child.billing_subject_key
     assert_equal runner, child.default_runner_executor
     assert child.writable_by?(@user)
     assert child.writable_by?(@agent)

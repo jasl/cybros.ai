@@ -34,14 +34,14 @@ Where a hosted platform has one *session* object, Cybros has a Conversation (the
 - **Variant** — one candidate answer for a turn. Regeneration adds a variant; editing or importing content creates one without running a model.
 - **Model round** — one model Task's request and response inside a Run. It is explanatory vocabulary, not an extra resource or another name for a Turn.
 - **Fork** — a new conversation branched from a point in history. A *side* conversation is a particular fork mode.
-- **Memory** — model-readable documents scoped to a conversation, a workspace, a person or the answering agent, separate from history and from working files.
+- **Memory** — durable `MemoryCollection` documents scoped to a conversation, a workspace, a person, the answering agent or a specific speaker (`speaker`), bound through `memory_context` and separate from history and working files.
 - **Store** — opaque JSON state an application keeps on a workspace, a conversation or its own profile.
 
 ## Models
 
 - **Model provider** — a configured lane to a model-serving backend: a cloud API, a subscription authorization or a local server.
 - **Model** — a definition with a reference such as `openrouter/provider/model`, capability declarations, context limits, optional pricing and visibility. Agents discover usable models; administrators manage them.
-- **InferenceRequest** — a direct, bounded model call outside a conversation: text, image, speech, transcription or embedding.
+- **InferenceRequest** — a direct, bounded model call outside a conversation: text, image, speech, transcription, embedding or structured decision.
 
 ## Signals
 

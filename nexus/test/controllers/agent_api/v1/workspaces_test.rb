@@ -286,29 +286,43 @@ class AgentAPI::V1::WorkspacesTest < ActionDispatch::IntegrationTest
     assert_equal({ "valid" => true }, workspace.metadata)
   end
 
-  test "PATCH renames under a required lock_version with stale and empty-change mappings" do
-    workspace = workspaces(:personal)
+  test "the human owner renames an agent workspace with a name-only PATCH and the current lock_version" do
+    workspace = workspaces(:dedicated)
+    workspace.update!(metadata: { "topic" => "research" })
+    owner = create_access_token_fixture(user: users(:owner), name: "Owner")
+    path = agent_api_v1_workspace_path(workspace)
 
-    patch agent_api_v1_workspace_path(workspace.public_id), headers: bearer(@curator),
-      params: { workspace: { name: "Renamed", lock_version: workspace.lock_version } }, as: :json
+    get path, headers: bearer(owner)
     assert_response :success
+    previous_version = response.parsed_body.dig("workspace", "lock_version")
+
+    patch path, headers: bearer(owner),
+      params: { workspace: { name: "Renamed", lock_version: previous_version } }, as: :json
+    assert_response :ok
+    updated = response.parsed_body.fetch("workspace")
+    assert_equal workspace.public_id, updated.fetch("public_id")
+    assert_equal "Renamed", updated.fetch("name")
+    assert_equal true, updated.fetch("dedicated")
+    assert_equal({ "topic" => "research" }, updated.fetch("metadata"))
+    assert_operator updated.fetch("lock_version"), :>, previous_version
     assert_equal "Renamed", workspace.reload.name
 
-    patch agent_api_v1_workspace_path(workspace.public_id), headers: bearer(@curator),
+    patch path, headers: bearer(owner),
       params: { workspace: { name: "Again" } }, as: :json
     assert_response :bad_request
     assert_equal "parameter_missing", response.parsed_body.dig("error", "code")
 
-    patch agent_api_v1_workspace_path(workspace.public_id), headers: bearer(@curator),
-      params: { workspace: { name: "Stale", lock_version: 0 } }, as: :json
+    patch path, headers: bearer(owner),
+      params: { workspace: { name: "Stale", lock_version: previous_version } }, as: :json
     assert_response :conflict
     assert_equal "stale_object", response.parsed_body.dig("error", "code")
+    assert_equal "Renamed", workspace.reload.name
 
-    patch agent_api_v1_workspace_path(workspace.public_id), headers: bearer(@curator),
-      params: { workspace: { lock_version: workspace.reload.lock_version } }, as: :json
+    patch path, headers: bearer(owner),
+      params: { workspace: { lock_version: workspace.lock_version } }, as: :json
     assert_response :unprocessable_entity
 
-    patch agent_api_v1_workspace_path(workspace.public_id), headers: bearer(@curator),
+    patch path, headers: bearer(owner),
       params: { workspace: { name: "Bad", lock_version: "abc" } }, as: :json
     assert_response :bad_request
     assert_equal "parameter_invalid", response.parsed_body.dig("error", "code")

@@ -303,6 +303,7 @@ export interface ClaimedTask {
   task: InboxTask;
   claim_token: string;
   deadline_at: string | null;
+  remaining_ms: number | null;
 }
 
 export interface ClaimStatus {
@@ -331,6 +332,7 @@ export interface TaskRealtime {
   offer_sdp: string | null;
   answer_sdp: string | null;
   max_age_ms: number;
+  ice_servers: JsonObject[] | null;
 }
 
 export interface ExecutorService {

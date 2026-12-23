@@ -33,7 +33,7 @@ module Runs
         tips = TaskResultProjection.tips(@node.run, sinks)
         tips = [@node] if tips.empty?
         ActiveRecord::Associations::Preloader.new(
-          records: tips, associations: { output_body: { content_body_entries: :content_fragment } }
+          records: tips, associations: :output_body
         ).call
         results = tips.map { |node| TaskResultProjection.call(node).merge("task" => node.node_key) }
         Result.new(text: tips.map { |tip| TaskResultEnvelope.for(tip, boundary: true) }.join("\n\n"),

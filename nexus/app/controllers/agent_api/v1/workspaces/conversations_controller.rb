@@ -71,53 +71,44 @@ class AgentAPI::V1::Workspaces::ConversationsController <
   # @response_ref (500) #/components/responses/ServerError
   # @response_ref (201) #/components/responses/AgentApiV1WorkspacesConversationsCreate
   def create
-    key = required_idempotency_key
-    return if performed?
+    create_conversation
+  end
 
-    return unless reject_explicit_nulls(:conversation, %i[metadata])
-
-    envelope = create_envelope
-    return unless principals_distinct(envelope["access"])
-
-    outcome = ConversationCommandReceipt::Idempotent.call(
-      account: current_account,
-      workspace: @workspace,
-      acting_user: acting_user,
-      operation: :conversation_create,
-      idempotency_key: key,
-      request_digest: ConversationCommandReceipt.digest_for(
-        operation: :conversation_create, envelope: envelope
-      ),
-    ) do
-      result = ::Conversations::Create.call(::Conversations::Create::Command.new(
-        workspace: @workspace,
-        creating_user: acting_user,
-        title: envelope["title"],
-        cost_limit: envelope["cost_limit"],
-        metadata: envelope["metadata"],
-        billing_subject: envelope["billing_subject"],
-        default_runner_executor_public_id: envelope["default_runner_executor_public_id"],
-        answering_user_public_id: envelope["answering_user_public_id"],
-        access: envelope["access"],
-        memory_context: envelope["memory_context"],
-      ))
-      case result.outcome
-      when :accepted
-        ConversationCommandReceipt::Idempotent::Success.new(
-          status: 201,
-          body: { conversation: AgentAPI::ConversationPresenter.full(result.value, acting_user: acting_user) },
-          host: result.value,
-        )
-      else
-        result
-      end
+  # @oas_include
+  # @summary Import conversation history
+  # @tags Member, conversations
+  # @parameter workspace_public_id(path) [!String] Public UUIDv7. format: (uuid)
+  # @parameter_ref #/components/parameters/IdempotencyKey
+  # @request_body_ref #/components/requestBodies/ConversationHistoryImport
+  # @response_ref (400) #/components/responses/APIError
+  # @response_ref (401) #/components/responses/APIError
+  # @response_ref (403) #/components/responses/APIError
+  # @response_ref (404) #/components/responses/APIError
+  # @response_ref (409) #/components/responses/APIError
+  # @response_ref (413) #/components/responses/APIError
+  # @response_ref (422) #/components/responses/APIError
+  # @response_ref (429) #/components/responses/APIError
+  # @response_ref (500) #/components/responses/ServerError
+  # @response_ref (201) #/components/responses/AgentApiV1WorkspacesConversationsCreate
+  def import_history
+    unless Hash.try_convert(request.parameters.fetch("conversation", {}))
+      raise APIErrors::ParameterInvalid, :conversation
     end
+    raw = Array.try_convert(params[:history])
+    raise APIErrors::ParameterInvalid, :history unless raw
+    return render_refusal(:content_items_too_many) if raw.size > ::Conversations::HistoryImport::MAX_TURNS
 
-    # Replay renders only through the caller's current scope: a tombstone
-    # — or a level of `none` — conceals it like absence.
-    render_idempotent_outcome(outcome) do |receipt|
-      Conversation.visible_to(acting_user, workspace: @workspace).exists?(id: receipt.host_id)
+    rows = params.slice(:history).permit(history: [[:role, :content, :prompt, :visibility, :created_at, :status]]).fetch(:history)
+    # Strong Parameters drops non-object rows and nonpermitted fields.
+    unless rows.size == raw.size && rows.zip(raw).all? { |row, original| row.keys.sort == original.keys.sort }
+      raise APIErrors::ParameterInvalid, :history
     end
+    history = rows.map(&:to_h)
+    return render_refusal(:content_too_large) unless Nexus::SizeBounds.json_within?(:snapshot_bound, history)
+
+    create_conversation(history: history)
+  rescue ::Conversations::HistoryImport::Invalid => error
+    render_refusal(error.code)
   end
 
   # @oas_include
@@ -195,6 +186,58 @@ class AgentAPI::V1::Workspaces::ConversationsController <
   end
 
   private
+
+    def create_conversation(history: nil)
+      key = required_idempotency_key
+      return if performed?
+
+      return unless reject_explicit_nulls(:conversation, %i[metadata])
+
+      envelope = create_envelope
+      envelope["history"] = history if history
+      return unless principals_distinct(envelope["access"])
+
+      outcome = IdempotencyReceipt::Idempotent.call(
+        account: current_account,
+        workspace: @workspace,
+        acting_user: acting_user,
+        operation: :conversation_create,
+        idempotency_key: key,
+        request_digest: IdempotencyReceipt.digest_for(
+          operation: :conversation_create, envelope: envelope
+        ),
+      ) do
+        result = ::Conversations::Create.call(::Conversations::Create::Command.new(
+          workspace: @workspace,
+          creating_user: acting_user,
+          title: envelope["title"],
+          cost_limit: envelope["cost_limit"],
+          metadata: envelope["metadata"],
+          billing_subject: envelope["billing_subject"],
+          default_runner_executor_public_id: envelope["default_runner_executor_public_id"],
+          answering_user_public_id: envelope["answering_user_public_id"],
+          access: envelope["access"],
+          memory_context: envelope["memory_context"],
+        ))
+        case result.outcome
+        when :accepted
+          ::Conversations::HistoryImport.call(result.value, history) if history
+          IdempotencyReceipt::Idempotent::Success.new(
+            status: 201,
+            body: { conversation: AgentAPI::ConversationPresenter.full(result.value, acting_user: acting_user) },
+            host: result.value,
+          )
+        else
+          result
+        end
+      end
+
+      # Replay renders only through the caller's current scope: a tombstone
+      # — or a level of `none` — conceals it like absence.
+      render_idempotent_outcome(outcome) do |receipt|
+        Conversation.visible_to(acting_user, workspace: @workspace).exists?(id: receipt.host_id)
+      end
+    end
 
     # Fetch-then-permit, not `expect`: a body with no typed fields is an
     # untitled conversation — the ordinary case — and `expect` 400s it. The

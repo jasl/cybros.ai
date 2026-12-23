@@ -46,7 +46,7 @@ class Conversations::InputsAttachmentsTest < ActiveSupport::TestCase
     }.merge(overrides)))
   end
 
-  def payloads(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload }
+  def payloads(body) = body.entry_payloads
 
   test "text and attachments compose one parts entry, bound and projected as the words" do
     one = upload("one.png")

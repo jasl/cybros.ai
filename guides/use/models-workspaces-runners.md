@@ -13,7 +13,7 @@ In the stack, prefix commands with `./cybros rho`. Examples below use the instal
 
 ## Models
 
-Use an available reference from `rho models`, or choose it under **Settings › Defaults › Default model** in the browser. Saving applies the default immediately and overrides the initial `RHO_DEFAULT_MODEL` value. An [Agent Preset](agent-presets.md) can select another initial model and an independent ordered fallback list. Model availability comes from Nexus; provider credentials, visibility and limits are administered there (see [Models and providers](../operate/models-and-providers.md)). Configured availability does not guarantee that a provider request succeeds; the first real conversation does.
+Use an available reference from `rho models`, or choose it under **Settings › Defaults › Default model** in the browser. Saving applies the default immediately and overrides the initial `RHO_DEFAULT_MODEL` value; you can also configure an ordered **Fallback models** list there. An [Agent Preset](agent-presets.md) can select another initial model and an independent fallback list. Model availability comes from Nexus: you can administer provider credentials, discovery, visibility, limits and connection tests directly from rho's **Nexus** sidebar page (`/panels/nexus`) when signed in as a Nexus administrator, or in the Nexus browser console (see [Models and providers](../operate/models-and-providers.md)). Configured availability does not guarantee that a provider request succeeds; the first real conversation does.
 
 `--model PROVIDER/MODEL` overrides the default for one terminal request.
 
@@ -39,6 +39,8 @@ The Runner list contains only environments this rho instance may use. Its bundle
 ```sh
 rho runners use RUNNER_ID
 rho runners use --none
+rho set_default_runner CONVERSATION_ID RUNNER_ID
+rho env /path/on/local/runner
 ```
 
 These settings affect new conversations. Selecting another runner does not transfer files. `--none` clears the saved choice: rho then uses its Local environment.

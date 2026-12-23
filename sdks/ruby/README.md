@@ -1479,7 +1479,7 @@ synthesis of that work's result before the owning reply becomes final.
 all-work completion rule. Task and graph reads expose the resolved `lifetime`.
 A `delegation_task` represents a turn-owned spawned child's original report;
 it is readable and cancelable, but cannot be authored, resolved, or retried
-as execution. See [orchestration](../../docs/orchestration.md).
+as execution. See [orchestration](../../guides/build/orchestration.md).
 
 These steps also accept inherited `wake: "auto" | "passive"`. The default
 `auto` starts a reply for results mailed after final delivery. `passive` records
@@ -1778,7 +1778,7 @@ turn (never loosens it). `prompt_template` is the assembly template
 `variables` with defaults — REQUIRED under `assembly` (422
 `validation_failed` naming the JSON-pointer path of a fault), stored unread
 under any other word; it may be omitted (nil) when the word is `default` or
-`raw`. The grammar is the kernel's ([Conversations](../../guides/reference/agent-api/conversations.md#the-assembly-template--your-own-order));
+`raw`. The grammar is the kernel's ([Prompt assembly](../../guides/reference/agent-api/prompt-assembly.md#the-assembly-template));
 the SDK carries it opaque and reads it back as a frozen snapshot.
 
 `mcp_tools` contains exact imports with `connection_public_id`, remote
@@ -1808,7 +1808,7 @@ a slot. Named Agents keep their own separate declaration commands.
 `pre_compact`, `post_compact`, and `stop` to external tools with finite timeouts.
 Only Stop can request bounded continuation with feedback. The SDK transports
 this configuration unchanged; Nexus owns its validation and execution.
-See [lifecycle hooks](../../docs/lifecycle-hooks.md) for the result protocol.
+See [lifecycle hooks](../../guides/build/lifecycle-hooks.md) for the result protocol.
 
 `memory_context_limit` caps future execution's memory roots using the same
 binding grammar as a conversation's selection. `nil` declares no profile cap;
@@ -1866,7 +1866,7 @@ then receives the stable entry points; search returns the exact frozen schema
 and route, and call accepts `{name, input}` through ordinary task execution and
 approval. The annotation never reaches a provider and never changes authority.
 If a narrowed tool set omits either entry point, Nexus exposes all selected
-schemas directly. See [the tool discovery contract](../../guides/reference/agent-api/runs.md#tool-search-and-deferred-calls).
+schemas directly. See [the tool discovery contract](../../guides/reference/agent-api/run-tools.md#tool-search-and-deferred-calls).
 
 An Agent declares persistent named Agent identities through
 `client.profile.agents`: `declare(name:, scope:,
@@ -2079,7 +2079,7 @@ The credential and all refresh operations remain Nexus-owned.
 `PlatformClient` exposes no workspaces, conversations or InferenceRequests. To exercise a
 model, use an independently authenticated member client or an agent.
 
-### Agent administration, budgets and deployment
+### Agent administration, usage and deployment
 
 The Platform client manages stewarded Agent identities and their credentials.
 It can also manage the saved configuration of main and named Agents after the
@@ -2109,39 +2109,12 @@ documents. Applications publish configuration through `client.profile.declare_co
 editors and Presets belong to the application. Later declarations do not rewrite
 accepted execution snapshots. See [Agent configuration](../../guides/operate/configure-an-agent.md).
 
-Budgets keep exact amounts as decimal strings and require caller-owned operation
-keys. The usage report is a separate read over statistics.
+Usage reports and analyses keep exact monetary amounts as decimal strings:
 
 ```ruby
-budgets = platform.budgets(human_public_id)
-opened = budgets.open(amount: "10.000000000000000001", starts_at: "2026-10-15T00:00:00Z",
-  expires_at: nil, idempotency_key: open_key)
-budgets.adjust(opened.public_id, kind: "credit", amount: "1.25", idempotency_key: credit_key)
-budgets.revoke(opened.public_id, reason: "Finished", idempotency_key: revoke_key)
 report = platform.model_usage.report(from: "2026-10-15T00:00:00Z", to: "2026-10-16T00:00:00Z",
   unit: "hour", provider_id: "provider")
 report.totals.cost_amount
-```
-
-`platform.budgets(human_public_id)` is administrator management of a Human's
-amount windows. A current Human steward uses
-`platform.agents.agent(agent_public_id).budgets` for an Agent allowance, including
-a named Agent. Both handles expose `list`, `fetch`, `entries`, `open`, `adjust`,
-and `revoke`. Administrator status does not grant Agent allowance management.
-
-The self views `platform.profile.budgets` and `client.profile.budgets` expose only
-`list`, `fetch`, and `entries`. A member Agent reads its own allowance. A list
-returns `current_budget` independently of its historical `items` and
-`next_after`; no current window is `nil`. Detail reads return `budget` and
-`measured_at`. Ledger entries carry UUIDs, exact amounts, actor and reason,
-without usage identities or kernel operation keys. The existing adjustment
-response retains its command entry's operation key.
-
-```ruby
-overview = client.profile.budgets.list(limit: 10, order: "desc")
-overview.current_budget&.headroom
-detail = client.profile.budgets.fetch(budget_id)
-ledger = client.profile.budgets.entries(budget_id, after: cursor, limit: 25)
 analysis = client.work.analysis(workspace_public_id: workspace_id,
   from: "2026-10-15T00:00:00Z", to: "2026-10-16T00:00:00Z",
   group_by: "provider_id", rank_by: "request_count", limit: 10)
@@ -2351,7 +2324,7 @@ half alone. How an application applies a row: `tool_style` +
 row may carry a per-model text when a smoke on the strong models shows it
 helps. A floor resolves to `default`, whose texts stay empty. Candidates
 are NOT in the gem: they live in the e2e harness
-(`e2e/evals/candidates/<row>.yml`, `{id, kind, value | text | recut |
+(`e2e/products/evals/candidates/<row>.yml`, `{id, kind, value | text | recut |
 entry, seed}`), and the loader has no `candidates` grammar; how the
 September 2026 candidates were read is the evals runbook's record
 (`docs/evals-runbook.md`, §7a).

@@ -23,7 +23,7 @@ Tools the kernel serves itself. A kernel tool has a canonical `source.category.n
 | `nexus.memory.delete` | `memory_delete` | Delete a memory document |
 | `nexus.image.generate` | `image_generate` | Generate or edit images with the execution's captured image model |
 | `nexus.schedules.read` | `read_schedules` | List, inspect and read execution history of this conversation's schedules |
-| `nexus.schedules.manage` | `manage_schedule` | Create, edit, pause, resume or cancel this conversation's schedules |
+| `nexus.schedules.manage` | `manage_schedule` | Create, edit, pause, resume or cancel this conversation's schedules, or override the current scheduled run's wake via `set_result_wake` |
 | `nexus.tools.search` | `tool_search` | Search this execution's available tools and skills by name, task words, or runner and tool name |
 | `nexus.tools.call` | `tool_call` | Invoke an exact callable discovered by search, including deferred schemas |
 | `nexus.runners.list` | `runners_list` | The runners this execution may address, with their environment facts |
@@ -34,9 +34,9 @@ New directly addressed `send`, `request` and `spawn` calls obey the recipient Ag
 
 The memory family is the one overridable family: a tool provider may take it over under the workspace's explicit opt-in, and must take the whole family.
 
-Every kernel tool crosses the approval stage like any other; `ask`, the memory tools and `delegate_task` are commonly allowed by rule. Model-authored branches do not receive the graph-building `task` capability, so delegation from a model has one level; `spawn` remains available and its children can delegate further.
+Every kernel tool crosses the approval stage like any other; `ask`, the memory tools and `delegate_task` are commonly allowed by rule. Model-authored branches inherit `delegate_task` when declared (unless narrowed out) without a kernel depth limit, alongside `spawn`.
 
-Each tool's exact schema, the alias grammar and the import rules are in [Run tools](agent-api/run-tools.md#the-kernel-tool-catalog); the orchestration tools' semantics are in [Run orchestration](agent-api/run-orchestration.md#the-seven-tools).
+Each tool's exact schema, the alias grammar and the import rules are in [Run tools](agent-api/run-tools.md#the-kernel-tool-catalog); the orchestration tools' semantics are in [Run orchestration](agent-api/run-orchestration.md#the-nine-tools).
 
 `session_search` combines archive, auxiliary-conversation and default-answerer
 filters within one Workspace. Its results carry the exact candidate UUID, field

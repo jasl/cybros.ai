@@ -1,0 +1,124 @@
+module CybrosAgent
+  module Api
+    module ProactiveProjections
+      include WorkspaceProjections
+      include Fields
+    end
+
+    class ThreadSubscription < Data
+      attr_reader public_id: String
+      attr_reader conversation_public_id: String
+      attr_reader source_key: String
+      attr_reader thread_key: String
+      attr_reader mode: String
+      attr_reader stopped_at: String?
+      attr_reader created_at: String
+
+      def self.new: (public_id: String, conversation_public_id: String, source_key: String, thread_key: String, mode: String, stopped_at: String?, created_at: String) -> instance
+      def self.[]: (public_id: String, conversation_public_id: String, source_key: String, thread_key: String, mode: String, stopped_at: String?, created_at: String) -> instance
+      def self.members: () -> [:public_id, :conversation_public_id, :source_key, :thread_key, :mode, :stopped_at, :created_at]
+      def members: () -> [:public_id, :conversation_public_id, :source_key, :thread_key, :mode, :stopped_at, :created_at]
+    end
+
+    class ExternalTrigger < Data
+      attr_reader public_id: String
+      attr_reader source_key: String
+      attr_reader external_id: String
+      attr_reader thread_key: String?
+      attr_reader actor_id: String?
+      attr_reader actor_kind: String
+      attr_reader addressed: bool
+      attr_reader disposition: Hash[String, untyped]
+      attr_reader created_at: String
+
+      def self.new: (public_id: String, source_key: String, external_id: String, thread_key: String?, actor_id: String?, actor_kind: String, addressed: bool, disposition: Hash[String, untyped], created_at: String) -> instance
+      def self.[]: (public_id: String, source_key: String, external_id: String, thread_key: String?, actor_id: String?, actor_kind: String, addressed: bool, disposition: Hash[String, untyped], created_at: String) -> instance
+      def self.members: () -> [:public_id, :source_key, :external_id, :thread_key, :actor_id, :actor_kind, :addressed, :disposition, :created_at]
+      def members: () -> [:public_id, :source_key, :external_id, :thread_key, :actor_id, :actor_kind, :addressed, :disposition, :created_at]
+    end
+
+    class TriggerIngestion < Data
+      attr_reader outcome: String
+      attr_reader trigger: ExternalTrigger
+      attr_reader fanned_out_conversation_public_ids: Array[String]
+      attr_reader routed_conversation_public_id: String?
+
+      def self.new: (outcome: String, trigger: ExternalTrigger, fanned_out_conversation_public_ids: Array[String], routed_conversation_public_id: String?) -> instance
+      def self.[]: (outcome: String, trigger: ExternalTrigger, fanned_out_conversation_public_ids: Array[String], routed_conversation_public_id: String?) -> instance
+      def self.members: () -> [:outcome, :trigger, :fanned_out_conversation_public_ids, :routed_conversation_public_id]
+      def members: () -> [:outcome, :trigger, :fanned_out_conversation_public_ids, :routed_conversation_public_id]
+    end
+
+    class TriggerHandback < Data
+      attr_reader queued: bool
+      attr_reader disposition: Hash[String, untyped]
+
+      def self.new: (queued: bool, disposition: Hash[String, untyped]) -> instance
+      def self.[]: (queued: bool, disposition: Hash[String, untyped]) -> instance
+      def self.members: () -> [:queued, :disposition]
+      def members: () -> [:queued, :disposition]
+    end
+
+    class OutboxMessage < Data
+      attr_reader public_id: String
+      attr_reader conversation_public_id: String?
+      attr_reader channel_key: String
+      attr_reader thread_key: String
+      attr_reader purpose: String
+      attr_reader status: String
+      attr_reader body: String
+      attr_reader metadata: Hash[String, untyped]
+      attr_reader attempts_count: Integer
+      attr_reader last_error: String?
+      attr_reader dropped_reason: String?
+      attr_reader next_attempt_at: String?
+      attr_reader sent_at: String?
+      attr_reader dropped_at: String?
+      attr_reader created_at: String
+
+      def self.new: (public_id: String, conversation_public_id: String?, channel_key: String, thread_key: String, purpose: String, status: String, body: String, metadata: Hash[String, untyped], attempts_count: Integer, last_error: String?, dropped_reason: String?, next_attempt_at: String?, sent_at: String?, dropped_at: String?, created_at: String) -> instance
+      def self.[]: (public_id: String, conversation_public_id: String?, channel_key: String, thread_key: String, purpose: String, status: String, body: String, metadata: Hash[String, untyped], attempts_count: Integer, last_error: String?, dropped_reason: String?, next_attempt_at: String?, sent_at: String?, dropped_at: String?, created_at: String) -> instance
+      def self.members: () -> [:public_id, :conversation_public_id, :channel_key, :thread_key, :purpose, :status, :body, :metadata, :attempts_count, :last_error, :dropped_reason, :next_attempt_at, :sent_at, :dropped_at, :created_at]
+      def members: () -> [:public_id, :conversation_public_id, :channel_key, :thread_key, :purpose, :status, :body, :metadata, :attempts_count, :last_error, :dropped_reason, :next_attempt_at, :sent_at, :dropped_at, :created_at]
+    end
+
+    class ThreadSubscriptionsContext
+      include ProactiveProjections
+
+      def initialize: (dispatch: untyped, path: String) -> void
+      def list: () -> Array[ThreadSubscription]
+      def create: (source_key: String, thread_key: String, ?mode: String) -> ThreadSubscription
+      def delete: (String public_id) -> nil
+    end
+
+    class TriggersContext
+      include ProactiveProjections
+
+      def initialize: (dispatch: untyped, path: String) -> void
+      def create: (source_key: String, external_id: String, ?thread_key: String?, ?text: String?, ?actor_id: String?, ?actor_kind: String, ?addressed: bool, ?delivery_mode: String?, ?router_conversation_public_id: String?, ?model: String?, ?payload: Hash[untyped, untyped]) -> TriggerIngestion
+      def handback: (String trigger_public_id, conversation_public_id: String, reason: String, ?router_conversation_public_id: String?, ?model: String?) -> TriggerHandback
+    end
+
+    class OutboxMessagesContext
+      include ProactiveProjections
+
+      class Created < Data
+        attr_reader outbox_message: OutboxMessage
+        attr_reader replayed: bool
+
+        def self.new: (outbox_message: OutboxMessage, replayed: bool) -> instance
+        def self.[]: (outbox_message: OutboxMessage, replayed: bool) -> instance
+        def self.members: () -> [:outbox_message, :replayed]
+        def members: () -> [:outbox_message, :replayed]
+        def replayed?: () -> bool
+        def public_id: () -> String
+      end
+
+      def initialize: (dispatch: untyped, path: String) -> void
+      def list: (?channel_key: String?, ?limit: Integer?) -> Array[OutboxMessage]
+      def claim: (?channel_key: String?, ?limit: Integer?, ?lease_seconds: Integer?) -> Array[OutboxMessage]
+      def create: (channel_key: String, thread_key: String, body: String, idempotency_key: String, ?purpose: String, ?conversation_public_id: String?, ?metadata: Hash[untyped, untyped]) -> Created
+      def settle: (String outbox_message_public_id, action: String, ?error: String?, ?reason: String?) -> OutboxMessage
+    end
+  end
+end

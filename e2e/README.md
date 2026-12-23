@@ -209,6 +209,13 @@ provider and requires the Nexus, rho and E2E bundles, PostgreSQL, Bun and Chrome
 It needs no Docker image or separate cmctl bundle. CI saves the complete smoke
 log and any failure diagnostics, and bounds the job at ten minutes.
 
+GitLab runs the same smoke checks on Docker runners. Each job has 30 minutes
+including dependency installation. The smoke task gets 540 seconds for startup
+and journeys plus 60 seconds for cleanup. For protocol smoke, `agent_sdk_rust`
+publishes the locked Rust driver as a pipeline artifact. The browser job builds
+the TypeScript SDK and sets `E2E_SDK_DRIVERS_PREPARED=1` so the harness uses
+both builds without needing Cargo in the browser image.
+
 The smoke harness checks product contract fixtures, tool declarations and rule
 grammar, fake-provider wire behavior, process deadlines/cleanup, isolated boot
 configuration, failure capture and the test-world manifest. Benchmark, evaluation

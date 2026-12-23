@@ -1,0 +1,149 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "../**/*.{ts,tsx}";
+
+@theme {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+
+  --color-canvas: var(--bg);
+  --color-surface: var(--layer-1);
+  --color-surface-2: var(--layer-2);
+  --color-surface-3: var(--layer-3);
+  --color-module: var(--module);
+  --color-rail: var(--sidebar);
+  --color-elevated: var(--elevated);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-inverse: var(--ink-on-ink);
+
+  --color-line-subtle: var(--line-1);
+  --color-line: var(--line-2);
+  --color-line-strong: var(--line-3);
+  --color-stroke: var(--line-4);
+
+  --color-brand: var(--accent);
+  --color-brand-soft: var(--accent-soft);
+  --color-brand-ink: var(--ink-on-accent);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--bad);
+  --color-danger-soft: var(--bad-soft);
+
+  --color-hover: var(--hover);
+  --color-hover-strong: var(--hover-strong);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-active: var(--nav-active);
+}
+
+/* Scoped tactile surface & micro-interaction refinements for React Superagent workbenches */
+.sa-workbench {
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--content-size, 14px);
+  line-height: 1.5;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(900px 360px at 85% -10%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%),
+    var(--bg);
+}
+
+.sa-hairline {
+  box-shadow: var(--elev-panel);
+}
+
+.sa-card {
+  background: var(--layer-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.sa-card--interactive:hover {
+  border-color: var(--line-4);
+}
+
+.sa-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-3);
+  background: var(--module);
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@keyframes sa-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sa-animate-in {
+  animation: sa-fade-up 0.18s var(--ease) both;
+}
+
+@keyframes sa-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+
+.sa-live-dot {
+  animation: sa-pulse-dot 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-animate-in,
+  .sa-live-dot {
+    animation: none;
+  }
+}
+
+/* Dialog backdrop for modal drawers and Command Palette */
+dialog.sa-dialog {
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-xl);
+  background: var(--layer-1);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+  padding: 0;
+  max-width: min(640px, calc(100vw - 24px));
+  width: 100%;
+  margin: auto;
+}
+
+dialog.sa-dialog::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+}

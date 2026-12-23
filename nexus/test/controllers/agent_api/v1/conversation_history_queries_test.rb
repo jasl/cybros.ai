@@ -129,7 +129,7 @@ class AgentAPI::V1::ConversationHistoryQueriesTest < ActionDispatch::Integration
     end
 
     def attachment_queries(&block)
-      read_queries(&block).grep(/FROM "(?:content_body_entries|content_fragments)"/)
+      read_queries(&block).grep(/FROM "(?:content_bodies|content_body_uploads|content_uploads)"/)
     end
 
     def complete_reply(label, rounds:, answer: "#{label} answer")

@@ -19,6 +19,18 @@ class InvitationMailerTest < ActionMailer::TestCase
 
     token = email.text_part.body.to_s[/join\?token=([^\s"&]+)/, 1]
     assert_equal invitation, Invitation.find_by_acceptance_token(CGI.unescape(token))
+
+    I18n.with_locale(:"zh-CN") do
+      localized = InvitationMailer.acceptance(invitation.public_id)
+      html = Nokogiri::HTML(localized.html_part.body.decoded)
+      assert_equal "zh-CN", html.at_css("html")["lang"]
+      assert_equal ["接受邀请"], html.css("a").map(&:text)
+      destination = URI.parse(html.at_css("a")["href"])
+      assert_equal "/join", destination.path
+      assert_equal invitation, Invitation.find_by_acceptance_token(URI.decode_www_form(destination.query).to_h.fetch("token"))
+      assert_includes localized.text_part.body.decoded, destination.to_s
+      assert_includes html.text, I18n.l(invitation.expires_at, format: :long)
+    end
   end
 
   test "a job whose invitation is gone sends nothing" do

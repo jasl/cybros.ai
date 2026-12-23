@@ -3,7 +3,6 @@ require "fileutils"
 require "tmpdir"
 require_relative "packages/manifest"
 require_relative "packages/selection"
-require_relative "packages/legacy"
 require_relative "packages/check"
 
 module Rho

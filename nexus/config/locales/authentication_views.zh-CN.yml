@@ -1,0 +1,125 @@
+zh-CN:
+  invitation_acceptances:
+    invalid:
+      invitation_unavailable: "邀请不可用"
+      back_to_sign_in: "返回登录"
+      this_invitation_is_invalid_or_has_expired: "此邀请无效或已过期"
+      ask_your_administrator_for_a_valid_invitation_link: "请向管理员索取有效的邀请链接。"
+    new:
+      join_brand: "加入 %{brand}"
+      your_name: "你的姓名"
+      password: "密码"
+      repeat_password: "确认密码"
+      accept_invitation: "接受邀请"
+      some_fields_need_attention_before_you_can_join: "请检查标出的字段，再接受邀请。"
+      invited_as_html: "你受邀以 %{role} 身份加入，电子邮件地址为 %{email}"
+      join_account: "加入 %{account}"
+  invitation_mailer:
+    acceptance:
+      introduction: "你受邀以 %{role} 身份加入 %{brand} 上的 %{account}。"
+      accept_invitation: "接受邀请"
+      expires_at: "此邀请将于 %{expires_at} 到期。"
+      accept_before: "请在 %{expires_at} 前接受邀请："
+      renewal_notice: "后续邀请邮件使用相同的链接，并可能延长其有效期。"
+  passwords:
+    edit:
+      update_your_password: "更新密码"
+      new_password: "新密码"
+      repeat_new_password: "再次输入新密码"
+      save: "保存"
+      the_password_could_not_be_changed_check_the_highlighted: "无法更改密码。请检查下方标出的字段。"
+      choose_a_new_password_of_at_least_minimum_characters: "请设置至少包含 %{minimum} 个字符的新密码"
+    new:
+      forgot_your_password: "忘记密码？"
+      back_to_sign_in: "返回登录"
+      email: "电子邮件"
+      email_reset_instructions: "发送重置说明"
+      we_will_email_you_instructions_to_reset_it: "我们会通过电子邮件发送重置密码的说明"
+      password_reset_by_email_is_unavailable_because_this_installation: "此安装实例未配置出站邮件，无法通过邮件重置密码。请联系管理员。"
+  passwords_mailer:
+    reset:
+      instructions: "你可在接下来的 15 分钟内通过此链接重置密码。"
+      instructions_text: "你可在接下来的 15 分钟内通过此页面重置密码：%{url}"
+  sessions:
+    new:
+      sign_in: "登录"
+      email: "电子邮件"
+      password: "密码"
+      forgot_password: "忘记密码？"
+      alternative_sign_in: "或"
+      sign_in_to_your_console: "登录你的控制台"
+  setups:
+    show:
+      set_up_brand: "设置 %{brand}"
+      installation: "安装实例"
+      administrator: "管理员"
+      installation_name: "安装实例名称"
+      your_name: "你的姓名"
+      email: "电子邮件"
+      password: "密码"
+      repeat_password: "确认密码"
+      setup_secret: "安装密钥"
+      cost_unit: "费用单位"
+      create_installation: "创建安装实例"
+      create_your_administrator_account_to_get_started: "请先创建管理员账号。"
+      some_fields_need_attention_before_the_installation_can_be: "请检查标出的字段，再创建安装实例。"
+      advanced_options: "高级选项"
+      usage_costs_use_usd_by_default_choose_another_unit: "用量费用默认以美元计价。请仅在模型定价使用其他单位时选用该单位。此设置只能设置一次，%{brand} 不会换算单位。"
+  oauth:
+    authorizations:
+      show:
+        sign_in_to_your_application: "登录你的应用"
+        the_application_can_use_your_personal_brand_settings_if: "此应用可以访问你在 %{brand} 中的个人设置。若你是管理员，它也可以代你管理此安装实例。"
+        this_also_connects_the_application_to_your_agent_or: "此操作也会将应用连接到你的 Agent 或 Runner。重新连接会替换旧凭据，使用原连接运行中的工作可能需要处理。"
+        your_existing_agent_and_runner_connection_will_keep_running: "现有的 Agent 和 Runner 连接会继续运行。"
+        make_this_runner_available_to_this_installation_s_agents: "允许此安装实例中的 Agent 使用此 Runner"
+        cancel: "取消"
+        continue: "继续"
+        continue_as_html: "以 %{name} 的身份继续。"
+    device_grants:
+      settled:
+        device_connection: "设备连接"
+        cancel_connection: "取消连接"
+        back_to_code_entry: "返回设备码输入页"
+        nothing_is_saved_until_the_program_finishes_you_can: "程序完成连接后才会保存设置。你仍可取消连接，程序下次检查时将被拒绝。"
+        this_connection_is_no_longer_pending: "此连接已不再等待确认。"
+        connection_status: "连接状态"
+        results:
+          connected: 等待程序完成连接
+          consumed: 连接完成
+          expired: 请求已过期
+          canceled: 连接已取消
+          invalidated: 请求已失效
+          unavailable: 请求不可用
+        this_subject_will_be_private_to_agents_managed_by: "只有发起连接的成员所管理的 Agent 可以使用此 %{subject}。"
+        this_subject_will_be_available_account_wide_for_authorized: "此 %{subject} 将在整个账户内开放，供符合条件的 Agent 发现并用于新工作。"
+        connection_ready_waiting_for_the_subject_to_finish_connecting: "连接已就绪，正在等待 %{subject} 完成连接。"
+        this_connection_was_canceled_no_credential_was_shared_with: "此连接已取消，未向 %{subject} 提供凭据。"
+        this_request_expired_return_to_the_subject_and_start: "此请求已过期。请返回 %{subject} 并发起新连接。"
+        this_connection_is_complete_the_subject_collected_its_credential: "连接已完成，%{subject} 已领取凭据。"
+        this_request_became_invalid_before_the_subject_finished_connecting: "%{subject} 完成连接前，请求已失效。请返回 %{subject} 并发起新连接。"
+      show:
+        agent_program: "Agent 程序"
+        cancel: "取消"
+        connect: "连接"
+        your_existing_agent_and_runner_connection_will_keep_running: "现有的 Agent 和 Runner 连接会继续运行。"
+        if_someone_sent_you_this_code_or_this_link: "如果设备码或链接是他人发给你的，请关闭此页面。"
+        assignment_scope: "使用范围："
+        application_access_html: "应用将以 %{name} 的身份登录，可访问你的个人设置，并使用你当前角色所允许的管理功能。"
+        assignment_scope_legend: "使用范围"
+        connect_subject: "连接 %{subject}"
+        verify_request: 核对设备请求
+        compare_the_code_below_with_the_subject_connect_only: "请将此设备码与 %{subject} 上显示的设备码对照。只有完全一致时才继续连接。"
+        code_shown_by_the_subject: "%{subject} 显示的设备码"
+        connect_this_only_if_you_started_it_yourself_just: "请仅在你刚刚亲自在受你控制的机器上启动该程序时继续。完成连接后，%{subject} 将获得此页面所述的访问权限。"
+        if_the_same_subject_is_already_connected_then_once: "如果同一个 %{subject} 已经连接，完成本次连接会立即替换旧设备并使其凭据失效。已在旧设备运行的工作无法迁移，可能失败、超时或需要核对处理。尚未开始的工作可以在新设备上继续。"
+        reconnecting_keeps_this_registration_s_existing_scope_revoke_the: "重新连接会保留当前注册的使用范围。若要更改范围，请先撤销 %{subject} 的注册，再重新注册。"
+        make_this_subject_available_account_wide: "将此 %{subject} 设为账户共享"
+        leave_this_unchecked_to_keep_discovery_and_new_work: "保持未选中时，只有你管理的 Agent 可以发现此设备并为新工作使用它。此安装实例中符合条件的所有 Agent 都可以发现设为账户共享的 %{subject}。"
+        this_subject_will_be_private_to_the_agents_you: "只有你管理的 Agent 可以使用此 %{subject}。"
+    devices:
+      show:
+        connect_a_device: "连接设备"
+        device_code: "设备码"
+        continue: "继续"
+        enter_the_code_shown_by_the_program_you_just: "输入你刚启动的程序所显示的设备码，然后查看连接提示再继续。如果你没有亲自启动程序，请勿在此输入设备码。输入他人给你的设备码，会将对方的程序连接到你的账号。"

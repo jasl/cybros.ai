@@ -11,11 +11,6 @@ macro_rules! open_enum {
  };
 }
 open_enum!(AssignmentScope {UserPrivate => "user_private", AccountWide => "account_wide"});
-open_enum!(BudgetEntryKind {
-    InitialGrant => "initial_grant", CreditAdjustment => "credit_adjustment",
-    DebitAdjustment => "debit_adjustment", Charge => "charge",
-    AllowanceConsumption => "allowance_consumption"
-});
 open_enum!(UsageUnit {Hour => "hour", Day => "day", Month => "month"});
 open_enum!(CheckStatus {Ready => "ready", Blocked => "blocked", Unavailable => "unavailable"});
 open_enum!(DeploymentPhase {Accepted => "accepted", Preparing => "preparing", Draining => "draining", Stopping => "stopping", BackingUp => "backing_up", Migrating => "migrating", Activating => "activating", Resuming => "resuming", Verifying => "verifying", Completed => "completed"});

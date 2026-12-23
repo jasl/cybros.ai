@@ -26,7 +26,7 @@ class Conversation < ApplicationRecord
   # `answering_user_id` is create-frozen here; a handoff of the answerer is a
   # later verb that will drop it from this list.
   attr_readonly :account_id, :workspace_id, :creating_user_id, :answering_user_id, :public_id,
-    :billing_subject_key, :billing_subject_public_id,
+    :billing_subject_key,
     :parent_conversation_public_id, :side, :spawn_node_id, :spawn_label,
     :schedule_public_id, :scheduled_for,
     :forked_from_turn_public_id, :forked_from_variant_public_id, :conversation_reach,
@@ -63,6 +63,13 @@ class Conversation < ApplicationRecord
   belongs_to :schedule, optional: true
   belongs_to :active_turn, class_name: "Turn", optional: true
   has_many :schedules, dependent: :destroy
+  has_many :thread_subscriptions, dependent: :delete_all
+  has_many :outbox_messages, dependent: :delete_all
+
+  def stopped_run_blocking?
+    tail_run = turns.order(:position).last&.active_variant&.run
+    tail_run&.stopped? || false
+  end
 
   has_many :turns, dependent: :destroy
   has_many :variants, through: :turns
@@ -346,12 +353,8 @@ class Conversation < ApplicationRecord
     end
   end
 
-  # `conversation_command_receipts` under the existing member index: the
-  # `operation` column keeps `store_entry_create` apart from `input_create`
-  # and `fork` on one conversation, and one key on two conversations is two
-  # receipts — no new index.
   def store_create_receipts(acting_user:, idempotency_key:, request_digest:)
-    ConversationCommandReceipt::Idempotent.new(
+    IdempotencyReceipt::Idempotent.new(
       account: account, workspace: workspace, acting_user: acting_user,
       operation: :store_entry_create, host: self,
       idempotency_key: idempotency_key, request_digest: request_digest
@@ -359,7 +362,7 @@ class Conversation < ApplicationRecord
   end
 
   def store_receipt_success(status:, body:)
-    ConversationCommandReceipt::Idempotent::Success.new(status: status, body: body, host: self)
+    IdempotencyReceipt::Idempotent::Success.new(status: status, body: body, host: self)
   end
 
   # Every write that changes what the next reply assembles from owes this

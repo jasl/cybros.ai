@@ -1,3 +1,5 @@
-<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.store.new") } do %>
+<% filters = workspace_store_inventory.reject { |_, value| value.blank? } %>
+<% back = { path: workspace_store_entries_path(@workspace, filters), label: t("data_console.store.back") } %>
+<%= render layout: "workspaces/data/shell", locals: { form_page: true, workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.store.new"), description: t("data_console.store.description"), back: } do %>
   <%= render "form", workspace: @workspace, draft: @draft, data_writable: @data_writable, error: @error, conflict: @conflict, entry: @entry, creating: true %>
 <% end %>

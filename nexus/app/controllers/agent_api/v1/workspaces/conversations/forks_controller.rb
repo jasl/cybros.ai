@@ -29,13 +29,13 @@ class AgentAPI::V1::Workspaces::Conversations::ForksController <
     conversation = find_listable_conversation(@workspace)
 
     envelope = create_envelope
-    outcome = ConversationCommandReceipt::Idempotent.call(
+    outcome = IdempotencyReceipt::Idempotent.call(
       account: current_account,
       workspace: @workspace,
       acting_user: acting_user,
       operation: :fork,
       idempotency_key: key,
-      request_digest: ConversationCommandReceipt.digest_for(
+      request_digest: IdempotencyReceipt.digest_for(
         operation: :fork, envelope: envelope
       ),
       host: conversation,
@@ -50,7 +50,7 @@ class AgentAPI::V1::Workspaces::Conversations::ForksController <
       ))
       if result.accepted?
         child = result.value
-        ConversationCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 201,
           body: {
             conversation: AgentAPI::ConversationPresenter.full(child, acting_user: acting_user),

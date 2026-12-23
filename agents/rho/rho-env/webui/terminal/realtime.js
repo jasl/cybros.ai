@@ -30,7 +30,8 @@ export function realtimeConnection({ call, target, state, prepare, stopRun = fal
       const { ice_servers } = await call("/realtime/ice_servers", { signal: AbortSignal.any([reads.signal, AbortSignal.timeout(5000)]) });
       if (disposed || stopped) return;
       connectionId = projection.connection_id;
-      current = connection = peer({ iceServers: ice_servers });
+      const effectiveIceServers = ice_servers.length > 0 ? ice_servers : (projection.ice_servers ?? []);
+      current = connection = peer({ iceServers: effectiveIceServers });
       permission = permissionChannel({ peer: current, now, current: () => current === connection && !disposed && !stopped,
         grant(until) {
           expires = until; waiting = false;

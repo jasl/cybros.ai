@@ -35,6 +35,7 @@ function harness({ width = 1440 } = {}) {
   slots.register("main", { key: "conversation" }, () => ({ element: el("section", { class: "conversation-panel", text: "conversation" }), update: () => {} }));
   slots.register("main", { key: "plugins" }, () => ({ element: el("section", { class: "plugins-page", text: "plugins" }) }));
   slots.register("main", { key: "settings" }, () => ({ element: el("section", { class: "settings-page", text: "settings" }) }));
+  slots.register("main", { key: "channels" }, () => ({ element: el("section", { class: "channels-page", text: "channels" }) }));
   slots.register("main", { key: "nexus" }, () => ({ element: el("section", { class: "nexus-page", text: "nexus" }) }));
   slots.register("sidebar.panellist", { id: "plugins", order: 10 }, (props) => ({ element: el("button", { class: "panel-row", text: `plugins:${props.collapsed}` }) }));
   const root = el("div", { id: "root" });
@@ -44,16 +45,16 @@ function harness({ width = 1440 } = {}) {
   return { frame, root, shell, navigation, slots, controller, selection, opened };
 }
 
-test("the sidebar's foot links Nexus and Settings; each opens its page in place and marks itself current", () => {
+test("the sidebar's foot links Channels & Peers and Settings; each opens its page in place and marks itself current", () => {
   const { root, opened } = harness();
-  const [nexus, settings] = root.querySelectorAll(".sidebar__settings");
-  expect(nexus.getAttribute("href")).toBe("/panels/nexus");
-  expect(nexus.getAttribute("aria-label")).toBe("Nexus");
-  const toNexus = new Event("click", { button: 0 });
-  nexus.dispatchEvent(toNexus);
-  expect(toNexus.defaultPrevented).toBe(true);
-  expect(root.querySelector(".nexus-page").hidden).toBe(false);
-  expect(nexus.getAttribute("aria-current")).toBe("page");
+  const [channels, settings] = root.querySelectorAll(".sidebar__settings");
+  expect(channels.getAttribute("href")).toBe("/panels/channels");
+  expect(channels.getAttribute("aria-label")).toBe("Channels & Peers");
+  const toChannels = new Event("click", { button: 0 });
+  channels.dispatchEvent(toChannels);
+  expect(toChannels.defaultPrevented).toBe(true);
+  expect(root.querySelector(".channels-page").hidden).toBe(false);
+  expect(channels.getAttribute("aria-current")).toBe("page");
   expect(settings.getAttribute("href")).toBe("/panels/settings");
   expect(settings.hasAttribute("aria-current")).toBe(false);
   const click = new Event("click", { button: 0 });
@@ -96,7 +97,7 @@ test("the sidebar collapses to a rail by choice or below 1024px, and Mod+Alt+B t
   // The rail is the expanded column's order with the text gone: the toggle,
   // then the workspace mark, then New and the panels; one icon per row.
   const sidebar = root.querySelector(".sidebar");
-  expect([...sidebar.children].slice(0, 3).map((node) => node.className)).toEqual(["sidebar__brand", "sidebar__workspace", "sidebar__new"]);
+  expect([...sidebar.children].slice(0, 4).map((node) => node.className)).toEqual(["sidebar__brand", "sidebar__workspace", "sidebar__panels", "sidebar__new"]);
   expect(sidebar.querySelector(".sidebar__brand .sidebar__toggle")).not.toBeNull();
   expect(sidebar.querySelector(".sidebar__brand .sidebar__wordmark").textContent).toBe("rho");
   key(window, "b", { metaKey: true, altKey: true });

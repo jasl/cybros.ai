@@ -1,13 +1,10 @@
+<%# locals: (provider:, current:, description: nil, title: nil, actions: nil) %>
 <% provider_name = model_provider_name(provider.fetch(:id), display_name: provider[:display_name]) %>
-<header class="space-y-4">
-  <%= render "shared/back_navigation",
-    path: current == :overview ? admin_model_providers_path : admin_model_provider_path(provider.fetch(:id)),
-    label: current == :overview ? t("admin.model_providers.header.model_providers") : provider_name %>
-  <div class="flex flex-wrap items-start justify-between gap-3">
-    <div class="min-w-0 space-y-1">
-      <h1 class="text-xl font-medium tracking-tight wrap-anywhere"><%= local_assigns.fetch(:title, provider_name) %></h1>
-      <p class="text-sm text-base-content/60"><%= description %></p>
-    </div>
-    <span class="<%= badge_classes(provider.fetch(:enabled), tone: :success) %>"><%= provider.fetch(:enabled) ? t("admin.model_providers.header.enabled") : t("admin.model_providers.header.disabled") %></span>
-  </div>
-</header>
+<% if current == :overview %>
+  <% back = { path: admin_model_providers_path, label: t("admin.model_providers.header.model_providers") } %>
+<% else %>
+  <% back = { path: admin_model_provider_path(provider.fetch(:id)), label: provider_name } %>
+<% end %>
+<% enabled = provider.fetch(:enabled) %>
+<%= render "shared/detail_header", title: title || provider_name, back: back, description: description, actions: actions,
+  badges: tag.span(t(enabled ? "admin.model_providers.header.enabled" : "admin.model_providers.header.disabled"), class: badge_classes(enabled, tone: :success)) %>

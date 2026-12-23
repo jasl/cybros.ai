@@ -1,6 +1,6 @@
 # Ruby SDK
 
-The Ruby gem contains the API client and an agent framework under `CybrosAgent::`. Consume it by path from the repository:
+The Ruby gem (`cybros_agent`, Ruby `>= 4.0`, runtime dependency `httpx`) provides typed API, OAuth, credential, authoring and optional realtime clients under `CybrosAgent::`. Consume it by path from the repository:
 
 ```ruby
 gem "cybros_agent", path: "sdks/ruby"
@@ -17,10 +17,10 @@ See [SDKs](sdks.md) for the shared contract and compatibility policy.
 | `CybrosAgent::Client` | The member plane: profile, prompt documents, memory and store entries, workspaces and their management commands, conversations, inputs, turns, uploads, schedules, runs and their pending decisions, InferenceRequests, models and executors |
 | `CybrosAgent::ExecutorClient` | The transport plane: announcement, inbox, claim, extend, commit, captures and progress |
 | `CybrosAgent::PlatformClient` | Human settings and administration, used by cmctl and rho's settings proxy |
-| `CybrosAgent::Platform::Sessions` | Human password login, returning a Platform API session credential |
+| `CybrosAgent::Platform::Sessions` | Human password login (`create`) and browser device-flow login (`create_with_device`), returning a Platform API session credential |
 | Durable feeds, `InputMaterialization`, `InputExecution` | Replay-and-cable coordination, accepted-input correlation and recovery of that execution's status, content and pending decisions |
 | `CybrosAgent::Steps` | Typed authoring of DAG steps |
-| `CybrosAgent::Toolsets` | The kernel tool names grouped by capability — orchestration, conversation, history, memory, discovery, skills — for `kernel_tools:`, with an explicit `verify` against the deployment's catalog |
+| `CybrosAgent::Toolsets` | The 8 kernel tool groups — `orchestration`, `conversation`, `history`, `memory`, `discovery`, `skills`, `images`, `schedules` — for `kernel_tools:`, with an explicit `verify` against the deployment's catalog |
 | Realtime | An optional Action Cable module that runs inside an `async` reactor; the consumer supplies `async-websocket` |
 
 The SDK owns protocols, not storage: no files, directories or logs. Applications implement the credential store and any durable state they need. The synchronous client loads independently of the realtime stack.

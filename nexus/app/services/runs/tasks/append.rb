@@ -211,10 +211,8 @@ module Runs
           key = @command.idempotency_key
           return nil if key.blank?
 
-          # Release only this key's expired reservation under the loop lock.
-          # The bounded reaper owns bulk cleanup of every other receipt.
           scope = loop_row.run_append_receipts.where(idempotency_key: key)
-          scope.where(created_at: ...RunAppendReceipt::RETENTION.ago).delete_all
+          scope.where(created_at: ...IdempotencyReceipt::RETENTION.ago).delete_all
           receipt = scope.first
           return nil if receipt.nil?
           return Result.refused(:idempotency_envelope_mismatch) unless
@@ -224,9 +222,9 @@ module Runs
         end
 
         def request_digest
-          RunAppendReceipt.digest_for(
-            "steps" => @command.steps, "resolve" => @command.resolves
-          )
+          IdempotencyReceipt.digest_for(envelope: {
+            "steps" => @command.steps, "resolve" => @command.resolves,
+          })
         end
 
         # The names an authored envelope's `after`/`results` may take beyond
@@ -625,6 +623,8 @@ module Runs
           return unless @command.authored
 
           loop_row.run_append_receipts.create!(
+            account: loop_row.account,
+            workspace_id: loop_row.workspace_id,
             idempotency_key: @command.idempotency_key.presence || SecureRandom.uuid,
             request_digest: request_digest,
             response_status: 201,

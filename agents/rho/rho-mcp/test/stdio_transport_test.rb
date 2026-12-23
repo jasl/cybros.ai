@@ -183,6 +183,6 @@ class StdioTransportTest < Minitest::Test
     assert MCP::Client::Stdio.private_method_defined?(:ensure_running!), "mcp #{MCP::VERSION} lost #ensure_running!"
     assert_equal Rho::Mcp::StdioTransport, Rho::Mcp::StdioTransport.instance_method(:ensure_running!).owner
     assert_includes MCP::Client::Stdio.instance_method(:initialize).parameters, [:key, :read_timeout]
-    assert_match(/\A1\.11\./, MCP::VERSION)
+    assert_match(/\A1\.14\./, MCP::VERSION)
   end
 end

@@ -82,7 +82,8 @@
   ],
   "claim_projection": [
     "claim_token",
-    "deadline_at"
+    "deadline_at",
+    "remaining_ms"
   ],
   "extend_envelope": [
     "claim_token",
@@ -200,7 +201,8 @@
     },
     "claim": {
       "claim_token": "01900000-0000-7000-8000-000000000032",
-      "deadline_at": "2026-07-30T00:10:00Z"
+      "deadline_at": "2026-07-30T00:10:00Z",
+      "remaining_ms": 600000
     }
   },
   "extend_request_fixture": {
@@ -238,7 +240,8 @@
     },
     "claim": {
       "claim_token": "01900000-0000-7000-8000-000000000032",
-      "deadline_at": "2026-07-30T00:15:01Z"
+      "deadline_at": "2026-07-30T00:15:01Z",
+      "remaining_ms": 900000
     }
   },
   "ask_fixture": {

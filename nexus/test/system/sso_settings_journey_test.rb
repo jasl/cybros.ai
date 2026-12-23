@@ -30,7 +30,7 @@ class MobileSsoSettingsJourneyTest < MobileSystemTestCase
     provider.sso_connections.create!(identity: user.identity, subject: "17", display_name: "Member")
     user.account.update!(sso_only: true)
     visit settings_sso_connections_path
-    assert_selector "h2", text: "Sign-in methods"
+    assert_selector "main h1", text: "Sign-in methods"
     assert_text "Connected as Member"
     assert_button "Disconnect", disabled: true
     assert_text "This is your last sign-in method."

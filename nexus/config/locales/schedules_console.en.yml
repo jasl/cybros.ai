@@ -12,12 +12,15 @@ en:
     not_set: None
     next_page: Next page
     refresh: Refresh
-    read_at: "Read at %{at}"
+    read_at_html: "Read at %{at}"
     back_to_schedules: Back to schedules
     clock: Timing
+    recurrence: Schedule rule
+    more_actions: Schedule actions
     next_run: Next run
     last_enqueued: Last triggered
     last_error: Last scheduling issue
+    last_error_value: "Last scheduling issue: %{reason}"
     clock_description: Completed refers to the schedule. Check the latest execution to see whether the work has finished successfully.
     pause: Pause schedule
     resume: Resume schedule
@@ -39,6 +42,7 @@ en:
     model: Saved model
     saved_configuration: Saved execution configuration
     last_execution: Latest execution
+    execution: Execution
     execution_history: Execution history
     execution_scope: Each run has its own conversation. Its result stays linked here even if you continue that conversation or regenerate a reply.
     no_visible_execution: No executions are available to view.

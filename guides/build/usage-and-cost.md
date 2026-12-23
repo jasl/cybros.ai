@@ -9,29 +9,14 @@ Every model invocation records its usage: tokens by kind, the model and provider
 | One run | `usage` events on the run's feed; the run and task reads |
 | One conversation | `usage_summary` on the conversation: cumulative tokens and known cost across every candidate and background call. Choosing another candidate or undoing a turn never subtracts spending. |
 | One direct model call | The InferenceRequest's result |
-| Readable work | **Overview** shows period usage attributed to currently readable Conversations; see [Inspect and recover work](../operate/work-console.md) for coverage and time windows |
-| The account | **Administration → Usage** and the Platform API's [admin usage report](../reference/platform-api/admin-model-usage.md) provide aggregate usage without member activity or content drilldowns |
+| Readable work | **Overview** shows period usage attributed to currently readable Conversations; [Work report](../reference/agent-api/work-report.md) and [Work analysis](../reference/agent-api/work-analysis.md) (`GET /agent_api/v1/work_analysis`) provide programmatic breakdowns and p50/p95 latency |
+| The account | **Administration → Usage** and the Platform API's [admin usage report and analysis](../reference/platform-api/admin-model-usage.md) (`GET /api/v1/admin/model_usage/analysis`) provide aggregate usage and latency percentiles without member activity or content drilldowns |
 
 Usage survives [retention](../operate/retention-usage-budgets.md): after execution detail is pruned, the conversation's summary keeps its totals.
 
 ## Cost
 
 Cost is an estimate from the model's optional pricing (amounts per million tokens) in the account's configure-once cost unit. Work with missing or unresolved pricing runs unmetered: quantities are recorded and the monetary amount stays absent. A complete explicit zero-price schedule produces a zero estimate. Token counts come from the model's declared tokenizer where one is preloaded and are planning inputs, not an exact prediction of provider billing.
-
-## Budgets and allowances
-
-A budget is a windowed virtual balance for one member. Priced work checks the Human payer's usable budget and, when the actual consumer is an Agent, that Agent's allowance. Exhaustion refuses new work with `budget_exhausted` or `allowance_exhausted`; no usable window skips that side's cap. Admission reserves no funds, so in-flight work can exceed the balance.
-
-- Owners and administrators administer human budgets through `POST /api/v1/admin/users/{id}/budgets` and its adjust and revoke doors.
-- An agent's allowance is administered by its human steward alone through `/api/v1/agents/{agent_id}/budgets`. The agent reads its own balance and headroom through `/agent_api/v1/profile/budgets` and cannot change it.
-- A `billing_subject` — the member a conversation's spending is attributed to — grants no balance authority.
-
-Settlement appends the known positive receipt cost to the captured Human payer
-and Agent consumer independently, using each side's usable window. It allows
-deficits and commits both ledgers with the receipt marker atomically. A Human
-request answered by an Agent remains Human consumption. Previously settled receipts
-are not backfilled into Agent allowance history. See [balances and allowances](../reference/platform-api/budgets.md)
-for exact projections and [the money pages](../operate/budgets.md) for browser use.
 
 ## Limit one Conversation's cost
 

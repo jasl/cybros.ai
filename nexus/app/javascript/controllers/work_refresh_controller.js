@@ -13,6 +13,7 @@ export default class extends Controller {
     this.connectedOnce = false
     this.listenForInput = () => this.changed()
     this.guardRender = event => this.beforeRender(event)
+    this.keepDisclosureState = event => this.preserveDisclosure(event)
     this.cancelRefresh = () => {
       clearTimeout(this.timer)
       this.timer = null
@@ -28,6 +29,7 @@ export default class extends Controller {
       if (event.detail.success === false) this.finishNavigation()
     }
     this.element.addEventListener("input", this.listenForInput)
+    this.element.addEventListener("turbo:before-morph-attribute", this.keepDisclosureState)
     document.addEventListener("turbo:before-render", this.guardRender)
     document.addEventListener("turbo:visit", this.cancelRefresh)
     document.addEventListener("turbo:submit-start", this.cancelRefresh)
@@ -56,6 +58,7 @@ export default class extends Controller {
     clearTimeout(this.timer)
     this.subscription?.unsubscribe()
     this.element.removeEventListener("input", this.listenForInput)
+    this.element.removeEventListener("turbo:before-morph-attribute", this.keepDisclosureState)
     document.removeEventListener("turbo:before-render", this.guardRender)
     document.removeEventListener("turbo:visit", this.cancelRefresh)
     document.removeEventListener("turbo:submit-start", this.cancelRefresh)
@@ -113,6 +116,12 @@ export default class extends Controller {
       // Finish the visit without replacing it; clearing the draft requests fresh state.
       if (this.dirty) this.status("pending")
       else return render(...args)
+    }
+  }
+
+  preserveDisclosure(event) {
+    if (event.detail.attributeName === "open" && event.target.matches("details[data-preserve-disclosure]")) {
+      event.preventDefault()
     }
   }
 

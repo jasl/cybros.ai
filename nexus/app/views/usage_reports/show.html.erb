@@ -1,12 +1,51 @@
 <% content_for :title, t("usage_reports.title") %>
-<div class="space-y-6">
-  <header class="space-y-2">
-    <%= render "shared/back_navigation", path: @return_to || (@workspace ? workspace_path(@workspace) : root_path), label: t("work_reading.back_to_overview") %>
-    <h1 class="text-xl font-medium"><%= t("usage_reports.title") %></h1>
-    <% if @workspace %><p class="wrap-anywhere"><%= @workspace.name %></p><% end %>
-    <% if @agent %><p class="wrap-anywhere"><%= @agent.display_name %></p><% end %>
-    <p class="max-w-prose text-sm text-base-content/60"><%= t("usage_analysis.member_coverage") %></p>
-  </header>
-  <%= render "usage_reports/summary", analysis: @analysis %>
-  <%= render "usage_reports/export", analysis: @analysis, path: usage_export_path, scope: { workspace_public_id: @workspace&.public_id, agent_public_id: @agent&.public_id }.compact %>
+<% scope = { workspace_public_id: @workspace&.public_id, agent_public_id: @agent&.public_id }.compact %>
+<% default_days = UsageReportsController::DEFAULT_ROLLING_DAYS %>
+<% range_scope = scope.merge(return_to: @return_to, catalog_model_ref: @model_filter).compact %>
+<% presets = render "usage_reports/date_presets", scope: range_scope, rolling_days: @rolling_days,
+  presets: UsageReportsController::ROLLING_DAY_PRESETS, default_days: default_days %>
+<% custom_range = render "usage_reports/date_selector", scope: range_scope, from_date: @from_date,
+  to_date: @to_date, error: @range_error, rolling_days: @rolling_days %>
+<div class="space-y-6 sm:space-y-12">
+  <%= render "shared/page_header", title: t("usage_reports.title"), description: t("usage_reports.member_scope"),
+    back: { path: @return_to || (@workspace ? workspace_path(@workspace) : root_path), label: t("work_reading.back_to_overview") } %>
+  <% if @analysis %>
+    <%
+      report_scope = scope.merge(page: (@models_pagy.page if @models_pagy.page > 1), return_to: @return_to,
+        from_date: @from_date, to_date: @to_date, days: (@rolling_days unless @rolling_days == default_days), as_of: @rolling_as_of)
+      attempts_scope = report_scope.merge(anchor: "recent-model-usage-heading")
+      attempts_page = @attempts_pagy.page if @attempts_pagy.page > 1
+      attempts_return = if @model_filter || attempts_page
+        usage_path(**attempts_scope, catalog_model_ref: @model_filter, attempts_page:)
+      else
+        usage_path(**report_scope)
+      end
+      period = if @rolling_days
+        t("usage_reports.date_selector.rolling_period", range: t("usage_reports.date_selector.preset", days: @rolling_days),
+          at: l(@analysis.to, format: :short))
+      else
+        t("usage_reports.date_selector.period", from: l(@analysis.from.to_date, format: :long),
+          to: l(@analysis.to.to_date.prev_day, format: :long))
+      end
+    %>
+    <%= render "usage_reports/summary", analysis: @analysis, period:, presets:, custom_range:, scope: {
+      t("work_console.workspace") => @workspace&.name, t("agents.show.agent") => @agent&.display_name,
+    }.compact %>
+    <% if @models_pagy.count.positive? %>
+      <%= render "usage_reports/model_breakdown", groups: @analysis.model_usage.breakdown.groups,
+        cost_unit: @analysis.cost_unit, pagy: @models_pagy, model_filter: @model_filter, filter_scope: attempts_scope %>
+    <% end %>
+    <%= render "usage_reports/recent_attempts", attempts: @recent_attempts, pagy: @attempts_pagy,
+      model_filter: @model_filter, clear_filter_path: usage_path(**attempts_scope), return_to: attempts_return %>
+    <%= render "usage_reports/export", analysis: @analysis, path: usage_export_path, scope: %>
+    <details class="detail-disclosure">
+      <summary><%= t("usage_reports.coverage") %></summary>
+      <p class="description-text max-w-prose pb-3"><%= t("usage_analysis.member_coverage") %></p>
+    </details>
+  <% else %>
+    <section class="space-y-2" aria-label="<%= t("usage_reports.date_range") %>">
+      <%= presets %>
+      <%= custom_range %>
+    </section>
+  <% end %>
 </div>

@@ -156,9 +156,8 @@ class ModelUsageRollups::BackfillHourlyTest < ActiveSupport::TestCase
   end
 
   test "the drain is on the recurring schedule in every environment" do
-    entry = recurring_schedule.fetch("roll_up_model_usage_hourly")
-    assert_equal ModelUsageRollups::HourlyJob.name, entry.fetch("class")
-    assert_equal "every 5 minutes", entry.fetch("schedule")
+    entry = recurring_schedule.fetch("kernel_hygiene_reap")
+    assert_equal Sweeps::HygieneJob.name, entry.fetch("class")
     assert_equal recurring_schedule, recurring_schedule("development")
   end
 

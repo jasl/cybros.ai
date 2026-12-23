@@ -15,8 +15,8 @@ module InferenceRequests
       def accepted? = refusal.nil?
     end
 
-    # Normalized through BillingSubject's own authority; absent, null and
-    # blank still emit the explicit null so older digests keep their meaning.
+    # Normalized through Nexus::BillingTag; absent, null and blank emit the
+    # explicit null so idempotency digests preserve their meaning.
     # A key too long to store is refused here, named for the bound, not at the INSERT.
     BILLING_SUBJECT_TOO_LONG = :billing_subject_too_long
     # An exponent-form number is the caller's data, and the digest is taken
@@ -30,8 +30,8 @@ module InferenceRequests
     class << self
       def build(workload:, model_selection:, configuration:, input:, upload_public_ids:,
                 billing_subject: nil, selection_intent: nil, fallback_models: nil)
-        subject_key = BillingSubject.normalize_key(billing_subject)
-        unless BillingSubject.key_within_bounds?(subject_key)
+        subject_key = Nexus::BillingTag.normalize(billing_subject)
+        unless Nexus::BillingTag.valid?(subject_key)
           return Result.refused(BILLING_SUBJECT_TOO_LONG)
         end
 
@@ -43,7 +43,7 @@ module InferenceRequests
           "upload_public_ids" => upload_public_ids,
           "billing_subject" => subject_key,
         }
-        digest = InferenceRequestCreateReceipt.digest_for(workload: workload, envelope: envelope)
+        digest = IdempotencyReceipt.digest_for(workload: workload, envelope: envelope)
         Result.accepted(envelope, digest)
       rescue Nexus::CanonicalJson::UnsupportedNumber
         Result.refused(UNSUPPORTED_NUMBER)

@@ -9,6 +9,7 @@ class DeviceConnectionMappingJourneysTest < ApplicationSystemTestCase
     review_connection(pairing)
     assert_current_path oauth_device_grant_path(grant.public_id)
     assert_equal 1, grant.reload.exposure_count
+    page.save_screenshot(Rails.root.join("tmp/screenshots/device-consent-desktop.png"))
 
     page.refresh
     assert_current_path oauth_device_grant_path(grant.public_id)
@@ -24,6 +25,44 @@ class DeviceConnectionMappingJourneysTest < ApplicationSystemTestCase
     assert_text "Connect agent program"
     assert_text pairing.fetch("user_code")
     assert_equal 1, grant.reload.exposure_count
+  end
+
+  test "device consent keeps appearance and sign-out on the verified grant" do
+    pairing = request_connection
+    grant = DeviceAuthorization.find_by_device_code(pairing.fetch("device_code"))
+    review_connection(pairing)
+
+    assert_link "Back to the Nexus console", href: root_path
+    open_user_menu
+    within(".account-menu[open]") do
+      click_button "Dark"
+      assert_selector "button[aria-pressed='true']", text: "Dark"
+      click_button "Sign out"
+    end
+    assert_current_path new_session_path(return_to: oauth_device_grant_path(grant.public_id))
+    assert_selector "html[data-theme='dark']"
+    assert_field "Email"
+  end
+
+  test "narrow device consent shows the code before the decision and supports cancel" do
+    pairing = request_connection
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    review_connection(pairing)
+
+    code = find("section[aria-labelledby='device-comparison-heading'] p", exact_text: pairing.fetch("user_code"))
+    connect = find_button("Connect", exact: true)
+    assert_operator code.evaluate_script("this.getBoundingClientRect().top"), :<,
+      connect.evaluate_script("this.getBoundingClientRect().top")
+    assert_equal 390, page.evaluate_script("document.documentElement.scrollWidth")
+    page.save_screenshot(Rails.root.join("tmp/screenshots/device-consent-mobile.png"))
+
+    click_button "Cancel", exact: true
+    assert_text "This connection was canceled."
+    click_link "Back to code entry"
+    assert_field "Device code"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   private

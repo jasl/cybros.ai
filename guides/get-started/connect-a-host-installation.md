@@ -12,7 +12,7 @@ cd cybros.ai
 bash install/install.sh
 ```
 
-The default `full` profile includes the browser page. The `dev` profile adds Playwright and Chromium for the model's optional browser tools. The installer prints prerequisites it does not install, such as a compiler and download tools.
+Three profiles are supported (`--profile minimal|full|dev`): `minimal` installs core tools (`rg`, `fd`), the default `full` profile adds the browser page plus `jq` and `uv`/Python shims, and `dev` adds Node.js, Playwright and Chromium for the model's optional browser tools. The installer prints prerequisites it does not install, such as a compiler and download tools.
 
 ## Pair and configure
 

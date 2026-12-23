@@ -25,10 +25,15 @@ class EnterpriseInvitationSignInTest < ApplicationSystemTestCase
 
     visit join_url(token: invite.acceptance_token)
     assert_selector "meta[name=referrer][content=no-referrer]", visible: :all
+
+    # Wait for each full-page redirect before reading the new document's heading.
     click_button "Continue with Company"
+    assert_current_path %r{\A/sso/attempts/[^/]+/confirmation\z}
     assert_selector "h1", text: "Accept this Nexus invitation"
+
     fill_in "Your display name", with: "New Human"
     click_button "Confirm"
+    assert_current_path root_path
     assert_selector "main h1", text: "Overview"
     assert_equal invite.email, provider.sso_connections.sole.identity.email
   ensure

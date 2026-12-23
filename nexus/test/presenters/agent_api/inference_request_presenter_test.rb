@@ -17,8 +17,8 @@ class AgentAPI::InferenceRequestPresenterTest < ActiveSupport::TestCase
     @invocation = DevModelLane.create_invocation!(
       inference_request: @inference_request, selection: selection
     )
-    @first = attempt(ordinal: 1, settlement_state: "settled")
-    @latest = attempt(ordinal: 2, settlement_state: "pending")
+    @first = attempt(ordinal: 1)
+    @latest = attempt(ordinal: 2)
     @invocation.terminalize(
       status: "timed_out", reason_key: "deadline_passed", at: Time.current
     )
@@ -57,14 +57,13 @@ class AgentAPI::InferenceRequestPresenterTest < ActiveSupport::TestCase
 
   private
 
-    def attempt(ordinal:, settlement_state:)
+    def attempt(ordinal:)
       ModelInvocationAttempt.create!(
         account: @account,
         model_invocation: @invocation,
         ordinal: ordinal,
         admission_shape: "admitted_free",
         status: "timed_out",
-        settlement_state: settlement_state,
         terminal_at: Time.current,
         deadline_at: 10.minutes.from_now,
         consumer_public_id: @member.public_id,

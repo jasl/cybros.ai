@@ -116,6 +116,16 @@ class TelegramSharedConnectionTest < Minitest::Test
     assert_equal({ "channel" => "telegram", "label" => "Telegram · Chat -10 · Topic 4", "chat_id" => "-10",
       "topic_id" => 4, "connection_public_id" => CONNECTION, "agent_public_id" => BOT }, coordinator.binding("conversation"))
     assert_nil coordinator.binding("other-conversation")
+
+    settings = Rho::IngressTelegram::Settings.new("owner_id" => "42")
+    personal = Rho::IngressTelegram::Coordinator.new(host: Host.new(config: Rho::Config.from_hash({})),
+      settings: { "personal" => settings }, connections: {})
+    personal.instance_variable_get(:@bindings).fetch("personal").state = bot_state
+    bot_state.change do |value|
+      value.fetch("routes")["owner"] = { "chat_id" => "42", "conversations" => { "desk" => {} } }
+    end
+    assert_nil personal.binding("desk"), "the owner's direct channel shares the Desk with the WebUI"
+    assert_equal "-10", personal.binding("conversation").fetch("chat_id")
   end
 
   private

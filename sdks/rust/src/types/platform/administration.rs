@@ -38,70 +38,6 @@ pub struct ApiKeyGrant {
     pub secret: SecretString,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Budget {
-    pub public_id: String,
-    pub user_public_id: String,
-    pub user_kind: String,
-    pub credited_amount: String,
-    pub debited_amount: String,
-    pub headroom: String,
-    pub cost_unit: Option<String>,
-    pub starts_at: String,
-    pub expires_at: Option<String>,
-    pub revoked_at: Option<String>,
-    pub revoked_by_public_id: Option<String>,
-    pub revoke_reason: Option<String>,
-    pub usable: bool,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetList {
-    pub user_public_id: String,
-    pub user_kind: String,
-    pub cost_unit: Option<String>,
-    pub measured_at: String,
-    pub current_budget: Option<Budget>,
-    pub budgets: Vec<Budget>,
-    pub pagination: BudgetPagination,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetPagination {
-    pub next_after: Option<String>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetRead {
-    pub budget: Budget,
-    pub measured_at: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetLedgerEntry {
-    pub public_id: String,
-    pub sequence: u64,
-    pub kind: crate::types::names::BudgetEntryKind,
-    pub amount: String,
-    pub cost_unit: String,
-    pub actor_public_id: Option<String>,
-    pub reason: Option<String>,
-    pub created_at: String,
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetEntry {
-    pub sequence: u64,
-    pub kind: crate::types::names::BudgetEntryKind,
-    pub amount: String,
-    pub reason: Option<String>,
-    pub operation_key: String,
-    pub created_at: String,
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BudgetAdjustment {
-    pub budget: Budget,
-    pub entry: BudgetEntry,
-}
-#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct UsageCounters {
     pub request_count: u64,
     pub input_tokens: u64,
@@ -124,4 +60,30 @@ pub struct UsageReport {
     pub unit: crate::types::names::UsageUnit,
     pub series: Vec<UsagePoint>,
     pub totals: UsageCounters,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UserUsageBreakdown {
+    pub current_month: UsageCounters,
+    pub last_7_days: UsageCounters,
+    pub total: UsageCounters,
+    pub quota_spent_amount: String,
+    #[serde(flatten)]
+    pub extra: JsonObject,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UserQuota {
+    pub public_id: String,
+    pub kind: String,
+    pub handle: Option<String>,
+    pub display_name: Option<String>,
+    pub email: Option<String>,
+    pub role: String,
+    pub status: String,
+    pub cost_limit: Option<String>,
+    pub cost_limit_period: String,
+    pub cost_limit_reached: bool,
+    pub usage: UserUsageBreakdown,
+    pub created_at: String,
+    #[serde(flatten)]
+    pub extra: JsonObject,
 }

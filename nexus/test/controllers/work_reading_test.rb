@@ -116,7 +116,7 @@ class WorkReadingTest < ActionDispatch::IntegrationTest
     first_question = question(first, "question", "甲" * 280 + "PRIVATE TAIL")
     question(second, "question", "SECOND PAGE CONTENT")
 
-    assert_no_queries_match(/SELECT "content_bodies"\.\*|FROM "content_fragments"/) do
+    assert_no_queries_match(/SELECT "content_bodies"\.\*/) do
       get attention_path, params: { limit: 1 }
     end
     assert_response :success
@@ -153,7 +153,7 @@ class WorkReadingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "fixed usage summary preserves a safe return and scopes its separate download" do
+  test "work usage preserves a safe return in its date selector and scopes its separate download" do
     window = { from: "2026-10-10T00:00:00.000000Z", to: "2026-10-12T00:00:00.000000Z" }
     overview = workspace_path(@workspace)
     usage_link = usage_path(**window, workspace_public_id: @workspace.public_id, return_to: overview)
@@ -161,7 +161,8 @@ class WorkReadingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav a[href=?]", overview
     assert_select "form[action=?] input[name=workspace_public_id][value=?]", usage_export_path, @workspace.public_id
-    assert_select "input[name=return_to]", count: 0
+    assert_select "form[action=?] input[name=return_to][value=?]", usage_path, overview
+    assert_select "form[action=?] input[name=return_to]", usage_export_path, count: 0
     get usage_path, params: window.merge(return_to: "https://external.test/", provider_id: "fixture")
     assert_response :success
     assert_select "input[name=return_to]", count: 0

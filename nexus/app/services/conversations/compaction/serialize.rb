@@ -434,9 +434,7 @@ module Conversations
       end
 
       def preload_entries(bodies)
-        ActiveRecord::Associations::Preloader.new(
-          records: bodies, associations: { content_body_entries: :content_fragment }
-        ).call
+        bodies
       end
 
       # The one predicate every reader of the mark shares: only a summary

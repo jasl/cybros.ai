@@ -1,0 +1,9 @@
+<%# locals: (title: t("shared.validation_alert.title"), messages: []) %>
+<%= render layout: "shared/alert", locals: { tone: :error, icon: "heroicons--x-circle-20-solid text-red-400", title: title } do %>
+  <% if messages.present? %>
+    <ul role="list" class="mt-2 list-disc space-y-1 ps-5 text-red-700 dark:text-red-200/80">
+      <% messages.each do |message| %><li><%= message %></li><% end %>
+    </ul>
+  <% end %>
+  <%= yield if block_given? %>
+<% end %>

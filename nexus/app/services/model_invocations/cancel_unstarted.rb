@@ -37,7 +37,7 @@ module ModelInvocations
       return Result.new(outcome: REPLAYED, attempt: @attempt) unless @attempt.prepared?
 
       @attempt.update!(
-        status: @terminal_status, settlement_state: "not_applicable",
+        status: @terminal_status,
         terminal_at: @at || DatabaseClock.now
       )
       Result.new(outcome: TERMINALIZED, attempt: @attempt)

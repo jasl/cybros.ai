@@ -4,7 +4,7 @@
 
 Attach files with repeatable `rho run --attach PATH` options or by sending a file in Telegram. The daemon must be able to read CLI attachment paths. Documents keep a Nexus upload reference; the model can import them into the selected runner, inspect them with its tools and publish an output file.
 
-The browser shows linked artifacts and downloads them through rho, including artifacts on a separate runner. **Browser file upload is not currently available**: use CLI attachments, Telegram, or files already present on the runner.
+The browser shows linked artifacts, offers inline **Preview** for Markdown (`.md`, `.markdown`) and supported image formats, and downloads any artifact through rho, including artifacts on a separate runner. **Browser file upload is not currently available**: use CLI attachments, Telegram, or files already present on the runner.
 
 When rho creates a file for you, it publishes the result with `file_publish`. The reply shows the published file as a downloadable attachment; a remote filesystem path alone is not a download link. A parent reply also includes files from the exact Subagent results it accepted, so the parent need not publish those files again. Telegram sends these files with the parent report unless the worker has its own selected result destination.
 

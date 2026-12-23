@@ -25,13 +25,13 @@ class Workspaces::StoreEntriesController < Workspaces::DataController
     return if performed?
 
     key = @draft["idempotency_key"].to_s
-    if key.blank? || key.bytesize > WorkspaceCommandReceipt::IDEMPOTENCY_KEY_MAX_BYTES
+    if key.blank? || key.bytesize > IdempotencyReceipt::IDEMPOTENCY_KEY_MAX_BYTES
       return render_data_refusal(:invalid_idempotency_key, template: :new)
     end
     envelope = { "namespace" => @draft["namespace"].to_s, "key" => @draft["key"].to_s,
       "value" => value, "host_public_id" => workspace.public_id }
     outcome = workspace.store_create_receipts(acting_user: Current.user, idempotency_key: key,
-      request_digest: WorkspaceCommandReceipt.digest_for(operation: :store_entry_create, envelope: envelope)).call do
+      request_digest: IdempotencyReceipt.digest_for(operation: :store_entry_create, envelope: envelope)).call do
       result = ::StoreEntries::Create.call(host: workspace, by: Current.user,
         namespace: envelope["namespace"], key: envelope["key"], value: value)
       if result.outcome == :created

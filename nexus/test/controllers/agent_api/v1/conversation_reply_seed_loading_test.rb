@@ -10,13 +10,13 @@ class AgentAPI::V1::ConversationReplySeedLoadingTest < ActionDispatch::Integrati
     declare_tools!(@agent)
   end
 
-  test "scheduling a reply batches its seed fragments without changing the sealed request" do
+  test "scheduling a reply reads and seals its seed body without per-message queries" do
     one = schedule_seed(1)
     many = schedule_seed(21)
 
     assert_operator one.length, :>, 0
     assert_operator many.length, :<=, one.length, -> {
-      "More messages must not add per-fragment reads while scheduling the accepted reply.\n" \
+      "More messages must not add per-message body queries while scheduling the accepted reply.\n" \
         "One message:\n#{one.join("\n")}\nMany messages:\n#{many.join("\n")}"
     }
   end
@@ -45,24 +45,22 @@ class AgentAPI::V1::ConversationReplySeedLoadingTest < ActionDispatch::Integrati
 
       # The request accepted asynchronous work. Measure its scheduler after the
       # input writer has finished, so writes cannot hide per-entry seed reads.
-      queries = fragment_queries do
+      queries = body_queries do
         Runs::ScheduleJob.perform_now(run.id)
       end
-      assert_empty queries.grep(/\AINSERT/),
-        "scheduling an already sealed seed must not send its payloads through INSERT again"
-      assert_equal 1, queries.grep(/FOR KEY SHARE\z/).length,
-        "the immutable seed fragments need one locked identity lookup without a second fetch"
+      assert_equal 1, queries.grep(/\AINSERT INTO "content_bodies"/).length,
+        "scheduling seals the invocation request body in a single INSERT"
       get request_path(conversation, turn, variant), headers: auth
       assert_response :ok
       assert_equal entries, response.parsed_body.dig("request", "entries")
       queries
     end
 
-    def fragment_queries
+    def body_queries
       queries = []
       subscriber = ->(_name, _start, _finish, _id, payload) {
         sql = payload.fetch(:sql)
-        if !payload[:cached] && sql.match?(/\A(?:SELECT\b.*\bFROM|INSERT INTO) "content_fragments"/m)
+        if !payload[:cached] && sql.match?(/\A(?:SELECT\b.*\bFROM|INSERT INTO) "content_bodies"/m)
           queries << sql
         end
       }

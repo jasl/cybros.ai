@@ -95,7 +95,13 @@ module WebToolsTest
       when "/long/cross" then moved("#{@other}/#{"a" * LONG_PATH_BYTES}")
       when "/huge/malformed" then moved(HUGE_MALFORMED)
       when "/long-image" then moved("#{base}/pixel.png?#{"q" * 2000}")
-      when "/retry-after" then [302, { "content-type" => "text/plain", "location" => "/notes.txt", "retry-after" => "soon" }, ["moved"]]
+      when "/retry-after", "/retry-after/seconds", "/retry-after/date"
+        delay = {
+          "/retry-after" => "soon",
+          "/retry-after/seconds" => "0",
+          "/retry-after/date" => "Sun, 06 Nov 1994 08:49:37 GMT",
+        }.fetch(env["PATH_INFO"])
+        [302, { "content-type" => "text/plain", "location" => "/notes.txt", "retry-after" => delay }, ["moved"]]
       when "/gone" then [300, { "content-type" => "text/plain" }, ["Nothing here to choose from.\nsecond line"]]
       when "/notes.txt" then [200, { "content-type" => "text/plain; charset=utf-8" }, ["line one\nline two\n"]]
       when "/latin.txt" then [200, { "content-type" => "text/plain; charset=iso-8859-1" }, ["caf\xE9".b]]

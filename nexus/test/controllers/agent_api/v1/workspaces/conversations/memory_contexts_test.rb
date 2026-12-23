@@ -210,4 +210,32 @@ class AgentAPI::V1::Workspaces::Conversations::MemoryContextsTest < ActionDispat
     assert_includes block.segments.sole.text, "conversation/ (conversation; read and write)"
     refute_includes block.segments.sole.text, "user/"
   end
+
+  test "mode index persists on create and replace and renders directory entries without bodies" do
+    indexed = configuration.merge("mode" => "index")
+    post conversations_path, headers: headers.merge("Idempotency-Key" => "memory-context-index"),
+      as: :json, params: { conversation: { memory_context: indexed } }
+    assert_response :created
+    assert_equal indexed, response.parsed_body.dig("conversation", "memory_context")
+
+    configure(indexed)
+    assert_response :success
+    assert_equal indexed, response.parsed_body.dig("conversation", "memory_context")
+
+    post "#{base}/memory", headers: headers, as: :json, params: { memory: {
+      path: "conversation/profile.md", content: "Detailed private body that stays behind memory_read",
+      **memory_collection_condition(conversation: @conversation, path: "conversation/profile.md", by: @human),
+      expected_public_id: nil, expected_lock_version: nil,
+    } }
+    assert_response :created
+
+    text = Conversations::ContextAssembly::MemoryBlock.call(conversation: @conversation.reload, principal: @human, agent: @conversation.answering_agent).segments.sole.text
+    assert_includes text, "Memory directory index (use memory_read to load details):"
+    assert_includes text, "- conversation/profile.md ("
+    refute_includes text, "Detailed private body that stays behind memory_read"
+
+    configure(configuration.merge("mode" => "unknown"))
+    assert_response :unprocessable_entity
+    assert_equal indexed, @conversation.reload.memory_context
+  end
 end

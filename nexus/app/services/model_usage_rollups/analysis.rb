@@ -17,7 +17,7 @@ module ModelUsageRollups
       def self.reported(report) = new(outcome: :reported, refusal: nil, report:)
     end
 
-    def self.call(...) = new(...).call
+    def self.call(**options, &group_page) = new(**options).call(&group_page)
 
     def initialize(account:, from:, to:, group_by: "provider_id", rank_by: "request_count", limit: DEFAULT_LIMIT,
       conversations: nil, consumer: nil, filters: {})
@@ -32,7 +32,7 @@ module ModelUsageRollups
       @filters = filters
     end
 
-    def call
+    def call(&group_page)
       refusal = query_refusal
       return Result.refused(refusal) if refusal
 
@@ -40,7 +40,7 @@ module ModelUsageRollups
         @receipts = receipts
         Result.reported(Snapshot.new(
           from: @from, to: @to, as_of: Time.current, cost_unit: @account.cost_unit,
-          model_usage: usage
+          model_usage: usage(&group_page)
         ))
       end
     end
@@ -65,7 +65,7 @@ module ModelUsageRollups
         scope.where(recorded_at: @from...@to).where(@filters)
       end
 
-      def usage
+      def usage(&group_page)
         values = @receipts.pick(
           *counter_selections,
           *Percentiles.selections(UsageRecord.arel_table[:duration_ms]),
@@ -82,7 +82,7 @@ module ModelUsageRollups
         Usage.new(
           totals: render_counters(counters),
           status_counts: UsageRecord::STATUSES.index_with { |status| counts.fetch(status, 0) },
-          latency:, breakdown: breakdown(counters, total_group_count: values.fetch(0))
+          latency:, breakdown: breakdown(counters, total_group_count: values.fetch(0), &group_page)
         )
       end
 
@@ -93,11 +93,10 @@ module ModelUsageRollups
       def breakdown(totals, total_group_count:)
         table = UsageRecord.arel_table
         rank = @rank_by == "request_count" ? Arel.star.count : table.coalesce(table[@rank_by].sum, 0)
-        rows = @receipts.group(@group_by)
-          .order(rank.desc, table[@group_by].asc)
-          .limit(@limit).pluck(@group_by, *counter_selections)
+        ranked = @receipts.group(@group_by).order(rank.desc, table[@group_by].asc)
+        page = block_given? ? yield(ranked, total_group_count, @limit) : ranked.limit(@limit)
         other = totals.dup
-        groups = rows.map do |value, *values|
+        groups = page.pluck(@group_by, *counter_selections).map do |value, *values|
           counters = COUNTERS.zip(values).to_h
           COUNTERS.each { |column| other[column] -= counters.fetch(column) }
           Group.new(value:, totals: render_counters(counters))

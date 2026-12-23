@@ -33,6 +33,7 @@ module ModelRunner
       ) do
         next if ActiveSupport::Logger.logger_outputs_to?(Rails.logger, $stderr, $stdout)
 
+        $stdout.sync = true
         console = ActiveSupport::Logger.new($stdout)
         console.formatter = Rails.logger.formatter
         console.level = Rails.logger.level

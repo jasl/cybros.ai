@@ -34,8 +34,7 @@ class ContentBodies::CloneSealedTest < ActiveSupport::TestCase
     refute_equal source.id, request.id
     assert_predicate request, :sealed?
     assert_equal source.readable_text, request.readable_text
-    assert_equal source.content_body_entries.pluck(:content_fragment_id, :position),
-      request.content_body_entries.pluck(:content_fragment_id, :position)
+    assert_equal source.entry_payloads, request.entry_payloads
     assert_equal source.content_body_uploads.pluck(:content_upload_id),
       request.content_body_uploads.pluck(:content_upload_id)
   end

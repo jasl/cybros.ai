@@ -45,10 +45,9 @@ module AgentAPI
           scope = run.tasks.where(id: ..ceiling)
           scope = scope.where("node_key > ?", cursor) if cursor
           nodes = scope.order(:node_key).limit(DiagnosticExport::PAGE_SIZE)
-            .preload(:sources, :addressed_executor, :target_executor, :mcp_connection, :approved_by_user).to_a
+            .preload(:sources, :addressed_executor, :target_executor, :approved_by_user).to_a
           ids = nodes.map(&:id)
-          bodies = ContentBody.where(task_id: ids, role: %w[input output])
-            .preload(content_body_entries: :content_fragment).group_by(&:task_id)
+          bodies = ContentBody.where(task_id: ids, role: %w[input output]).group_by(&:task_id)
           steer_bodies = task_steers ? ContentBody.where(task_id: ids, role: "steers").pluck(:task_id, :id).to_h : {}
           invocations = nodes.filter_map(&:selected_model_invocation_id)
           request_bytes = ContentBody.where(model_invocation_id: invocations, role: "request")

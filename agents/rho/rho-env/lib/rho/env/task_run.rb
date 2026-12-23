@@ -40,6 +40,12 @@ module Rho
       COMMIT_RETRY_SECONDS = 1.0
       COMMIT_RETRY_CAP_SECONDS = 8.0
       COMMIT_RETRY_WINDOW_SECONDS = 60.0
+      TRANSIENT_CONTROL_ERRORS = [
+        CybrosAgent::TransportError,
+        CybrosAgent::Api::ServerError,
+        CybrosAgent::Api::RateLimited,
+        CybrosAgent::DeviceFlow::RateLimited,
+      ].freeze
 
       # CONDITIONS THAT BELONG TO THE PROCESS, not to a task. Everything
       # else a handler can raise — including a badly-declared
@@ -185,9 +191,11 @@ module Rho
           # would disagree about whether the park has passed.
           # The extension — for a handler with no clamp of its own — moves
           # that same number, and the commit's window follows it.
-          extension = extension_for(claimed)
+          park_seconds = remaining_seconds(claimed)
+          initial_park_until = park_seconds && (@clock.call + [park_seconds, 0.0].max)
+          extension = extension_for(claimed, park: park_seconds)
           context = ExecutionContext.new(
-            deadline: handler_deadline(claimed),
+            deadline: handler_deadline_for_park(park_seconds),
             run_public_id: claimed.task.run_public_id,
             conversation_public_id: claimed.task.conversation_public_id,
             workspace_public_id: claimed.task.workspace_public_id,
@@ -213,7 +221,7 @@ module Rho
             end
           context.realtime&.close
           claimed = claimed.with(deadline_at: extension.deadline_at) if extension
-          submit(claimed, result)
+          submit(claimed, result, park_until: extension ? extension.park_until : initial_park_until)
           # ANSWERED FIRST, THEN RE-RAISED. A shutdown or an exhausted
           # machine still ends the runner — swallowing those into a task
           # failure would be a lie about why the work stopped — but it
@@ -387,10 +395,10 @@ module Rho
         # passes `StorableText` before the bound is measured, because the
         # NUL escape grows a byte into six and the bound is on the
         # submitted bytes.
-        def submit(claimed, result)
+        def submit(claimed, result, park_until: nil)
           case result
           in Failed(message:)
-            answer(claimed, outcome: "failed", content: bounded_text(StorableText.text(message)))
+            answer(claimed, outcome: "failed", content: bounded_text(StorableText.text(message)), park_until: park_until)
           in Result
             content, structured, structured_present = bounded(storable(result))
             # THE CARRIER RIDES AS THE TOOL LEFT IT: `metadata` is the runner's
@@ -404,7 +412,8 @@ module Rho
             end
             answer(claimed, outcome: "completed", content: content,
               structured_content: structured, structured_content_present: structured_present,
-              is_error: result.is_error || (result.files_required && missing), title: result.title, metadata: result.metadata)
+              is_error: result.is_error || (result.files_required && missing), title: result.title,
+              metadata: result.metadata, park_until: park_until)
           end
         end
 
@@ -516,14 +525,15 @@ module Rho
         # channels, `Result`); `content` is the model's, and `metadata` the
         # carrier the UI reads.
         def answer(claimed, outcome:, content:, structured_content: nil,
-                   is_error: nil, title: nil, metadata: nil, structured_content_present: !structured_content.nil?)
+                   is_error: nil, title: nil, metadata: nil, structured_content_present: !structured_content.nil?,
+                   park_until: nil)
           fields = { claim_token: claimed.claim_token, outcome: outcome, content: content }
           fields[:structured_content] = structured_content if structured_content_present
           fields[:is_error] = is_error unless is_error.nil?
           fields[:title] = title unless title.nil?
           fields[:metadata] = metadata unless metadata.nil?
 
-          commit(claimed, fields)
+          commit(claimed, fields, park_until: park_until)
         rescue CybrosAgent::Api::Error, CybrosAgent::TransportError => error
           # A TYPED REFUSAL IS FINAL: past the deadline the token is stale
           # and the sweep has settled the task; a payload the door refuses
@@ -540,9 +550,9 @@ module Rho
         # saw — the connection dropped, a throttle — is tried again while
         # a wait still fits before the deadline. A throttle's own
         # `retry_after` is honoured when it is the longer wait.
-        def commit(claimed, fields)
+        def commit(claimed, fields, park_until: nil)
           door = door(claimed.task.run_public_id, claimed.task.task_key)
-          until_at = commit_deadline(claimed)
+          until_at = park_until || commit_deadline(claimed)
           delay = COMMIT_RETRY_SECONDS
           begin
             door.commit(**fields)
@@ -559,10 +569,9 @@ module Rho
         # The handler is stopped EARLY, leaving room to deliver. Absent a
         # deadline the task has no clock at all and the handler runs until
         # it finishes or the runner drains.
-        def handler_deadline(claimed) = handler_deadline_at(claimed.deadline_at)
+        def handler_deadline(claimed) = handler_deadline_for_park(remaining_seconds(claimed))
 
-        def handler_deadline_at(deadline_at)
-          remaining = remaining_seconds_at(deadline_at)
+        def handler_deadline_for_park(remaining)
           return nil if remaining.nil?
 
           @clock.call + [remaining - headroom(remaining), 0.0].max
@@ -578,9 +587,8 @@ module Rho
         # `failed` downstream.
         # READ OFF PLACEMENT ZERO, on the reactor: the park and the clamp are
         # the tool CLASS's, identical on every placement.
-        def extension_for(claimed)
+        def extension_for(claimed, park: remaining_seconds(claimed))
           tool = @toolsets.zero.toolset.fetch(claimed.task.tool_name)
-          park = remaining_seconds(claimed)
           return nil if tool.internal_clamp || park.nil? || !park.positive?
 
           DeadlineExtension.new(park_seconds: park, deadline_at: claimed.deadline_at, clock: @clock) do
@@ -590,26 +598,22 @@ module Rho
           nil
         end
 
-        # ONE REFUSAL ENDS THE ASKING — a typed refusal (`not_claimant` after
-        # a cancel, `extension_too_long`, a stopped loop) or a transport the
-        # door could not cross: the deadline the kernel would not move is
-        # the deadline, logged once. Answers the new handler deadline and
-        # the kernel's new `deadline_at` and remaining granted park, or nil. A credential-owner failure
-        # is the same refusal: it must not escape the pool's wait and answer
-        # for a handler that is still running.
+        # Terminal semantic refusals (`not_claimant`, `extension_too_long`, a
+        # stopped loop, a non-durable local vault) end the asking immediately;
+        # transient WAN/5xx/429 errors return a bounded `DeadlineExtension::Retry`
+        # so temporary network blips do not forfeit the remaining lease.
         def request_extension(claimed, tool)
-          # THE PARK AGAIN, EXACTLY: the tool's own announced park when it
-          # announced one — the kernel's bound — else the budget the row
-          # states under the kernel's hour. Never the park as measured here:
-          # the ask on the wire, and the `timeout_ms` the kernel narrates,
-          # read no clock of this runner's.
           timeout_ms = [tool.timeout_ms || claimed.task.timeout_ms, EXTENSION_CAP_MS].min
           extended = door(claimed.task.run_public_id, claimed.task.task_key)
             .extend(claim_token: claimed.claim_token, timeout_ms: timeout_ms)
+          park = remaining_seconds(extended)
           @log.info("runner_task_extended",
             task: claimed.task.task_key, tool: claimed.task.tool_name,
             deadline_at: extended.deadline_at, timeout_ms: timeout_ms)
-          [handler_deadline_at(extended.deadline_at), extended.deadline_at, remaining_seconds_at(extended.deadline_at)]
+          [handler_deadline_for_park(park), extended.deadline_at, park]
+        rescue *TRANSIENT_CONTROL_ERRORS => error
+          @log.warn("runner_extension_transient", task: claimed.task.task_key, code: error_code(error))
+          DeadlineExtension::Retry.new(delay: error.retry_after || DeadlineExtension::RETRY_SECONDS)
         rescue CybrosAgent::Error => error
           @log.warn("runner_extension_refused", task: claimed.task.task_key, code: error_code(error))
           nil
@@ -644,6 +648,9 @@ module Rho
             "claim_token" => claimed.claim_token, "text_tail" => text
           )
           true
+        rescue *TRANSIENT_CONTROL_ERRORS => error
+          @log.warn("runner_progress_refused", task: claimed.task.task_key, code: error_code(error))
+          :transient
         rescue CybrosAgent::Error => error
           @log.warn("runner_progress_refused", task: claimed.task.task_key, code: error_code(error))
           false
@@ -659,7 +666,11 @@ module Rho
           @clock.call + [remaining, 0.0].max
         end
 
-        def remaining_seconds(claimed) = remaining_seconds_at(claimed.deadline_at)
+        def remaining_seconds(claimed)
+          return claimed.remaining_ms / 1000.0 unless claimed.remaining_ms.nil?
+
+          remaining_seconds_at(claimed.deadline_at)
+        end
 
         def remaining_seconds_at(at)
           return nil if at.nil?

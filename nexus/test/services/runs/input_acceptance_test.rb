@@ -148,7 +148,7 @@ class Runs::InputAcceptanceTest < ActiveJob::TestCase
 
     def node(run, key) = run.tasks.find_by!(node_key: key)
 
-    def entries(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload }
+    def entries(body) = body.entry_payloads
 
     def start_loop(run)
       assert_predicate Runs::Start.call(Runs::Start::Command.new(

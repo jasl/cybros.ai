@@ -5,7 +5,7 @@ module Runs
     class Run
       class Refused < StandardError; end
 
-      Sent = ConversationCommandReceipt::Idempotent::Success
+      Sent = IdempotencyReceipt::Idempotent::Success
 
       NO_CONVERSATION = "%s needs a conversation: this loop has none.".freeze
       EMPTY_MESSAGE = "message is empty. Say what the conversation should read.".freeze
@@ -183,11 +183,11 @@ module Runs
           envelope["deliver_at"] = delivery_time.time.utc.floor.iso8601 if delivery_time.time
           envelope["deliver_in_seconds"] = delivery_time.delay_seconds unless delivery_time.delay_seconds.nil?
           deliver_at = nil
-          result = ConversationCommandReceipt::Idempotent.call(
+          result = IdempotencyReceipt::Idempotent.call(
             account: run.account, workspace: run.workspace, acting_user: sender,
             operation: :input_create, idempotency_key: "send:#{run.public_id}:#{@node.node_key}",
             host: addressee,
-            request_digest: ConversationCommandReceipt.digest_for(operation: :input_create, envelope: envelope)
+            request_digest: IdempotencyReceipt.digest_for(operation: :input_create, envelope: envelope)
           ) do
             deliver_at = delivery_time.resolve(now: Time.current)&.utc&.floor
             accepted = Conversations::Inputs::Create.call(command(addressee, agent, message, delivery_mode, deliver_at)) do |row|

@@ -47,7 +47,7 @@ class Admin::ModelProviders::ModelVisibilitiesControllerTest < ActionDispatch::I
     get path
     assert_response :success
     assert_select "a", text: "Enable this provider", count: 0
-    assert_select "button[aria-label=?]:not([disabled])", "Hide #{model} from agents"
+    assert_select "button[role=switch][aria-label=?][aria-checked=true]:not([disabled])", "#{model} visibility"
     patch path, params: { model_visibility: { model: model, visible: "false", expected_lock_version: "" } }
     assert_redirected_to admin_model_provider_path(provider_id)
     policy = ModelProviderConfig.find_by!(account: @account, provider_id: provider_id)
@@ -57,8 +57,8 @@ class Admin::ModelProviders::ModelVisibilitiesControllerTest < ActionDispatch::I
     assert_includes catalog.hidden_models, model
     get path
     assert_response :success
-    assert_select "button[aria-label=?][aria-pressed=true]", "Hide #{model} from agents"
-    assert_select "button[aria-label=?]:not([disabled])", "Make #{model} visible"
+    assert_select "button[role=switch][aria-label=?][aria-checked=false]:not([disabled])", "#{model} visibility"
+    assert_select "li[data-model-ref=?] input[name=?][value=true]", model, "model_visibility[visible]"
     patch path, params: { model_visibility: { model: model, visible: "true", expected_lock_version: policy.lock_version } }
     assert_redirected_to admin_model_provider_path(provider_id)
     assert_not_predicate policy.reload, :enabled?

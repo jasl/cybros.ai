@@ -8,5 +8,6 @@ class RunsController < Work::BaseController
     @result_tasks = @run.tasks.joins(:output_body).order(id: :desc).limit(5).to_a.reverse
     @attention_tasks = Run::AvailableActions.attention_tasks(runs: Run.writable_by(acting_user).where(id: @run.id))
       .order(:id).limit(5).to_a
+    @trace_tasks = @run.tasks.order(:id).limit(50).to_a
   end
 end

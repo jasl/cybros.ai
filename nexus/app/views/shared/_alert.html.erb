@@ -1,0 +1,8 @@
+<%# locals: (tone:, icon:, title: nil) %>
+<div role="alert" class="notice-<%= tone %> flex items-start gap-x-3">
+  <span class="iconify <%= icon %> size-5 shrink-0" aria-hidden="true"></span>
+  <div class="body-copy min-w-0 wrap-anywhere">
+    <% if title.present? %><p class="font-medium"><%= title %></p><% end %>
+    <%= yield if block_given? %>
+  </div>
+</div>

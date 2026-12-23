@@ -86,6 +86,27 @@ class DeviceAuthorizations::ConnectTest < ActiveSupport::TestCase
     assert_equal "Removed", member.display_name
   end
 
+  test "an erased profile reconnects as a fresh identity with the released identifier" do
+    member = users(:agent)
+    original_public_id = member.public_id
+    member.remove
+    Users::EraseRemoved.call(account: @account)
+
+    grant = mint(agent_identifier: member.agent_identifier)
+    result = connect(grant)
+
+    assert_equal :connected, result.outcome
+    assert_nil result.authorization.user
+    consumed = DeviceAuthorizations::Consume.call(authorization: grant.reload)
+    assert_equal :minted, consumed.outcome
+    replacement = grant.reload.user
+    assert_equal member.agent_identifier, replacement.agent_identifier
+    assert_not_equal original_public_id, replacement.public_id
+    assert_predicate member.reload, :erased?
+  ensure
+    DeviceAuthorization.where(id: grant&.id).delete_all
+  end
+
   test "another Human cannot claim the same exact instance identifier" do
     existing = users(:agent)
     existing_name = existing.display_name

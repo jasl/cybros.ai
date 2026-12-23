@@ -31,7 +31,7 @@ module Runs
         return {} if rounds.empty?
 
         ContentBody.where(task_id: rounds.map(&:id), role: ROLE)
-          .includes({ content_uploads: { file_attachment: :blob } }, content_body_entries: :content_fragment)
+          .includes(content_uploads: { file_attachment: :blob })
           .index_by(&:task_id)
       end
 
@@ -57,7 +57,7 @@ module Runs
 
       def messages_of(body)
         Array(Nexus::InputEntries.from(
-          entries: body.content_body_entries.map { |entry| entry.content_fragment.payload },
+          entries: body.entry_payloads,
           workload: "text_generation"
         ))
       end

@@ -4,6 +4,12 @@ module Rho
     class Settings
       KEYS = %w[enabled connection_public_id target owner_id stale_after input_debounce_seconds transcription_model speech_model].freeze
       UUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/.freeze
+      PERSONAL_ID = "personal".freeze
+
+      def self.valid_agent_key?(value)
+        key = value.to_s
+        key == PERSONAL_ID || UUID.match?(key)
+      end
 
       attr_reader :connection_public_id, :target, :owner_id, :stale_after, :input_debounce_seconds, :transcription_model, :speech_model
 
@@ -23,7 +29,7 @@ module Rho
         connections = connections(document)
         targets = []
         document.to_h.fetch("bots", {}).to_h.to_h do |key, value|
-          raise Rho::ConfigurationError, "telegram: Bot keys must be Agent UUIDs" unless UUID.match?(key)
+          raise Rho::ConfigurationError, "telegram: Bot keys must be 'personal' or Agent UUIDs" unless valid_agent_key?(key)
 
           settings = new(value)
           if settings.connection_public_id && !connections.key?(settings.connection_public_id)

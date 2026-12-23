@@ -40,7 +40,7 @@ schema_version: cybros.model_catalog.v1
 #   # their position as user messages. Original history stays unchanged.
 #   # This does not select a server template or control thinking. Verify
 #   # tools and images against the deployed model; see
-#   # docs/nexus-model-settings.md, "Model prompt adaptation".
+#   # guides/operate/models-and-providers.md, "Prompt-format adaptation".
 #   # The separate reasoning_control binding assumes this endpoint accepts
 #   # chat_template_kwargs.enable_thinking, as the official Qwen templates do.
 #   # Confirm that its serving backend forwards this option. The Qwen3.8

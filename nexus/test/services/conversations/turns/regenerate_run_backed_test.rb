@@ -46,8 +46,7 @@ class Conversations::Turns::RegenerateRunBackedTest < ActiveJob::TestCase
 
   def seed_of(run) = run.tasks.find_by!(node_key: "r1")
   def input_of(node) = node.content_bodies.find_by!(role: "input")
-  def fragments_of(body) = body.content_body_entries.order(:position).pluck(:content_fragment_id, :position)
-  def payloads_of(body) = body.content_body_entries.map { |entry| entry.content_fragment.payload.to_json }.join
+  def payloads_of(body) = body.entry_payloads.map(&:to_json).join
 
   FROZEN_COLUMNS = %w[provider_id model_ref reasoning_effort tool_definitions request_options
                       system_instructions compaction transcript_visibility lifetime].freeze
@@ -57,7 +56,7 @@ class Conversations::Turns::RegenerateRunBackedTest < ActiveJob::TestCase
     origin_seed = seed_of(origin_loop)
     origin_input = input_of(origin_seed)
     assert_predicate origin_input, :sealed?
-    assert_not_empty fragments_of(origin_input)
+    assert_not_empty origin_input.entry_payloads
     # The profile of the day changes; the turn's freeze must not follow it.
     declare_tools!(@agent, approval_mode: "bypass", approval_rules: nil)
 
@@ -70,7 +69,7 @@ class Conversations::Turns::RegenerateRunBackedTest < ActiveJob::TestCase
     assert_equal @contexts, Executors::TaskOperations::Context.defaults(new_seed).fetch("executor_contexts")
     new_input = input_of(new_seed)
     assert_predicate new_input, :sealed?
-    assert_equal fragments_of(origin_input), fragments_of(new_input), "the same fragments in the same order"
+    assert_equal origin_input.entry_payloads, new_input.entry_payloads, "the same entries in the same order"
     assert_equal [origin_input.readable_text, origin_input.byte_size], [new_input.readable_text, new_input.byte_size]
     assert_equal origin_input.content_body_uploads.pluck(:content_upload_id),
       new_input.content_body_uploads.pluck(:content_upload_id)
@@ -105,8 +104,8 @@ class Conversations::Turns::RegenerateRunBackedTest < ActiveJob::TestCase
     new_input = input_of(new_seed)
     assert_predicate new_input, :sealed?
     assert_not_equal origin_input.id, new_input.id, "a regenerated execution owns a new sealed body"
-    assert_equal fragments_of(origin_input), fragments_of(new_input),
-      "the frozen declaration reassembles the same bytes, which share content-addressed fragments"
+    assert_equal origin_input.entry_payloads, new_input.entry_payloads,
+      "the frozen declaration reassembles the same entries"
     assert_includes payloads_of(new_input), "the question", "the history below the turn is the question"
     assert_includes payloads_of(new_input), "answer in verse", "the reply's own question rides after the history"
     refute_includes payloads_of(new_input), "The current instructions.", "the accepted execution retains its original declaration"

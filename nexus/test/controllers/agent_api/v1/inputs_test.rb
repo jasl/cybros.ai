@@ -142,7 +142,7 @@ class AgentAPI::V1::InputsTest < ActionDispatch::IntegrationTest
     assert_response :conflict
     assert_equal "idempotency_envelope_mismatch", response.parsed_body.dig("error", "code")
 
-    receipts = ConversationCommandReceipt.where(operation: "input_create")
+    receipts = IdempotencyReceipt.where(operation: "input_create")
     assert_equal [first, second].map(&:id).sort, receipts.pluck(:host_id).sort
     assert_equal ["Conversation"], receipts.distinct.pluck(:host_type)
   end

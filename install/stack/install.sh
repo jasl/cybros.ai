@@ -523,7 +523,7 @@ setup() {
 }
 
 usage() {
-  printf '%s\n' 'Usage: ./cybros [--dir DIRECTORY] init|install|setup [model|telegram]|t3 [ARGS...]|instructions|up|status|logs [SERVICE]|stop|update [TAG] [--no-backup]|connect|rho [ARGS...]|cmctl [ARGS...]|compose [ARGS...]'
+  printf '%s\n' 'Usage: ./cybros [--dir DIRECTORY] init|install|setup [model|telegram]|instructions|up|status|logs [SERVICE]|stop|update [TAG] [--no-backup]|connect|rho [ARGS...]|cmctl [ARGS...]|compose [ARGS...]'
   printf '%s\n' 'init initializes configuration only; it never pulls images or starts services.'
   printf '%s\n' 'install initializes missing configuration, pulls images and starts; reruns preserve existing files.'
   printf '%s\n' 'update [TAG] backs up the stopped installation, updates its manager, then accepts and waits for the application upgrade with a database backup.'
@@ -568,21 +568,6 @@ case "$action" in
   up) configured; start; instructions ;;
   instructions) configured; instructions ;;
   setup) setup "$@" ;;
-  t3)
-    configured
-    [ "$#" -gt 0 ] || set -- status
-    case "${1:-status}" in
-      local|host|secret)
-        container_exec rho /opt/rho/libexec/t3-setup "$@"
-        compose restart rho
-        ;;
-      project|create)
-        container_exec rho /opt/rho/libexec/docker-entrypoint t3 "$@"
-        compose restart rho
-        ;;
-      *) container_exec rho /opt/rho/libexec/docker-entrypoint t3 "$@" ;;
-    esac
-    ;;
   status) configured; compose ps --all; updater_compose ps --all ;;
   logs) configured; compose logs --tail 100 "$@" ;;
   stop)

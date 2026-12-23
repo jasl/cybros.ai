@@ -253,7 +253,7 @@ class Executors::ProgressTest < ActiveJob::TestCase
   # nor for a transcript item, whatever a consumer reads the `type` word by; and the two halves of
   # the feed never share a word.
   test "the frame types are disjoint from every event and transcript vocabulary" do
-    taken = EventItem::ITEM_TYPES | InferenceRequestEventItem::ITEM_TYPES |
+    taken = EventItem::ITEM_TYPES |
       RealtimeEvents::Broadcast::LIFECYCLE_TYPES.values.flatten | Conversations::TranscriptStream::ITEM_TYPES
     feed = Executors::Progress::TYPES + Conversations::ProgressStream::KERNEL_TYPES
     assert_empty feed & taken

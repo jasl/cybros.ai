@@ -193,7 +193,7 @@ class Conversations::PromptPreviewBytesTest < ActiveSupport::TestCase
     settle_turn!(conversation, "first question", speaker: @creator, role: "user", answerer: @agent)
 
     assert_no_difference([
-      -> { ModelInvocation.count }, -> { ContentBody.count }, -> { ContentFragment.count },
+      -> { ModelInvocation.count }, -> { ContentBody.count },
       -> { Turn.count }, -> { Input.count },
       -> { conversation.event_items.count },
     ]) do

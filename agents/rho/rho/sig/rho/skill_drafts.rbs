@@ -1,0 +1,44 @@
+module Rho
+  class SkillDrafts
+    class Error < Rho::Error
+    end
+
+    NAMESPACE: String
+    KEY: String
+    SCOPES: Array[String]
+    SKILL_NAME: Regexp
+    MAX_DESCRIPTION_BYTES: Integer
+    MAX_CONTENT_BYTES: Integer
+    MAX_DRAFTS: Integer
+
+    class Entry < ::Data
+      attr_reader public_id: String
+      attr_reader name: String
+      attr_reader scope: String
+      attr_reader description: String
+      attr_reader content: String
+      attr_reader conversation_public_id: String?
+      attr_reader workspace_public_id: String?
+      attr_reader created_at: String
+      attr_reader updated_at: String
+
+      def self.new: (
+        public_id: String, name: String, scope: String, description: String, content: String,
+        conversation_public_id: String?, workspace_public_id: String?, created_at: String, updated_at: String
+      ) -> instance
+      def self.from_h: (Hash[String, untyped] row) -> instance
+      def revision: () -> String
+      def to_h: () -> Hash[Symbol, untyped]
+    end
+
+    def initialize: (store: ^() -> untyped, ?clock: ^() -> Time) -> void
+    def list: () -> Array[Entry]
+    def fetch: (String public_id) -> Entry
+    def propose: (
+      name: String, scope: String, description: String, content: String,
+      ?conversation_public_id: String?, ?workspace_public_id: String?
+    ) -> Entry
+    def remove: (String public_id) -> Entry
+              | (String public_id, revision: String) -> Entry?
+  end
+end

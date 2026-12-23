@@ -1,4 +1,6 @@
-<%= render layout: "shell", locals: { title: t("memory_collections.new"), error: @error, description: t("memory_collections.create_for", owner: memory_owner_name(@owner, scope: @owner_scope)), back_path: memory_collections_path(@owner_scope == :user ? {} : { "#{@owner_scope}_public_id" => @owner.public_id }) } do %>
-  <p class="text-sm text-base-content/60"><%= t("memory_collections.create_help") %></p>
-  <%= render "form", url: @create_path, creating: true, draft: @draft, cancel_path: memory_collections_path(@owner_scope == :user ? {} : { "#{@owner_scope}_public_id" => @owner.public_id }) %>
+<% owner_parameters = @owner_scope == :user ? {} : { "#{@owner_scope}_public_id" => @owner.public_id } %>
+<% back_path = memory_collections_path(memory_collection_inventory.merge(owner_parameters)) %>
+<%= render layout: "shell", locals: { form_page: true, title: t("memory_collections.new"), error: @error, description: t("memory_collections.create_for", owner: memory_owner_name(@owner, scope: @owner_scope)), back_path: back_path } do %>
+  <p class="description-text"><%= t("memory_collections.create_help") %></p>
+  <%= render "form", url: @create_path, creating: true, draft: @draft, cancel_path: back_path %>
 <% end %>

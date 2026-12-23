@@ -2,9 +2,11 @@
 
 Two kinds of pause need a person. Both appear beside the work in the browser, in Telegram, and in an ACP editor; both hold the reply until decided.
 
+In the WebUI Inbox, **Needs you** shows **Approval needed** for a tool waiting for permission and **Answer needed** for a question. Refreshing the Inbox reads the current wait from Nexus.
+
 ## Tool approvals
 
-Every tool call crosses an approval stage in Nexus. rho's rules decide most calls automatically: read-only tools and ordinary commands run, destructive shapes are refused with a reason the model reads, and the rest wait for you. A waiting call shows its tool, its input and the effect it declares. Choose **Approve** or **Deny**.
+Every tool call crosses an approval stage in Nexus. rho's rules decide most calls automatically: read-only tools and ordinary commands run, destructive shapes are refused with a reason the model reads, and the rest wait for you. A waiting call shows its tool, its input and the effect it declares. Choose **Approve** or **Deny** (for a held `web_fetch` call, you can also choose **Allow this site until restart** to permit future fetches from that host in the running daemon).
 
 - A parked call waits up to 24 hours. After that it fails as expired and the model is told nobody approved it.
 - Denying is data: the model reads the refusal and can choose another approach.

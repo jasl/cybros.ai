@@ -75,7 +75,7 @@ module Rho
         def self.document(row, ctx)
           context = row.context
           summary(row, ctx).merge(
-            bot_public_id: row.metadata[BotSettings::CONVERSATION_METADATA_KEY],
+            bot_public_id: BotSettings.channel_bot_id(row.metadata),
             input_queue: row.input_queue.to_h,
             context: context && context.to_h.merge(as_of_model: context.as_of_model&.to_h).compact,
             usage_summary: row.usage_summary.to_h,
@@ -123,7 +123,7 @@ module Rho
               next Daemon::Refusal.new(status: 409, code: "input_policy_unavailable",
                 message: "Input policy preparation requires an active, non-side conversation")
             end
-            if document.metadata[BotSettings::CONVERSATION_METADATA_KEY] || ctx.conversation_bindings(public_id).any?
+            if BotSettings.channel_bot_id(document.metadata) || ctx.conversation_bindings(public_id).any?
               next Daemon::Refusal.new(status: 409, code: "ingress_bound", message: "Continue this conversation in its channel")
             end
 

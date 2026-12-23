@@ -42,14 +42,18 @@ class RefreshTokenFamilyTest < ActiveSupport::TestCase
     assert_not_predicate family.reload, :rotation_acceptable?
   end
 
-  test "Agent removal fences a bound family before credential markers run" do
+  test "Agent removal synchronously revokes a bound family and its credentials" do
     family = build_family
-    refresh = build_refresh(family, build_access(family))
+    access = build_access(family)
+    refresh = build_refresh(family, access)
 
     @member.remove
 
-    assert_not family.reload.rotation_acceptable?
-    assert_predicate refresh.reload, :current?
+    assert_predicate family.reload, :revoked?
+    assert_not_predicate family, :rotation_acceptable?
+    assert_predicate access.reload, :revoked?
+    assert_not_predicate refresh.reload, :current?
+    assert_not_nil refresh.revoked_at
   end
 
   test "an executor epoch can never be issued a second lineage" do

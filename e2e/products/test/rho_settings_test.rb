@@ -136,7 +136,8 @@ class RhoSettingsTest < Minitest::Test
     @telegram_connection_id = @daemon.control(:get, "/telegram/connections").fetch("connections").fetch(0).fetch("public_id")
     @daemon.await("Telegram polling never started") { @telegram.calls.any? { |method, _| method == "getUpdates" } }
 
-    @page.click_link "Bots", exact: true
+    @page.click_link "Channels & Peers", exact: true
+    @page.click_button "Scoped Peers (Bots)", exact: true
     @page.click_button "New bot"
     @page.fill_in "Bot name", with: "settings-telegram", exact: true
     @page.fill_in "Display name", with: "Settings Telegram"
@@ -524,9 +525,11 @@ class RhoSettingsTest < Minitest::Test
       assert @page.has_field?("System prompt", wait: WAIT)
     end
 
-    # The account's administration page, the Human proxy behind it.
+    # The account's administration page, consolidated under Settings.
     def open_nexus
-      @page.click_link "Nexus", exact: true
+      @page.click_link "Settings", exact: true
+      assert @page.has_css?(".settings-page", wait: WAIT)
+      @page.click_button "Nexus", exact: true
       assert @page.has_css?(".nexus-page__provider", wait: WAIT)
     end
 
@@ -585,7 +588,9 @@ class RhoSettingsTest < Minitest::Test
     end
 
     def open_plugins
-      @page.click_link "Plugins", exact: true
+      @page.click_link "Settings", exact: true
+      assert @page.has_css?(".settings-page", wait: WAIT)
+      @page.click_button "Plugins", exact: true
       assert @page.has_css?("article[data-plugin-id]", wait: WAIT)
     end
 

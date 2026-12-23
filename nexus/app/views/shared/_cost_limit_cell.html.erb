@@ -1,0 +1,7 @@
+<%# locals: (usage:, cost_unit:) %>
+<div class="space-y-1 wrap-anywhere @3xl:text-end">
+  <p class="font-medium text-zinc-950 dark:text-white"><%= cost_limit_label(usage, cost_unit:) %></p>
+  <% if usage.cost_limit_reached %>
+    <span class="<%= badge_classes(true, tone: :error) %>"><%= t("admin.users.cost_limits.reached") %></span>
+  <% end %>
+</div>

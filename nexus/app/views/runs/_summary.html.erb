@@ -1,0 +1,14 @@
+<%# locals: (run:, current_model:) %>
+<%= tag.details class: "detail-disclosure", open: run.details_pruned_at.present?, data: { preserve_disclosure: true } do %>
+  <summary><%= t("runs_console.protocol_summary") %></summary>
+  <%= render "shared/facts_panel", facts: {
+    t("runs_console.attention") => work_reason_label(run.attention_reason),
+    t("runs_console.failure") => work_reason_label(run.failure_reason),
+    t("runs_console.started") => run.started_at ? local_time_tag(run.started_at, format: :long) : t("runs_console.not_started"),
+    t("runs_console.completed") => run.completed_at ? local_time_tag(run.completed_at, format: :long) : t("runs_console.not_finished"),
+    t("runs_console.updated") => local_time_tag(run.updated_at, format: :long),
+  } %>
+<% end %>
+<%= render "work/captured_configuration", configuration: run.agent_configuration, initial_model: run.variant,
+  actual_model: current_model, model_selection: run.model_selection, fallback_models: run.fallback_models,
+  approval_mode: run.approval_mode, conversation_reach: run.conversation_reach, answerer: run.answering_user %>

@@ -90,10 +90,6 @@ module Nexus
                 consumers: %w[nexus sdk], valid: "platform_agents.json#/valid_member_key_grant_fixture/api_key/plane",
                 unknown: "platform_agents.json#/unknown_key_plane_fixture", behavior: "reject_response"
               ),
-              "platform.budget.entry_kind" => coverage_entry(
-                consumers: %w[nexus sdk], valid: "platform_budgets.json#/valid_adjust_fixture/entry/kind",
-                unknown: "platform_budgets.json#/unknown_entry_kind_fixture", behavior: "carry_unknown"
-              ),
               "platform.deployment.status" => coverage_entry(
                 consumers: %w[nexus sdk], valid: "platform_deployment.json#/valid_upgrade_fixture/upgrade/status",
                 unknown: "platform_deployment.json#/unknown_status_fixture", behavior: "carry_unknown"

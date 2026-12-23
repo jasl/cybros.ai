@@ -55,7 +55,7 @@ class ModelInvocations::ExecuteAttemptCompletionTest < ActiveJob::TestCase
 
     assert_equal "canceled", attempt.model_invocation.reload.status
     assert_predicate attempt.model_invocation, :availability_skipped?
-    assert_equal %w[canceled not_applicable], attempt.reload.values_at(:status, :settlement_state)
+    assert_equal "canceled", attempt.reload.status
     refute_predicate attempt, :started?
     assert_equal [expected_wake(attempt.model_invocation)], completion_wakes.map { |job| [job[:job], job[:args]] }
   end
@@ -208,7 +208,7 @@ class ModelInvocations::ExecuteAttemptCompletionTest < ActiveJob::TestCase
     def terminal_item_count(invocation)
       case invocation.purpose
       when ModelInvocation::INFERENCE_REQUEST_PURPOSE
-        InferenceRequestEventItem.where(inference_request_id: invocation.inference_request_id).count
+        invocation.inference_request.event_items.count
       when ModelInvocation::CONVERSATION_REPLY_PURPOSE
         invocation.conversation.event_items.count
       else
@@ -219,7 +219,7 @@ class ModelInvocations::ExecuteAttemptCompletionTest < ActiveJob::TestCase
     def assert_completed_owner(invocation)
       case invocation.purpose
       when ModelInvocation::INFERENCE_REQUEST_PURPOSE
-        result = InferenceRequestEventItem.find_by!(inference_request_id: invocation.inference_request_id, item_type: "result")
+        result = invocation.inference_request.event_items.find_by!(item_type: "result")
         assert_equal "completed", result.payload.dig("result", "status")
       when ModelInvocation::CONVERSATION_REPLY_PURPOSE
         turn = invocation.conversation.turns.sole

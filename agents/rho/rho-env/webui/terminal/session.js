@@ -14,6 +14,15 @@ export function terminalSession(ui, t, props) {
   let target = props.params.target, terminal, timer, starting = false, ended = false, closeFailed = false;
   const call = (path, options = {}) => ui.call(path, { ...options,
     signal: options.signal ? AbortSignal.any([reads.signal, options.signal]) : reads.signal });
+  let programLabel = "", endLabel = "";
+  function publishLabel() {
+    props.updateParams({ ...props.params, target, status: [programLabel, endLabel].filter(Boolean).join(" · ") });
+  }
+  function showProgram(label) {
+    if (programLabel === label) return;
+    programLabel = label;
+    publishLabel();
+  }
   function showError(problem) { if (!reads.signal.aborted && problem.name !== "AbortError") failure.show(problem.message); }
   async function poll() {
     try {
@@ -22,17 +31,18 @@ export function terminalSession(ui, t, props) {
       if (!closeFailed || isTerminal(task.status)) failure.hide();
       if (isTerminal(task.status)) {
         const stopped = ["canceled", "cancelled", "stopped"].includes(task.status);
-        const message = t(stopped ? "terminal.stopped" : task.status === "failed" ? "terminals.failed" : "terminal.ended");
+        endLabel = t(stopped ? "terminal.stopped" : task.status === "failed" ? "terminals.failed" : "terminal.ended");
         ended = true;
         terminal?.finish();
         status.hidden = true;
-        props.updateParams({ ...props.params, target, status: message });
+        publishLabel();
         if (task.error && !stopped) failure.show(task.error.message || task.error.key);
         return;
       }
       status.textContent = task.status === "needs_approval" ? t("terminals.approval") : t("terminals.starting");
       if (["running", "dispatched"].includes(task.status) && !terminal) {
-        terminal = terminalPanel(ui, t, { call, target, stopRun: true });
+        if (props.params.status) publishLabel();
+        terminal = terminalPanel(ui, t, { call, target, stopRun: true, onProgramStatus: showProgram });
         host.replaceChildren(terminal.element);
         status.hidden = true;
       }

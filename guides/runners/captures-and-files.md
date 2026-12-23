@@ -36,14 +36,15 @@ Member plane. The creator may read, and so may anyone with access to a readable 
 
 A person's client can ask a runner for a file that no tool result named — a log, a build artifact — through the runner's `files_bytes` capability, and for a background process's output through `process_log`. These are announced without a description or schema, so the model never sees them. The request is an addressed operator call: a one-task standalone run with an explicitly routed tool step, using the ordinary claim, extension, commit and recovery. File bytes are always a capture, with `Range` for partial reads.
 
-rho's own process reads its local surface directly; for a remote runner it goes through Nexus. `rho call_tool`, `rho fetch`, `rho ps` and `rho logs` expose these operations, and the browser downloads artifacts through rho, including artifacts on a separate runner.
+rho's own process reads its local surface directly; for a remote runner it goes through Nexus. `rho ps` (`rho processes`), `rho logs` and `rho kill` manage background processes from the CLI, and the browser downloads or previews artifacts through rho, including artifacts on a separate runner.
 
 ## Attachments to a task
 
-A tool call whose input references uploads — a document the agent is importing into the runner — reads them through the task's attachment door with its claim:
+A tool call whose input references uploads — a document the agent is importing into the runner — reads their metadata and bytes through the task's attachment doors with its `Claim-Token` header:
 
 ```http
 GET /agent_api/v1/executor/inbox/{run_public_id}/{task_key}/attachments/{upload_public_id}
+GET /agent_api/v1/executor/inbox/{run_public_id}/{task_key}/attachments/{upload_public_id}/bytes
 ```
 
 ## Retention

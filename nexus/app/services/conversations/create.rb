@@ -191,51 +191,20 @@ module Conversations
         access["default"].nil? ? {} : { access_default: access["default"] }
       end
 
-      # Submit-time billing attribution, the InferenceRequest shape verbatim: verify
-      # or create the subject, copy the create-frozen pair. Fork and spawn
-      # copy the parent's pair instead of re-verifying (recorded).
-      def billing_verification
-        return @billing_verification if defined?(@billing_verification)
-
-        key = @command.billing_subject.to_s.strip
-        @billing_verification =
-          if key.empty? || @command.spawned?
-            nil
-          else
-            BillingSubjects::CreateOrVerify.call(
-              account: @command.workspace.account,
-              acting_user: @command.creating_user,
-              key: key
-            )
-          end
-      end
-
       def billing_refusal
-        verification = billing_verification
-        return nil if verification.nil? || verification.verified?
+        return nil if @command.spawned?
 
-        if verification.not_owner?
-          Outcome.refused(:billing_subject_not_owned)
-        else
-          Outcome.refused(:billing_subject_invalid)
-        end
+        key = Nexus::BillingTag.normalize(@command.billing_subject)
+        Nexus::BillingTag.valid?(key) ? nil : Outcome.refused(:billing_subject_invalid)
       end
 
       def billing_pair
         if @command.spawned?
-          return {
-            billing_subject_key: @command.parent.billing_subject_key,
-            billing_subject_public_id: @command.parent.billing_subject_public_id,
-          }
+          return { billing_subject_key: @command.parent.billing_subject_key }
         end
 
-        verification = billing_verification
-        return {} if verification.nil?
-
-        {
-          billing_subject_key: verification.billing_subject.key,
-          billing_subject_public_id: verification.billing_subject.public_id,
-        }
+        key = Nexus::BillingTag.normalize(@command.billing_subject)
+        key ? { billing_subject_key: key } : {}
       end
   end
 end

@@ -102,12 +102,12 @@ RHO_MANIFEST_VERSION="1"
 RHO_MANIFEST_GENERATED="2026-11-21"
 RHO_PLATFORMS="darwin-arm64 darwin-x64 linux-x64 linux-arm64"
 RHO_PROFILES="minimal full dev"
-RHO_APP_TREES="sdks/ruby cmctl agents/rho/rho-env agents/rho/rho-browser agents/rho/rho-mcp agents/rho/rho-web-tools agents/rho/rho-codemode agents/rho/rho-webui agents/rho/rho-ingress-telegram agents/rho/rho-acp agents/rho/rho-acp-client agents/rho/rho-t3 agents/rho/rho"
+RHO_APP_TREES="sdks/ruby cmctl agents/rho/rho-env agents/rho/rho-browser agents/rho/rho-mcp agents/rho/rho-web-tools agents/rho/rho-codemode agents/rho/rho-webui agents/rho/rho-ingress-telegram agents/rho/rho-acp agents/rho/rho-acp-client agents/rho/rho"
 RHO_APP_ENTRY="agents/rho/rho/exe/rho"
 RHO_APP_GEMFILE="agents/rho/rho/Gemfile"
 RHO_APP_BUNDLE_WITHOUT="development:test"
 RHO_RUBY_VERSION="4.0.10"
-RHO_RUBY_BUNDLER="4.1.0"
+RHO_RUBY_BUNDLER="4.1.2"
 RHO_RUBY_HEADER="Authorization: Bearer QQ=="
 RHO_RUBY_darwin_arm64_TAG="arm64_big_sur"
 RHO_RUBY_darwin_arm64_FILENAME="portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz"
@@ -216,12 +216,12 @@ RHO_TOOL_node_linux_arm64_URL="https://nodejs.org/dist/v24.22.1/node-v24.22.1-li
 RHO_TOOL_node_linux_arm64_SHA256="dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e"
 RHO_TOOL_node_linux_arm64_MEMBERS=""
 RHO_TOOL_playwright_core_NAME="playwright-core"
-RHO_TOOL_playwright_core_VERSION="1.64.0"
+RHO_TOOL_playwright_core_VERSION="1.65.1"
 RHO_TOOL_playwright_core_PROFILES="dev"
 RHO_TOOL_playwright_core_INTO="lib/playwright/package"
 RHO_TOOL_playwright_core_UNPACK="tree"
-RHO_TOOL_playwright_core_all_URL="https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.0.tgz"
-RHO_TOOL_playwright_core_all_SHA256="90c8b6b19da0a1b1e9a004cd6ff3e49e82668a0856e01efcc0e2d9c2b4466bb6"
+RHO_TOOL_playwright_core_all_URL="https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz"
+RHO_TOOL_playwright_core_all_SHA256="6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e"
 RHO_TOOL_playwright_core_all_MEMBERS=""
 RHO_TOOL_chromium_NAME="chromium"
 RHO_TOOL_chromium_VERSION="headless-shell"
@@ -247,7 +247,7 @@ RHO_TOOLCHAIN_MISE_TOOLS="node@24.22.1 go@1.27.3 rust@1.99.1"
 RHO_TOOLCHAIN_RUST_PROFILE="minimal"
 RHO_TOOLCHAIN_RUST_COMPONENTS="[\"rustfmt\",\"clippy\"]"
 RHO_TOOLCHAIN_NPM_DEFAULT_PACKAGES="pnpm prettier eslint typescript"
-RHO_NATIVE_CODING_PACKAGES="t3@0.1.2 @openai/codex@0.164.0 @anthropic-ai/claude-code@2.1.309"
+RHO_NATIVE_CODING_PACKAGES="@openai/codex@0.164.0 @anthropic-ai/claude-code@2.1.309"
 RHO_NATIVE_CODING_ALLOW_SCRIPTS="@anthropic-ai/claude-code"
 RHO_TOOLCHAIN_UV_PYTHON="3.15"
 RHO_TOOLCHAIN_UV_TOOLS="ruff pyright mypy"
@@ -297,7 +297,6 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
       "agents/rho/rho-ingress-telegram",
       "agents/rho/rho-acp",
       "agents/rho/rho-acp-client",
-      "agents/rho/rho-t3",
       "agents/rho/rho"
     ],
     "entry": "agents/rho/rho/exe/rho",
@@ -309,7 +308,7 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
     "version": "4.0.10",
     "ruby": "4.0.10",
     "provenance": "Homebrew portable-ruby: Homebrew/brew Library/Homebrew/vendor/portable-ruby-version and the four vendor/portable-ruby-<arch>-<os> files; homebrew-core Formula/p/portable-ruby.rb bottle block",
-    "bundler": "4.1.0",
+    "bundler": "4.1.2",
     "bundler_provenance": "agents/rho/rho/Gemfile.lock BUNDLED WITH (the lock's version is installed into the portable Ruby always)",
     "headers": {
       "Authorization": "Bearer QQ=="
@@ -553,21 +552,21 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
       }
     },
     "playwright-core": {
-      "version": "1.64.0",
+      "version": "1.65.1",
       "profiles": [
         "dev"
       ],
       "into": "lib/playwright/package",
       "unpack": "tree",
       "derived_from": {
-        "value": "1.64.0",
-        "provenance": "playwright-ruby-client 1.64.x Playwright::COMPATIBLE_PLAYWRIGHT_VERSION (agents/rho/rho-browser); the gem and the driver move in lock-step, upstream latest is not followed"
+        "value": "1.65.1",
+        "provenance": "playwright-ruby-client 1.65.x Playwright::COMPATIBLE_PLAYWRIGHT_VERSION (agents/rho/rho-browser); the gem and the driver move in lock-step, upstream latest is not followed"
       },
       "verification": "computed-sha256 (the registry document carries only a sha1 shasum and a sha512 integrity; `rake install:bump` hashes the tarball)",
       "artifacts": {
         "all": {
-          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.64.0.tgz",
-          "sha256": "90c8b6b19da0a1b1e9a004cd6ff3e49e82668a0856e01efcc0e2d9c2b4466bb6",
+          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+          "sha256": "6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e",
           "members": []
         }
       }
@@ -673,7 +672,7 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
       ]
     },
     "chromium": {
-      "provenance": "playwright-core 1.64.0 lib/coreBundle.js native dependency table, the `chromium` list per distro, read at bump",
+      "provenance": "playwright-core 1.65.1 lib/coreBundle.js native dependency table, the `chromium` list per distro, read at bump",
       "ubuntu26.04": [
         "libasound2t64",
         "libatk-bridge2.0-0t64",
@@ -864,7 +863,6 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
     "cowork_python": "3.15",
     "native_coding": {
       "packages": [
-        "t3@0.1.2",
         "@openai/codex@0.164.0",
         "@anthropic-ai/claude-code@2.1.309"
       ],
@@ -872,7 +870,7 @@ RHO_MANIFEST_JSON=$(cat <<'RHO_MANIFEST_JSON_EOF'
         "@anthropic-ai/claude-code"
       ],
       "verification": "npm registry integrity, exact package versions; native platform packages are selected by npm",
-      "note": "T3 0.1.2 uses orchestration protocol 2. Update this group only after rho-t3 protocol validation."
+      "note": "Pinned CLI coding harnesses available inside the toolchains container image."
     }
   }
 }
@@ -1740,10 +1738,6 @@ write_receipts() {
   if [ -f "$(dirname "$0")/docker-entrypoint" ] && ! [ "$(dirname "$0")/docker-entrypoint" -ef "$PREFIX/libexec/docker-entrypoint" ]; then
     cp -f "$(dirname "$0")/docker-entrypoint" "$PREFIX/libexec/docker-entrypoint"
     chmod 755 "$PREFIX/libexec/docker-entrypoint"
-  fi
-  if [ -f "$(dirname "$0")/t3-setup" ] && ! [ "$(dirname "$0")/t3-setup" -ef "$PREFIX/libexec/t3-setup" ]; then
-    cp -f "$(dirname "$0")/t3-setup" "$PREFIX/libexec/t3-setup"
-    chmod 755 "$PREFIX/libexec/t3-setup"
   fi
   printf "%s\n" "$RHO_MANIFEST_JSON" > "$PREFIX/manifest.json"
   cat > "$RECEIPT_JSON.new" <<RECEIPT

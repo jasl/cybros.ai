@@ -19,8 +19,8 @@ class Admin::ModelProviders::ModelTestsControllerTest < ActionDispatch::Integrat
       assert_select "li[data-model-ref=?] a", @model, text: "Test"
       get admin_model_provider_model_test_path("test_api", model: @model)
       assert_response :success
-      assert_select "input[type=submit][value=?]", "Run connection test"
-      assert_includes response.body, "may incur provider charges"
+      assert_select "input[type=submit][aria-describedby='model-test-effects'][value=?]", "Run connection test"
+      assert_select "#model-test-effects", text: /may incur provider charges/
     end
   end
 
@@ -28,6 +28,15 @@ class Admin::ModelProviders::ModelTestsControllerTest < ActionDispatch::Integrat
     with_probe(:model_not_found, status: 404) { run_test }
     assert_response :success
     assert_select "[role=status]", text: /no longer exists/
+    assert_select "#model-connection-test [role=status] + form" do
+      assert_select "input[type=submit][value='Run connection test']"
+    end
+    assert_select "[role=status] dl" do
+      assert_select "dt", text: "Duration"
+      assert_select "dd", text: "12 ms"
+      assert_select "dt", text: "HTTP status"
+      assert_select "dd", text: "404"
+    end
     assert_includes @policy.reload.model_overrides.fetch("unavailable_models"), @model
     get admin_model_provider_path("test_api")
     assert_select "li[data-model-ref=?]", @model, text: /Invalid · hidden from agents/
@@ -41,6 +50,7 @@ class Admin::ModelProviders::ModelTestsControllerTest < ActionDispatch::Integrat
     with_probe(:succeeded) { run_test }
     assert_response :success
     assert_select "[role=status]", text: /Connection succeeded/
+    assert_select "[role=status] dt", text: "HTTP status", count: 0
     assert_empty @policy.reload.model_overrides.fetch("unavailable_models", [])
     assert_includes @policy.model_overrides.fetch("hidden_models"), @model
   end

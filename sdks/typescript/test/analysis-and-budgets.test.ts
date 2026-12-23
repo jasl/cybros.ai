@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Client, PlatformClient, MalformedResponse } from '../src/index.js';
-import type { WorkAnalysis, PlatformUsageAnalysis, PlatformBudget, PlatformBudgetLedgerEntry } from '../src/index.js';
+import type { WorkAnalysis, PlatformUsageAnalysis } from '../src/index.js';
 
 function fixture<T>(family: string, key: string): T {
   return (JSON.parse(readFileSync(new URL(`../../../contracts/nexus/v1/${family}.json`, import.meta.url), 'utf8')) as Record<string, T>)[key]!;
@@ -64,66 +64,4 @@ test('analysis validates required cost evidence, nullable percentiles and intege
     change(body);
     await expect(clients(body).member.work.analysis()).rejects.toBeInstanceOf(MalformedResponse);
   }
-});
-
-test('all budget readers retain subject, measured time, current window and precise headroom', async () => {
-  const body = fixture<{ budgets: PlatformBudget[]; current_budget: PlatformBudget; measured_at: string; user_public_id: string; user_kind: string; cost_unit: string }>('platform_budgets', 'valid_list_fixture');
-  const { member, platform, requests } = clients(body);
-  const scopes = [member.profile.budgets, platform.profile.budgets, platform.budgets('human'), platform.agents.agent('agent').budgets];
-  const paths = ['/agent_api/v1/profile/budgets', '/api/v1/profile/budgets', '/api/v1/admin/users/human/budgets', '/api/v1/agents/agent/budgets'];
-  for (const [index, scope] of scopes.entries()) {
-    const page = await scope.list({ after: 'cursor', limit: 2, order: 'asc' });
-    expect(page.items).toEqual(body.budgets);
-    expect(page.current_budget).toEqual(body.current_budget);
-    expect(page.current_budget?.headroom).toBe('9.875000000000000001');
-    expect(page.measured_at).toBe(body.measured_at);
-    expect(page.user_public_id).toBe(body.user_public_id);
-    expect(page.user_kind).toBe(body.user_kind);
-    expect(page.cost_unit).toBe(body.cost_unit);
-    expect(page.next_after).toBeNull();
-    expect(requests[index]?.url.pathname).toBe(paths[index]);
-    expect(requests[index]?.url.searchParams.get('after')).toBe('cursor');
-  }
-});
-
-test('a missing current budget remains distinct from a missing projection', async () => {
-  const body = fixture<Record<string, unknown>>('platform_budgets', 'valid_uncapped_fixture');
-  expect((await clients(body).member.profile.budgets.list()).current_budget).toBeNull();
-  delete body.current_budget;
-  await expect(clients(body).member.profile.budgets.list()).rejects.toBeInstanceOf(MalformedResponse);
-});
-
-test('budget reads retain measurement and ledger entry metadata without operation keys', async () => {
-  const body = fixture<{ budget: PlatformBudget; measured_at: string }>('platform_budgets', 'valid_show_fixture');
-  const { member, requests } = clients(body);
-  expect(await member.profile.budgets.fetch('budget/id')).toEqual(body);
-  expect(requests[0]?.url.pathname).toBe('/agent_api/v1/profile/budgets/budget%2Fid');
-  const entries = fixture<{ entries: PlatformBudgetLedgerEntry[] }>('platform_budgets', 'valid_entries_fixture');
-  const ledger = clients(entries);
-  const page = await ledger.platform.agents.agent('agent').budgets.entries('budget', { after: 'cursor', limit: 1 });
-  expect(page.items).toEqual(entries.entries);
-  expect(page.items[0]?.amount).toBe('0.000000000000000001');
-  expect(page.items[0]?.kind).toBe('credit_adjustment');
-  expect(page.items[0]).not.toHaveProperty('operation_key');
-  expect(ledger.requests[0]?.url.pathname).toBe('/api/v1/agents/agent/budgets/budget/entries');
-  entries.entries[0]!.kind = 'future_ledger_kind';
-  expect((await clients(entries).member.profile.budgets.entries('budget')).items[0]?.kind).toBe('future_ledger_kind');
-});
-
-test('Agent allowance mutations use explicit keys and preserve exact money', async () => {
-  const input = { amount: '0.000000000000000001', starts_at: '2026-10-15T00:00:00Z' };
-  const opened = clients(fixture('platform_budgets', 'valid_open_fixture'), 201);
-  const result = await opened.platform.agents.agent('agent').budgets.open(input, { idempotencyKey: 'allowance-open' });
-  expect(result.budget.headroom).toBe('9.875000000000000001');
-  expect(opened.requests[0]?.url.pathname).toBe('/api/v1/agents/agent/budgets');
-  expect(new Headers(opened.requests[0]?.init?.headers).get('Idempotency-Key')).toBe('allowance-open');
-  expect(JSON.parse(opened.requests[0]?.init?.body as string)).toEqual({ budget: input });
-  const changed = clients(fixture('platform_budgets', 'unknown_entry_kind_fixture'));
-  const adjustment = await changed.platform.agents.agent('agent').budgets.adjust('budget', { kind: 'debit', amount: input.amount }, { idempotencyKey: 'allowance-adjust' });
-  expect(adjustment.entry.kind).toBe('zz_unknown_value');
-  expect(adjustment.entry.operation_key).toBe('fixture-budget-adjustment');
-  expect(changed.requests[0]?.init?.method).toBe('PATCH');
-  const revoked = clients(fixture('platform_budgets', 'valid_revoke_fixture'));
-  await revoked.platform.agents.agent('agent').budgets.revoke('budget', { reason: 'done' }, { idempotencyKey: 'allowance-revoke' });
-  expect(revoked.requests[0]?.url.pathname).toBe('/api/v1/agents/agent/budgets/budget/revocation');
 });

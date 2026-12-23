@@ -23,7 +23,8 @@ module RelatedConversationsJourney
       visit source
 
       { "Subagent conversations" => child, "Forked conversations" => fork, "Side conversations" => side }.each do |label, row|
-        click_link label, exact: true
+        find("summary", text: "Related conversations", exact_text: true).click
+        within("nav[aria-label='Related work']") { click_link label, exact: true }
         assert_selector "h1", text: label
         list_path = URI(page.current_url).request_uri
         assert_selector "tr[data-conversation-id]", count: 1

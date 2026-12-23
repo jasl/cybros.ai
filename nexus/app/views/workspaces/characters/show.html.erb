@@ -1,15 +1,32 @@
-<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.character.title") } do %>
-  <p class="text-sm text-base-content/70"><%= t("data_console.character.description") %></p>
-  <% if @document %>
-    <p class="text-sm text-base-content/60"><%= t("data_console.character.metadata", version: @document.version, bytes: @document.bytesize, role: t("personas.roles.#{@document.role}")) %></p>
-    <pre class="rounded-box bg-base-200 p-4 whitespace-pre-wrap wrap-anywhere text-sm"><%= @document.content %></pre>
-  <% else %>
-    <p class="text-sm text-base-content/60"><%= t("data_console.character.empty") %></p>
-  <% end %>
+<% actions = capture do %>
   <% if @data_writable %>
     <div class="flex flex-wrap gap-3">
-      <%= link_to t("data_console.character.edit"), edit_workspace_character_path(@workspace), class: "btn btn-primary btn-sm" %>
-      <% if @document %><%= button_to t("data_console.character.delete"), workspace_character_path(@workspace), method: :delete, class: "btn btn-error btn-soft btn-sm", data: { turbo_confirm: t("data_console.character.delete_confirmation") } %><% end %>
+      <%= link_to t("data_console.character.edit"), edit_workspace_character_path(@workspace), class: "action-primary" %>
+      <% if @document %>
+        <%= render layout: "work/actions_dropdown", locals: { label: t("data_console.actions") } do %>
+          <%= button_to t("data_console.character.delete"), workspace_character_path(@workspace), method: :delete, class: "dropdown-item text-red-700 focus-visible:text-white dark:text-red-400 dark:focus-visible:text-white", data: { turbo_confirm: t("data_console.character.delete_confirmation"), turbo_confirm_tone: "error" } %>
+        <% end %>
+      <% end %>
     </div>
+  <% end %>
+<% end %>
+<%= render layout: "workspaces/data/shell", locals: { workspace: @workspace, data_writable: @data_writable, error: @error, validation_errors: @validation_errors, title: t("data_console.character.title"), description: t("data_console.character.description"), actions: actions } do %>
+  <% if @document %>
+    <%= render "shared/directory_facts", facts: [
+      [t("personas.role"), t("personas.roles.#{@document.role}")],
+      [t("data_console.size"), t("data_console.size_in_bytes", bytes: number_with_delimiter(@document.bytesize))],
+    ] %>
+    <section aria-labelledby="character-content-heading">
+      <h2 id="character-content-heading" class="section-heading"><%= t("data_console.character.content") %></h2>
+      <div class="ruled-section mt-4 min-w-0 pt-3 [&_pre]:text-base/6 sm:[&_pre]:text-sm/6">
+        <%= render "work/copyable_text", text: @document.content %>
+      </div>
+    </section>
+    <details class="detail-disclosure">
+      <summary><%= t("data_console.details") %></summary>
+      <%= render "shared/facts_panel", facts: { t("data_console.version") => number_with_delimiter(@document.version) } %>
+    </details>
+  <% else %>
+    <%= render "shared/empty_state", title: t("data_console.character.empty"), icon: "heroicons--document-text" %>
   <% end %>
 <% end %>

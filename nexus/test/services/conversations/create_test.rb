@@ -36,22 +36,23 @@ class Conversations::CreateTest < ActiveSupport::TestCase
     assert_equal({}, result.value.metadata)
   end
 
-  test "a billing subject is verified and its frozen pair copied" do
-    result = Conversations::Create.call(command(billing_subject: "team-alpha"))
+  test "a billing subject tag is normalized and frozen on the conversation" do
+    result = Conversations::Create.call(command(billing_subject: "  team-alpha  "))
 
     assert_predicate result, :accepted?
-    subject = BillingSubject.find_by!(account: @account, key: "team-alpha")
-    assert_equal subject.key, result.value.billing_subject_key
-    assert_equal subject.public_id, result.value.billing_subject_public_id
+    assert_equal "team-alpha", result.value.billing_subject_key
   end
 
-  test "another owner's billing key refuses without a row" do
-    BillingSubject.create!(account: @account, owning_user: users(:owner), key: "team-b")
+  test "a billing subject tag is shared freely across users and bounded in length" do
+    first = Conversations::Create.call(command(creating_user: users(:owner), billing_subject: "team-b"))
+    second = Conversations::Create.call(command(billing_subject: "team-b"))
 
-    result = Conversations::Create.call(command(billing_subject: "team-b"))
+    assert_predicate first, :accepted?
+    assert_predicate second, :accepted?
+    assert_equal "team-b", second.value.billing_subject_key
 
-    assert_equal :billing_subject_not_owned, result.outcome
-    assert_equal 0, Conversation.count
+    too_long = Conversations::Create.call(command(billing_subject: "x" * (Nexus::BillingTag::MAX_LENGTH + 1)))
+    assert_equal :billing_subject_invalid, too_long.outcome
   end
 
   test "an unreachable workspace admits nothing" do
@@ -186,7 +187,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
   # ── the receipt wrapper ────────────────────────────────────────────────
 
   def idempotent(key:, digest:, &block)
-    ConversationCommandReceipt::Idempotent.call(
+    IdempotencyReceipt::Idempotent.call(
       account: @account, workspace: @workspace, acting_user: @user,
       operation: "conversation_create", idempotency_key: key,
       request_digest: digest, &block
@@ -197,7 +198,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
     idempotent(key: key, digest: digest) do
       result = Conversations::Create.call(command)
       if result.accepted?
-        ConversationCommandReceipt::Idempotent::Success.new(
+        IdempotencyReceipt::Idempotent::Success.new(
           status: 201,
           body: { "public_id" => result.value.public_id },
           host: result.value
@@ -213,7 +214,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
     first = run_create(key: "k-1", digest: digest)
 
     assert_equal :executed, first.outcome
-    assert_equal 1, ConversationCommandReceipt.count
+    assert_equal 1, IdempotencyReceipt.count
 
     replay = run_create(key: "k-1", digest: digest)
     assert_equal :replayed, replay.outcome
@@ -237,7 +238,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
     end
 
     assert_equal :refused, refused.outcome
-    assert_equal 0, ConversationCommandReceipt.count
+    assert_equal 0, IdempotencyReceipt.count
 
     retried = run_create(key: "k-3", digest: digest)
     assert_equal :executed, retried.outcome
@@ -245,7 +246,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
 
   test "the conversation-anchored operations refuse to run without their conversation" do
     assert_raises(ArgumentError) do
-      ConversationCommandReceipt::Idempotent.call(
+      IdempotencyReceipt::Idempotent.call(
         account: @account, workspace: @workspace, acting_user: @user,
         operation: "fork", idempotency_key: "k", request_digest: "c" * 64
       ) { nil }
@@ -288,11 +289,10 @@ class Conversations::CreateTest < ActiveSupport::TestCase
   end
 
   test "a spawned child hangs off the parent, names its spawn call, and copies the carrier, billing and runner" do
-    subject = BillingSubject.create!(account: @account, owning_user: @user, key: "team-a")
     wide = connect_wide_runner("wide-1")
     reader = users(:curator)
     parent = Conversations::Create.call(command(
-      answering_user_public_id: users(:agent).public_id, billing_subject: subject.key,
+      answering_user_public_id: users(:agent).public_id, billing_subject: "team-a",
       default_runner_executor_public_id: wide.public_id,
       access: { "default" => "read", "entries" => [{ "user_public_id" => reader.public_id, "level" => "full" }] }
     )).value
@@ -309,7 +309,7 @@ class Conversations::CreateTest < ActiveSupport::TestCase
     assert_equal "read", child.access_default, "the parent's default"
     assert_equal({ reader.id => "full", @user.id => "full" }, child.conversation_access_entries.pluck(:user_id, :level).to_h,
       "the parent's entries plus its derived-full creator; the parent's answerer is the child's own pair")
-    assert_equal [subject.key, subject.public_id], [child.billing_subject_key, child.billing_subject_public_id]
+    assert_equal "team-a", child.billing_subject_key
     assert_equal wide, child.default_runner_executor
     assert_not_nil child.event_cursor, "born with its cursor"
   end

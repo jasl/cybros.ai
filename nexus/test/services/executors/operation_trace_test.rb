@@ -16,8 +16,6 @@ class Executors::OperationTraceTest < ActiveSupport::TestCase
 
     assert_equal small_queries.length, large_queries.length
     assert_equal 1, large_queries.count { |sql| sql.include?('FROM "content_bodies"') }
-    assert_equal 1, large_queries.count { |sql| sql.include?('FROM "content_body_entries"') }
-    assert_equal 1, large_queries.count { |sql| sql.include?('FROM "content_fragments"') }
     assert_equal 2, small.fetch("next_after")
     assert_nil large.fetch("next_after")
     assert_equal (1..40).to_a, large.fetch("trace").map { |event| event.fetch("position") }
@@ -31,7 +29,7 @@ class Executors::OperationTraceTest < ActiveSupport::TestCase
 
     assert_equal ["operation"], page.fetch("trace").map { |event| event.fetch("type") }
     assert_equal 1, page.fetch("next_after")
-    assert queries.none? { |sql| sql.match?(/FROM "content_(?:bodies|body_entries|fragments)"/) }
+    assert queries.none? { |sql| sql.include?('FROM "content_bodies"') }
   end
 
   test "snapshot pages retain every observation when completion reverses acceptance order" do

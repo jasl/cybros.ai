@@ -140,10 +140,6 @@ module ModelInvocations
         @attempt.update!(
           provider_started_at: now,
           status: "running",
-          settlement_state: "pending",
-          # FROZEN, never minted. Admission stamped it from the instant the
-          # work was admitted; a start that computed its own would restart
-          # the clock for an Attempt that had been sitting unclaimed.
           deadline_at: @attempt.deadline_at
         )
 

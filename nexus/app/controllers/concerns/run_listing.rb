@@ -3,7 +3,7 @@ module RunListing
   private
 
     def filtered_runs(scope, default_kind: "", fixed_executor: nil)
-      fields = params.permit(:status, :attention, :from, :to, :answering_user_public_id, :agent_public_id, :executor_public_id, :kind)
+      fields = params.permit(:status, :attention, :from, :to, :answering_user_public_id, :agent_public_id, :executor_public_id, :kind, :tool_name)
       statuses = fields[:status].to_s.split(",").map(&:strip).reject(&:empty?)
       raise APIErrors::ParameterInvalid, :status if (statuses - Run::STATUSES).any?
       scope = scope.where(status: statuses) if statuses.any?
@@ -27,6 +27,14 @@ module RunListing
         scope = scope.joins(:turn).where(turns: {
           answering_user_id: User.where(public_id: fields[:answering_user_public_id]).select(:id),
         })
+      end
+
+      if fields[:tool_name].present?
+        scope = scope.where(
+          Task.where("tasks.run_id = runs.id")
+            .where(type: Tasks::ToolTask.sti_name, tool_name: fields[:tool_name].to_s)
+            .arel.exists
+        )
       end
 
       case fields[:kind].presence || default_kind

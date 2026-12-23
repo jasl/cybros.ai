@@ -187,7 +187,7 @@ class Conversations::ContextEstimateTest < ActiveSupport::TestCase
 
     result = nil
     assert_no_difference([
-      -> { ModelInvocation.count }, -> { ContentBody.count }, -> { ContentFragment.count },
+      -> { ModelInvocation.count }, -> { ContentBody.count },
       -> { Turn.count }, -> { Input.count },
       -> { @conversation.event_items.count },
     ]) do

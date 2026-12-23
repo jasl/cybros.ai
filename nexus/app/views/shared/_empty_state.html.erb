@@ -1,4 +1,6 @@
-<section class="rounded-box border border-base-300 bg-base-200 px-4 py-10 text-center">
-  <p class="text-sm font-medium"><%= title %></p>
-  <p class="mx-auto mt-1 max-w-md text-sm text-base-content/60"><%= description %></p>
+<%# locals: (title:, description: nil, icon: "heroicons--inbox", standalone: false) %>
+<section class="<%= class_names("ruled-section", standalone ? "py-12 text-center sm:py-16" : "py-8") %>">
+  <span class="<%= class_names("iconify block text-zinc-400 dark:text-zinc-500", icon, standalone ? "mx-auto size-12" : "size-6") %>" aria-hidden="true"></span>
+  <h2 class="section-heading mt-3 wrap-anywhere"><%= title %></h2>
+  <% if description.present? %><p class="<%= class_names("description-text mt-1 max-w-md wrap-anywhere", "mx-auto" => standalone) %>"><%= description %></p><% end %>
 </section>

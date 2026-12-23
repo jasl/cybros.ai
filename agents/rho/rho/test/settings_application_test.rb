@@ -14,11 +14,20 @@ class SettingsApplicationTest < Minitest::Test
     assert_extension_survives_failed_apply { raise IOError, "Synthetic transport failure" }
   end
 
-  def test_changing_the_coding_agent_preference_replaces_its_extension_without_changing_rhos_model
-    descriptor = JSON.parse(File.read(File.expand_path("../../rho-t3/rho-extension.json", __dir__)))
-    extension = write_extension("coding_preference", descriptor: descriptor, body: <<~RUBY)
+  def test_changing_a_path_extension_configuration_replaces_its_extension_without_changing_rhos_model
+    id = "test.coding_preference"
+    schema = {
+      "type" => "object",
+      "properties" => {
+        "url" => { "type" => "string" },
+        "project_id" => { "type" => "string" },
+        "default_agent" => { "type" => "string" },
+      },
+      "additionalProperties" => false,
+    }
+    extension = write_extension("coding_preference", descriptor: descriptor(id).merge("configuration_schema" => schema), body: <<~RUBY)
       module CodingPreference
-        NAME = "rho.t3"
+        NAME = "test.coding_preference"
         def self.register(api)
           preference = api.configuration["default_agent"]
           api.register_route("GET", "/coding-preference") { |_request, _ctx| [200, { default_agent: preference }] }
@@ -27,18 +36,18 @@ class SettingsApplicationTest < Minitest::Test
     RUBY
     initial = { "url" => "http://localhost:3773", "project_id" => "project", "default_agent" => "Codex" }
     seed("default_model" => "fixture/main", "fallback_models" => ["fixture/fallback"], "plugins" => {
-      "rho.t3" => path_entry(extension, enabled: true, configuration: initial),
+      id => path_entry(extension, enabled: true, configuration: initial),
     })
     daemon = boot
     token = bearer(daemon)
     assert_equal "Codex", JSON.parse(request(daemon, :get, "/coding-preference", token: token).body).fetch("default_agent")
 
-    response = request(daemon, :patch, "/extensions/rho.t3/configuration", token: token,
+    response = request(daemon, :patch, "/extensions/#{id}/configuration", token: token,
       body: { operations: [{ op: "set", path: ["default_agent"], value: "Claude Code" }] })
 
     assert_equal "200", response.code, response.body
     assert_equal "Claude Code", JSON.parse(request(daemon, :get, "/coding-preference", token: token).body).fetch("default_agent")
-    assert_equal initial.merge("default_agent" => "Claude Code"), Rho::Config.read(daemon.home.settings_path).dig("plugins", "rho.t3", "configuration")
+    assert_equal initial.merge("default_agent" => "Claude Code"), Rho::Config.read(daemon.home.settings_path).dig("plugins", id, "configuration")
     assert_equal "fixture/main", daemon.context.config.default_model
     assert_equal ["fixture/fallback"], daemon.context.config.fallback_models
   end

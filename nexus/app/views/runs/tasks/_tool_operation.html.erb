@@ -1,0 +1,13 @@
+<%# locals: (task:, detail:, review:) %>
+<% if detail[:tool_input] %>
+  <section class="min-w-0 space-y-2 [&_pre]:max-h-64">
+    <h3 class="section-heading wrap-anywhere"><%= t("runs_console.tool_input", name: task.tool_name) %></h3>
+    <%= render "work/copyable_text", text: JSON.pretty_generate(detail.fetch(:tool_input)) %>
+  </section>
+<% end %>
+<% if detail[:effect_profile] %>
+  <%= tag.details open: review, class: "detail-disclosure", data: { preserve_disclosure: true } do %>
+    <summary><%= t("runs_console.effect_profile") %></summary>
+    <pre class="max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere pb-3 font-mono text-xs"><%= JSON.pretty_generate(detail.fetch(:effect_profile)) %></pre>
+  <% end %>
+<% end %>

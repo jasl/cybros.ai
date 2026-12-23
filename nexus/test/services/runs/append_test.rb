@@ -439,7 +439,7 @@ class Runs::AppendTest < ActiveSupport::TestCase
     accepted = grow!(@run, tool("next"), idempotency_key: "reuse")
 
     assert_equal ["next"], accepted.receipt.fetch("accepted_task_keys")
-    assert_not RunAppendReceipt.exists?(expired.id)
+    assert_not IdempotencyReceipt.exists?(expired.id)
     assert_equal retained.sort, receipts.where(id: retained).order(:id).pluck(:id),
       "one append releases only its own expired reservation under the loop lock"
     assert_equal accepted.receipt, receipts.find_by!(idempotency_key: "reuse").response_body

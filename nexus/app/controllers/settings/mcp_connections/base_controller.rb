@@ -24,7 +24,9 @@ class Settings::McpConnections::BaseController < Settings::BaseController
         redirect_to settings_mcp_connection_path(result.connection), notice: t("mcp_connections.saved")
       else
         @connection = result.connection
-        flash.now[:alert] = t("mcp_connections.errors.#{result.outcome}")
+        unless result.outcome == :invalid
+          flash.now[:alert] = t("mcp_connections.errors.#{result.outcome}")
+        end
         render template, status: result.outcome == :stale_object ? :conflict : :unprocessable_entity
       end
     end

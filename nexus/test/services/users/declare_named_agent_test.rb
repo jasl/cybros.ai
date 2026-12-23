@@ -9,7 +9,8 @@ class Users::DeclareNamedAgentTest < ActiveSupport::TestCase
   include RowLockTestHelper
 
   uses_transaction :test_removal_that_locks_first_fences_an_in_flight_new_definition_declaration,
-    :test_redeclaration_and_reply_materialization_both_finish_without_a_user_FK_deadlock
+    :test_redeclaration_and_reply_materialization_both_finish_without_a_user_FK_deadlock,
+    :test_definition_rechecks_erasure_after_waiting_for_its_row_lock
 
   setup do
     @owner = users(:owner)
@@ -74,6 +75,43 @@ class Users::DeclareNamedAgentTest < ActiveSupport::TestCase
     assert_equal row, outcome.user
     assert_predicate row.reload, :active?
     assert_equal "reviewer", row.handle
+  end
+
+  test "an erased named definition is redeclared as a fresh identity" do
+    erased = declare.user
+    erased.remove
+    Users::EraseRemoved.call(account: @owner.account)
+
+    outcome = declare
+
+    assert_equal :declared, outcome.outcome
+    assert_not_equal erased.public_id, outcome.user.public_id
+    assert_equal erased.agent_identifier, outcome.user.agent_identifier
+    assert_predicate erased.reload, :erased?
+  end
+
+  test "definition rechecks erasure after waiting for its row lock" do
+    erased = declare.user
+    erased.remove
+    held = hold_row_lock(User, erased.id, before_commit: ->(locked) {
+      raise "erasure failed" unless locked.erase == :erased
+    })
+    declaration = start_database_call { declare }
+    wait_until_waiting_on_lock(declaration.pid)
+
+    release_row_lock(held)
+    held = nil
+    outcome = finish_database_call(declaration)
+    declaration = nil
+
+    assert_equal :concurrent_write, outcome.outcome
+    assert_predicate erased.reload, :erased?
+    assert_equal "Reviews a diff.", erased.description
+  ensure
+    release_row_lock(held) if held
+    stop_database_call(declaration) if declaration
+    erased&.memory_collections&.delete_all
+    erased&.destroy!
   end
 
   test "a caller authenticated before its removal cannot create an instance definition afterward" do

@@ -1,7 +1,9 @@
 <% content_for :title, t("runs_console.sealed_request") %>
-<%= tag.div class: "space-y-6", data: run_refresh_data(@run) do %>
-  <%= render "runs/header", run: @run, actions: @actions %>
-  <h2 class="text-lg font-medium"><%= t("runs_console.sealed_request") %> · <%= @task.node_key %></h2>
-  <p class="text-sm text-base-content/60"><%= t("runs_console.sealed_request_description") %></p>
-  <pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-box border border-base-300 p-4 text-xs"><%= JSON.pretty_generate(@sealed_request) %></pre>
+<%= render layout: "runs/shell", locals: { run: @run, actions: @actions, current: :tasks } do %>
+  <section class="min-w-0 max-w-4xl space-y-3" aria-labelledby="sealed-request-heading">
+    <h2 id="sealed-request-heading" class="section-heading"><%= t("runs_console.sealed_request") %></h2>
+    <p class="description-text"><%= link_to @task.node_key, run_task_path(@run, @task.node_key, return_to: work_return_path(workspace_runs_path(@run.workspace))), class: "text-link font-mono wrap-anywhere" %></p>
+    <p class="description-text"><%= t("runs_console.sealed_request_description") %></p>
+    <div class="ruled-section pt-3"><%= render "work/copyable_text", text: JSON.pretty_generate(@sealed_request) %></div>
+  </section>
 <% end %>

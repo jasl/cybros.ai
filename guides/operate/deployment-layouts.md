@@ -4,11 +4,11 @@ rho connects to Nexus and runs as a foreground service. Deploy it with Nexus in 
 
 | Layout | Use it for | Where tools run |
 | --- | --- | --- |
-| Combined Docker stack | Nexus and a complete rho on one Docker host | Inside the rho container by default |
-| [Dokploy](dokploy.md) | Nexus and rho with Dokploy-managed HTTPS and updates | Inside the rho container by default |
-| Host installation | A personal workstation or server connected to Nexus | As the host user running rho |
-| rho with independent executors | Browser and channel access on one machine, working files elsewhere | On each tool's declared runner |
-| Custom independent Runner | A shared execution environment | On its host or container |
+| Combined Docker stack | Personal server, home lab, Linux NAS (Docker Compose v2), or a team VM running Nexus and rho together | Inside the rho container by default (`data/` lives in one directory for easy NAS/volume persistence) |
+| [Dokploy](dokploy.md) or HTTPS reverse proxy | Personal cloud VPS or team server with automated HTTPS certificates and domain routing | Inside the rho container by default |
+| Host installation | A personal Mac or Linux workstation connected to a home/NAS or cloud Nexus | As the host user running rho |
+| rho with independent executors | Always-on browser and Telegram access on a NAS or VPS, while working files live on workstations or build hosts | On each tool's declared runner (outbound HTTPS only; zero inbound ports on workstations) |
+| Custom independent Runner | A shared team execution environment (`account_wide` or `user_private`) | On its host or container |
 
 A runner uses the operating-system environment where it is deployed. A host, container or VM supplies its files, dependencies and isolation. A working directory is a starting location for tools, not a filesystem access boundary. One run can use several runners; changing a conversation's default affects future tool calls that omit a target and never copies files.
 
@@ -30,9 +30,9 @@ Inside the stack, rho reaches Nexus at `http://nexus`; browser links use the sav
 ./cybros logs rho
 ```
 
-### LAN access
+### LAN, home server and NAS access
 
-The guided setup's home-server choice asks for an address reachable from your browser. For an unattended LAN installation, supply it explicitly:
+The guided setup's home-server choice asks for the LAN hostname or IPv4 address reachable from your browser (for example a Mac mini, Linux home server, or NAS running Docker with Compose v2). Pass `--dir /path/on/volume/cybros` on a NAS so configuration, PostgreSQL and persistent state stay on your chosen storage volume. For an unattended LAN installation, supply the variables explicitly:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jasl/cybros.ai/main/install/stack/install.sh | \

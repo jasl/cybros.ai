@@ -108,7 +108,7 @@ class Conversations::InputsStepsExecutionTest < ActiveJob::TestCase
     later = materialize_steps(steps: nil)
     assert_equal ["r1"], later.tasks.pluck(:node_key)
     assert_empty later.run_append_receipts
-    assert_equal [original.id], RunAppendReceipt.distinct.pluck(:run_id)
+    assert_equal [original.id], IdempotencyReceipt.where(operation: "run_append").distinct.pluck(:host_id)
   end
 
   test "empty or absent steps keep the ordinary engine and task count" do

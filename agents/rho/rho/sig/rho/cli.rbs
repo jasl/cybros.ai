@@ -153,7 +153,7 @@ module Rho
       REWIND_CEILING_MS: Integer
 
       def search_conversations: (query: String, ?after: String?, ?limit: Integer?, ?archived: String?, ?workspace_public_id: String?) -> untyped
-      def history: (String public_id, ?before_position: Integer?, ?after_position: Integer?, ?limit: Integer?, ?workspace_public_id: String?) -> untyped
+      def history: (String public_id, ?before_position: Integer?, ?after_position: Integer?, ?limit: Integer?, ?include_execution: bool?, ?include_tool_outputs: bool?, ?workspace_public_id: String?) -> untyped
       def edit_turn: (String public_id, String turn, text: String, ?workspace_public_id: String?) -> untyped
       def delete_turn: (String public_id, String turn, ?workspace_public_id: String?) -> untyped
       def turn_view_state: (String public_id, String turn, ?visibility: String?, ?concealed: bool?, ?workspace_public_id: String?) -> untyped
@@ -322,6 +322,7 @@ module Rho
     def print: (*untyped) -> void
     def write: (*untyped) -> untyped
     def flush: () -> untyped
+    def program_status: ("working" | "done" | "error" | "idle") -> void
     def mid_line?: () -> bool
     def tty?: () -> bool
     def text: (untyped delta) -> void

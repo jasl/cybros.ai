@@ -31,15 +31,16 @@ generic regression fixtures.
 
 | entry | command (from the repo root) | boots a world | paid |
 |---|---|---|---|
-| the full local gate | `cd e2e && bundle exec rake` | seven groups; 2 or 3 at a time by default | no (the mock provider) |
-| product smoke | `cd e2e && bundle exec rake smoke` | one | no (the mock provider) |
-| the evals runner | `cd e2e && E2E_LIVE=1 bundle exec rake "evals[<task-glob>,<model>]"` | one | YES |
-| the scorecard | `cd e2e && bundle exec rake "evals_scorecard[<label>]"` | none | no |
-| the ledger | `cd e2e && bundle exec rake evals_ledger` | none | no |
-| the corpus | `cd e2e && bundle exec rake evals_tasks` (mirrors `lemans tasks`; `E2E_EVALS_TB_CORPUS` adds the 21) | none | no |
-| a re-score | `cd e2e && bundle exec rake "evals_rescore[<label>,<task-glob>]"` | none | no |
+| both E2E bundles | `cd e2e && bundle exec rake` | `e2e/protocol` (7 groups) + `e2e/products` (12 groups) | no (the mock provider) |
+| protocol smoke | `cd e2e/protocol && bundle exec rake smoke` | one (zero `rho` dependency) | no (the mock provider) |
+| product smoke | `cd e2e/products && bundle exec rake smoke` | one | no (the mock provider) |
+| the evals runner | `cd e2e/products && E2E_LIVE=1 bundle exec rake "evals[<task-glob>,<model>]"` | one | YES |
+| the scorecard | `cd e2e/products && bundle exec rake "evals_scorecard[<label>]"` | none | no |
+| the ledger | `cd e2e/products && bundle exec rake evals_ledger` | none | no |
+| the corpus | `cd e2e/products && bundle exec rake evals_tasks` (mirrors `lemans tasks`; `E2E_EVALS_TB_CORPUS` adds the 21) | none | no |
+| a re-score | `cd e2e/products && bundle exec rake "evals_rescore[<label>,<task-glob>]"` | none | no |
 
-- **The full local gate** runs the seven groups in `e2e/support/journey_groups.rb`. Group 3 includes the
+- **The full local gate** dispatches `e2e/protocol` (`e2e/protocol/support/journey_groups.rb`, 7 groups) and `e2e/products` (`e2e/products/support/journey_groups.rb`, 12 groups). Group 3 in `e2e/products` includes the
   installation journeys described in §8c. `E2E_WORLDS` overrides concurrency; otherwise
   `WorldSlots.default` selects 3 worlds when Postgres reports `max_connections >= 200`, and 2
   below that threshold or when the query cannot be read. The default Rake task (`bundle exec rake`)
@@ -176,7 +177,7 @@ The 2026-09-10 report that DeepSeek V4 Pro was offline described a broker outage
 Its two catalog entries were retained on 2026-09-16, but neither belongs to an evaluation tier.
 This is historical catalog context, not a current provider availability check.
 
-**Historical planning estimates, per strong model at 3 runs.** These estimates were written before
+**Historical planning estimates, per strong model at 3 runs.** *(Note: the live `e2e/products/evals/tasks/` corpus currently contains **29 tasks** after retiring the 8 `compose` tasks, 1 `shape` task, and 1 manual compaction task; run `cd e2e/products && bundle exec rake evals_tasks` for the live inventory.)* These estimates were written before
 the initial runs and are retained for context. Use recorded spend and current selection size for
 a new budget; they are not current prices or runtime guarantees:
 
@@ -251,7 +252,7 @@ lane's) reads `—` / `c—` — not read, never the loop-total in the headline'
 
 ## 4. The corpus
 
-`e2e/evals/tasks/<family>-<name>/` — `rake evals_tasks` lists the current inventory with
+`e2e/products/evals/tasks/<family>-<name>/` — `cd e2e/products && bundle exec rake evals_tasks` lists the current inventory (29 built-in tasks) with
 capability, difficulty, driver, tiers, deadline, and verification, plus the two container families when
 their env names a checkout (§8: `terminal-bench`, 21 tasks; `rails`, theirs):
 
@@ -632,9 +633,9 @@ the one evals lane inside its own container — and the installation journeys (�
 # 1. the key's location (never its value) and the open-files limit
 set -a; source nexus/.env; set +a
 ulimit -n 4096
-cd e2e
+cd e2e/products
 
-# 2. the gate (concurrency follows Postgres capacity; nothing else booting)
+# 2. the product gate (concurrency follows Postgres capacity; nothing else booting)
 bundle exec rake e2e
 
 # 3. the corpus lists (no boot)

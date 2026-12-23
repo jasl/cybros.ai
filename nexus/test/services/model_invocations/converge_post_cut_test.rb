@@ -20,12 +20,10 @@ class ModelInvocations::ConvergePostCutTest < ActiveSupport::TestCase
     assert_equal 1, result[:converged]
     attempt.reload
     assert_equal "canceled", attempt.status, "the attempt copies the cut's own class"
-    assert_equal "not_applicable", attempt.settlement_state
+    assert_not_nil attempt.terminal_at
   end
 
-  # A started attempt spent its call, so settlement stays open — a local
-  # authority cut does not make late provider evidence untrue.
-  test "a started attempt copies the class but keeps its settlement open" do
+  test "a started attempt copies the cut class onto its terminal status" do
     attempt = admitted_attempt(model: DevModelLane::PRICED_TEXT_MODEL)
     start(attempt)
     cut(attempt.model_invocation)
@@ -34,7 +32,7 @@ class ModelInvocations::ConvergePostCutTest < ActiveSupport::TestCase
 
     attempt.reload
     assert_equal "canceled", attempt.status
-    assert_equal "pending", attempt.settlement_state
+    assert_not_nil attempt.terminal_at
   end
 
   # The parent is the first winner and stays it.
@@ -148,8 +146,7 @@ class ModelInvocations::ConvergePostCutTest < ActiveSupport::TestCase
     assert_equal "canceled", invocation.reload.status
     assert_equal 1, ModelInvocations::ConvergePostCut.call[:converged]
     assert_equal "canceled", attempt.reload.status
-    assert_equal "pending", attempt.settlement_state,
-      "the call was made; only the provider can close its settlement"
+    assert_not_nil attempt.terminal_at
   end
 
   private

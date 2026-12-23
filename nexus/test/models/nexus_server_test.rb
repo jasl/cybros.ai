@@ -83,7 +83,8 @@ class NexusServerTest < ActiveSupport::TestCase
   test "live is a heartbeat within the window, and live_ids is the one read a page takes" do
     NexusServer.register
     stale = NexusServer.create!(boot_id: SecureRandom.uuid, host: "elsewhere", pid: 1,
-      started_at: 2.minutes.ago, heartbeat_at: 2.minutes.ago)
+      started_at: (NexusServer::SERVER_LIVENESS_WINDOW + 1.second).ago,
+      heartbeat_at: (NexusServer::SERVER_LIVENESS_WINDOW + 1.second).ago)
 
     assert_equal [NexusServer.boot_id], NexusServer.live_ids
     assert_not_includes NexusServer.live.pluck(:boot_id), stale.boot_id
@@ -118,10 +119,9 @@ class NexusServerTest < ActiveSupport::TestCase
     assert_equal 1, NexusServer.where(boot_id: NexusServer.boot_id).count
   end
 
-  test "the recurring schedule prunes dead server rows every minute" do
-    assert_equal "NexusServers::ReapJob",
-      recurring_schedule.dig("reap_dead_nexus_servers", "class")
-    assert_equal "every minute", recurring_schedule.dig("reap_dead_nexus_servers", "schedule")
+  test "the recurring schedule prunes dead server rows through hygiene" do
+    assert_equal "Sweeps::HygieneJob",
+      recurring_schedule.dig("kernel_hygiene_reap", "class")
   end
 
   test "single server startup retains its socket identity and stops its heartbeat before deregistering" do
@@ -185,11 +185,11 @@ class NexusServerTest < ActiveSupport::TestCase
     assert NexusServer.exists?(sibling.id)
   end
 
-  test "the reap job is the pruner" do
+  test "the hygiene job prunes dead server rows" do
     NexusServer.create!(boot_id: SecureRandom.uuid, host: "dead", pid: 5,
       started_at: 2.hours.ago, heartbeat_at: 2.hours.ago)
 
-    NexusServers::ReapJob.perform_now
+    Sweeps::HygieneJob.perform_now
 
     assert_equal 0, NexusServer.count
   end

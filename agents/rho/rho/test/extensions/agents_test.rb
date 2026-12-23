@@ -334,9 +334,9 @@ class AgentsExtensionTest < Minitest::Test
     def presets(*args) = Rho::Extensions::Agents::Commands.presets(cli, args, {})
 
     def test_lists_bots_separately_from_presets_and_roles
-      announce(endpoint: routed_endpoint("GET /agents" => [[200, { "bots" => [{ "handle" => "helper", "name" => "helper", "display_name" => "Helper", "preset_name" => "Adjutant" }] }]]))
+      announce(endpoint: routed_endpoint("GET /agents" => [[200, { "bots" => [{ "handle" => "helper", "name" => "helper", "display_name" => "Helper", "preset_name" => "Peer" }] }]]))
       agents(nil)
-      assert_equal ["Bots", "  @helper  Helper  Preset: Adjutant"], @out.string.lines.map(&:chomp)
+      assert_equal ["Bots", "  @helper  Helper  Preset: Peer"], @out.string.lines.map(&:chomp)
     end
 
     def test_empty_bot_listing

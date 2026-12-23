@@ -12,6 +12,7 @@ class Admin::AgentsController < Admin::BaseController
       agents.includes(:steward).order_by_display_name,
       limit: PAGE_SIZE
     )
+    @removed_agents_count = Current.account.users.members.where(kind: :agent, status: :removed).count
   end
 
   def show

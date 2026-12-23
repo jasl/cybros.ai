@@ -85,7 +85,7 @@ class AgentAPI::V1::StoreEntriesController < AgentAPI::V1::Workspaces::BaseContr
       idempotency_key: key,
       # Both receipt models compute the one canonical digest discipline;
       # the operation inside it fences a key across surfaces.
-      request_digest: WorkspaceCommandReceipt.digest_for(operation: :store_entry_create, envelope: envelope),
+      request_digest: IdempotencyReceipt.digest_for(operation: :store_entry_create, envelope: envelope),
     )
 
     if wrapper

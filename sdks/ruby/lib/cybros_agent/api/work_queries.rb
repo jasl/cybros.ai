@@ -43,9 +43,9 @@ module CybrosAgent
       end
 
       def runs(workspace_public_id: nil, after: nil, limit: nil, status: nil, attention: nil, order: nil,
-               from: nil, to: nil, answering_user_public_id: nil, agent_public_id: nil, executor_public_id: nil, kind: nil)
+               from: nil, to: nil, answering_user_public_id: nil, agent_public_id: nil, executor_public_id: nil, kind: nil, tool_name: nil)
         params = query(workspace_public_id:, after:, limit:, status: status && Array(status).join(","),
-          attention:, order:, from:, to:, answering_user_public_id:, agent_public_id:, executor_public_id:, kind:)
+          attention:, order:, from:, to:, answering_user_public_id:, agent_public_id:, executor_public_id:, kind:, tool_name:)
         page(Run, @dispatch.call("/agent_api/v1/runs", params:), "runs")
       end
 

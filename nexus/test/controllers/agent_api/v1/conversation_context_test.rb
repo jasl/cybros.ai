@@ -134,7 +134,7 @@ class AgentAPI::V1::ConversationContextTest < ActionDispatch::IntegrationTest
     assert_equal %w[system user], estimate.fetch("entries").map { |entry| entry["role"] }
     assert_equal "The room.", estimate.dig("entries", 0, "parts", 0, "text")
     assert_equal %w[bytes bound within_bound], estimate.fetch("storage").keys, "within: no refusal member"
-    assert_equal Nexus::SizeBounds.fetch(:snapshot_bound), estimate.dig("storage", "bound")
+    assert_equal Nexus::SizeBounds.fetch(:composed_body_bound), estimate.dig("storage", "bound")
     assert_equal %w[block index type role state tokens allocated_tokens], estimate.fetch("blocks").first.keys
     assert_equal %w[slot:system_prompt slot:character slot:persona memory skills history lead tail input],
       estimate.fetch("blocks").map { |block| block["block"] }

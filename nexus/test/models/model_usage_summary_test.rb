@@ -98,27 +98,27 @@ class ModelUsageSummaryTest < ActiveSupport::TestCase
     assert_equal true, projection.fetch("cost_complete")
   end
 
-  test "a pending-settlement attempt fences reclamation until its receipt lands" do
+  test "a running attempt fences reclamation until it closes" do
     invocation = DevModelLane.create_invocation!(
       inference_request: @inference_request, selection: @selection
     )
     ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 1,
       admission_shape: "priced", deadline_at: 10.minutes.from_now,
-      settlement_state: "pending"
+      provider_started_at: Time.current, status: "running"
     )
-    ModelInvocation.where(id: invocation.id).update_all(status: "completed")
+    ModelInvocation.where(id: invocation.id).update_all(status: "canceled")
     InferenceRequest.where(id: @inference_request.id).update_all(tombstoned_at: 31.days.ago)
 
     InferenceRequests::Reap.call(batch: 10)
     assert InferenceRequest.exists?(@inference_request.id),
-      "a pending attempt still owns a future receipt; reclaiming it would discard " \
+      "a running attempt still owns a future receipt; reclaiming it would discard " \
       "the accounting evidence and its subject summary"
 
     ModelInvocationAttempt.where(model_invocation_id: invocation.id)
-      .update_all(settlement_state: "settled")
+      .update_all(status: "canceled", terminal_at: Time.current)
     InferenceRequests::Reap.call(batch: 10)
-    assert_not InferenceRequest.exists?(@inference_request.id), "settled, the fence lifts"
+    assert_not InferenceRequest.exists?(@inference_request.id), "closed, the fence lifts"
   end
 
   test "the summary dies with its subject in the drain" do

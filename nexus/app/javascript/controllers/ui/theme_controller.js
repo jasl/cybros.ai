@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Appearance switcher in the user menu. "light" and "dark" pin a daisyUI
-// theme via the html data-theme attribute; "system" removes it so the
+// Appearance switcher in the user menu. "light" and "dark" pin the page
+// palette via the html data-theme attribute; "system" removes it so the
 // prefers-color-scheme themes apply. The cookie lets the server render the
 // chosen theme on the next request without a flash.
 export default class extends Controller {
@@ -16,13 +16,8 @@ export default class extends Controller {
       document.documentElement.dataset.theme = value
     }
     this.choiceTargets.forEach((button) => {
-      const chosen = button === event.currentTarget
+      const chosen = button.dataset.themeValueParam === value
       button.setAttribute("aria-pressed", chosen ? "true" : "false")
-      // base-300 stays visible on the base-200 popup in both themes (daisyUI's
-      // btn-active resolves to base-200 and would vanish against it).
-      button.classList.toggle("bg-base-300", chosen)
-      button.classList.toggle("border-base-300", chosen)
-      button.classList.toggle("btn-ghost", !chosen)
     })
   }
 }

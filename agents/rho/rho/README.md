@@ -6,9 +6,9 @@ points, plus a CLI for service management and single requests. It uses the
 runner tools. `rho server` starts its daemon.
 
 Start with [installation](../../../install/README.md),
-[first setup](../../../docs/getting-started.md), and
-[daily use](../../../docs/rho-usage.md). This page is the detailed configuration
-and behavior reference; the [extension index](../../../docs/README.md#extend-rho) links each integration.
+[first setup](../../../guides/get-started/install.md), and
+[daily use](../../../guides/use/index.md). This page is the detailed configuration
+and behavior reference; the [package index](../README.md) links each integration.
 
 The CLI is one surface among PEERS: it, the page the daemon serves (the
 WebUI), ACP and the IM integrations are all thin consumers of one
@@ -680,14 +680,14 @@ records the result without starting one. Nexus also offers `nexus.graph.wait`
 for an explicit later wait on an existing task, including an earlier turn in
 the same conversation. Add it to `kernel_tools` to expose it; rho's default
 tool selection remains unchanged. These choices are independent of tool naming
-and task lifetime; see [orchestration](../../../docs/orchestration.md).
+and task lifetime; see [orchestration](../../../guides/build/orchestration.md).
 
 The optional `plugins["rho.lifecycle_hooks"].configuration` object declares external tools at
 `turn_start`, `pre_compact`, `post_compact`, and `stop`. The default is `{}`.
 Each entry names `tool` and `timeout_ms`; Stop also sets `max_continuations`.
 Only Stop can request another round with feedback. Hook tools need not be in
 the model's tool list, but must be served by a connected executor. The full
-configuration and result protocol are in [lifecycle hooks](../../../docs/lifecycle-hooks.md).
+configuration and result protocol are in [lifecycle hooks](../../../guides/build/lifecycle-hooks.md).
 
 rho's policy on top is ONE knob in `settings.json`: `"adaptations"` (or
 `RHO_ADAPTATIONS`) — `auto` (the default) applies the pack's row for a
@@ -951,7 +951,7 @@ continues with its control API; extension load failures appear in `rho runner`.
 
 The shipped page uses browser ES modules without a build step. Serving it requires Ruby
 only, with no Node.js or Deno process. Linux and macOS deployments use the same assets;
-see [deployment](../../../docs/rho-deploy.md) for portable installation and containers.
+see [deployment](../../../guides/operate/deployment-layouts.md) for portable installation and containers.
 
 ## Extensions
 
@@ -1333,48 +1333,6 @@ does not stop execution; the Stop action does. See the
 The page is plain ES modules and plain CSS, vendored into the gem. There is no
 build step, so a machine with no JavaScript toolchain and no network still
 serves its own UI.
-
-## Native coding delegation
-
-The optional `rho.t3` plugin delegates coding work to an available native agent,
-such as Codex or Claude Code. Its `server` configuration chooses `host` (an explicit
-service URL) or `local` (one rho-owned T3 process on loopback, port 3773 by default).
-The Docker image includes T3, Codex and Claude Code; it needs no T3 sidecar or
-published T3 port. T3 can run without its UI. rho keeps the delegating Nexus task, questions, Stop and
-returned artifacts; `delegate_coding` starts or continues work and `coding_work`
-observes, steers or stops it. Ordinary background work keeps the main conversation
-available while the native assignment runs.
-
-Use `coding_work {action: "agents"}` to discover the available coding agents and
-their supported models. An explicit `agent` and `model` on `delegate_coding` apply
-to that new work. Unavailable or unsupported selections are reported instead of
-being replaced. Without an explicit choice, rho can work directly or choose a
-suitable coding agent. The optional `plugins["rho.t3"].configuration.default_agent` setting is a
-preference after rho chooses to delegate; it does not force all coding work onto
-one agent. Use `rho extensions configure rho.t3` with explicit field operations
-to change its configuration. Host-mode changes apply to future work immediately;
-local process replacement or removal waits for restart. Each new assignment resolves its selection against
-that agent's current directory.
-
-Enable the extension and configure its service, project and optional preference
-through the [T3 package guide](../rho-t3/README.md). The client uses rho's Ruby
-runtime; rho itself still boots without a running host T3 service. A local T3 can
-start before its project or bearer is configured, but coding tools appear only
-when configuration is complete. Local server, Codex and Claude state are kept in
-`<RHO_HOME>/plugins/rho.t3/`; `rho t3 login codex|claude` uses those same native
-directories and uid. The T3 bearer is separate from native provider login. Use
-`rho t3 projects` and `rho t3 project ID`, or explicitly create a project with
-`rho t3 create /absolute/path`. `rho t3 check` checks the service protocol, selected
-project and agent directory without running a model. Host mode owns no native
-process or credentials. Stopping one coding assignment does not kill the shared
-T3 service. The native workspace
-is independent of the conversation's Runner; continuing a work ID retains its original agent,
-model and workspace. A new stage using a different model starts new work with
-the previous stage's actual result, source or diff and checks supplied in its brief.
-The native harness owns its internal action policy. Identified approval callbacks
-pass through rho's Guard and one-shot Human decisions, while native actions without
-callbacks remain under the harness's policy. This integration does not promise
-complete translation of Nexus per-action approval rules.
 
 ## Editors and ACP
 
@@ -1981,7 +1939,7 @@ keep their captured policy. Published workers retain their own Code Mode tools.
 mode overrides return `bot_modes_managed`, directing clients to the Bot settings.
 
 Presets live in the declaring profile's Nexus Store. A fresh catalog seeds
-Probius, Adjutant, worker, planner, explorer and reviewer once. The first two are
+Personal, Peer, worker, planner, explorer and reviewer once. The first two are
 initial Main Agent and new-Bot defaults; names may be edited and are not kernel
 roles. Role publication adds a selection name and description to the same Preset.
 It does not create another configuration object or a User.
@@ -2199,7 +2157,7 @@ persistent bind mounts under the installation's `data/` directory. The guided
 setup runs inside the rho container, so the host needs no Ruby. Later use
 `./cybros setup` from that installation directory. See the
 [stack guide](../../../install/stack/README.md) and
-[deployment guide](../../../docs/rho-deploy.md) for ports, paths and standalone
+[deployment guide](../../../guides/operate/deployment-layouts.md) for ports, paths and standalone
 container configuration.
 
 ## Development

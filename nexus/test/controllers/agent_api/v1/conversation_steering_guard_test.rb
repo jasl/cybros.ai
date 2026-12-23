@@ -83,7 +83,7 @@ class AgentAPI::V1::ConversationSteeringGuardTest < ActionDispatch::IntegrationT
     @seam.turn.update!(status: "completed")
     replacement = create_run_backed_turn(conversation: @conversation, acting_user: @human)
 
-    assert_no_difference ["Input.count", "ConversationCommandReceipt.count", "EventItem.count"] do
+    assert_no_difference ["Input.count", "IdempotencyReceipt.count", "EventItem.count"] do
       steer
       assert_response :conflict
       assert_equal "steering_target_changed", response.parsed_body.dig("error", "code")

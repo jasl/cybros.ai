@@ -18,11 +18,17 @@ module ConversationInputsJourney
       sign_in_directly(human)
       visit conversation_path(conversation)
       assert_no_link "Send new input"
-      click_link "Pending inputs", exact: true
+      within("nav[aria-label='Conversation']") do
+        find("nav[aria-label=Conversation] summary", exact_text: "Conversation history").click if has_selector?("nav[aria-label=Conversation] summary", wait: 0)
+        click_link "Pending inputs", exact: true
+      end
       assert_text "The accepted request"
       pending_path = URI.parse(page.current_url).request_uri
-      click_link "Follow this input", exact: true
       follow_path = conversation_input_path(conversation, input.public_id, return_to: pending_path)
+      participants = I18n.t("conversation_inputs.participants", author: human.display_name, answerer: agent.display_name)
+      within("article[data-input-id='#{input.public_id}']") do
+        click_link participants, href: follow_path, exact: true
+      end
       assert_current_path follow_path
       assert_link "Back", href: pending_path
       assert_no_link "Correct this input"
@@ -43,7 +49,10 @@ module ConversationInputsJourney
       pending = accept_input(conversation, human, "A request to withdraw")
       visit pending_path
       assert_selector "meta[name=referrer][content=same-origin]", visible: :all
-      click_link "Follow this input", exact: true
+      within("article[data-input-id='#{pending.public_id}']") do
+        assert_text "A request to withdraw"
+        click_link participants, href: conversation_input_path(conversation, pending.public_id, return_to: pending_path), exact: true
+      end
       assert_selector "meta[name=referrer][content=same-origin]", visible: :all
       assert_selector "meta[name=referrer]", count: 1, visible: :all
       click_button "Cancel pending input"

@@ -23,7 +23,7 @@ class Admin::DeploymentsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "registry.example/nexus"
     assert_select "button", text: "Check for updates"
     assert_select "input[type=checkbox][name=?][checked]", "release_check[backup]"
-    assert_select "button:not([disabled])", text: "Start upgrade"
+    assert_select "section[aria-labelledby=upgrade-checks-heading] + div button:not([disabled])", text: "Start upgrade"
     assert_select "input[name=?][value=?]", "candidate[release]", "2610080750"
     assert_select "a[href=?]", "https://example.test/source", text: "View source"
   end
@@ -88,6 +88,7 @@ class Admin::DeploymentsControllerTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "input[type=checkbox][name=?]:not([checked])", "release_check[backup]"
       assert_select "input[name=backup][value=false]"
+      assert_select "section[aria-labelledby=upgrade-checks-heading] p", text: "Database backup is skipped for this upgrade."
 
       post admin_deployment_upgrades_path, params: { candidate: deployment_release,
         idempotency_key: IDEMPOTENCY_KEY, backup: "false" }

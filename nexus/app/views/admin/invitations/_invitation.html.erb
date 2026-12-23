@@ -1,0 +1,76 @@
+<%# locals: (invitation:, mail_configured:) %>
+<% expired = invitation.expired? %>
+<% delivery = capture do %>
+  <% if invitation.delivery_requested? %>
+    <span title="<%= l(invitation.last_delivery_requested_at, format: :long) %>">
+      <%= t("admin.invitations.index.email_requested_elapsed_ago", elapsed: time_ago_in_words(invitation.last_delivery_requested_at)) %>
+    </span>
+  <% else %>
+    <span class="description-text"><%= t("admin.invitations.index.link_only") %></span>
+  <% end %>
+<% end %>
+<% expiry = if expired
+  local_time_tag(invitation.expires_at)
+else
+  tag.time(t("admin.invitations.index.expires_in_remaining", remaining: distance_of_time_in_words_to_now(invitation.expires_at)),
+    datetime: invitation.expires_at.iso8601, title: invitation.expires_at.utc.iso8601)
+end %>
+<% recipient_id = "invitation-recipient-#{invitation.public_id}" %>
+<li class="min-w-0 space-y-3 py-6" data-invitation-id="<%= invitation.public_id %>">
+  <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+    <div class="min-w-0 space-y-1">
+      <h2 id="<%= recipient_id %>" class="text-base/6 font-semibold hyphens-none wrap-anywhere"><%= invitation.email %></h2>
+      <p class="description-text wrap-anywhere"><%= t("admin.invitations.index.invited_by_inviter", inviter: invitation.inviter.display_name) %></p>
+    </div>
+    <% if expired %>
+      <span class="<%= badge_classes(true, tone: :warning) %>"><%= t("admin.invitations.index.expired") %></span>
+    <% else %>
+      <span class="<%= status_badge_classes("pending") %>"><%= t("admin.invitations.index.pending") %></span>
+    <% end %>
+  </div>
+  <% facts = [
+    [t("admin.invitations.index.role"), t("members.roles.#{invitation.role}")],
+    [t("admin.invitations.index.delivery"), delivery],
+    [t("admin.invitations.index.expiry"), expiry],
+  ] %>
+  <%= render "shared/directory_facts", facts: %>
+  <details class="group min-w-0">
+    <summary class="toolbar-disclosure action-small w-fit gap-2 px-2 py-2 text-sm font-medium [@media(pointer:coarse)]:min-h-11" aria-label="<%= t("admin.invitations.index.actions_for_email", email: invitation.email) %>">
+      <%= t("admin.invitations.index.actions") %>
+      <span class="iconify heroicons--chevron-down-16-solid size-4 shrink-0 text-zinc-500 group-open:rotate-180 dark:text-zinc-400" aria-hidden="true"></span>
+    </summary>
+    <div class="mt-2 max-w-2xl space-y-3">
+      <div>
+        <label for="invitation-link-<%= invitation.public_id %>" class="form-label"><%= t("admin.invitations.index.invitation_link") %></label>
+        <div class="flex min-w-0 flex-wrap items-center gap-2" data-controller="clipboard" data-clipboard-copied-value="<%= t("clipboard.copied") %>">
+          <%= text_field_tag :acceptance_link, join_url(**external_url_options, token: invitation.acceptance_token), readonly: true, class: "form-input min-w-0 flex-1 basis-40 font-mono", data: { clipboard_target: "source" }, aria: { label: t("admin.invitations.index.invitation_link_for_email", email: (invitation.email)) }, id: "invitation-link-#{invitation.public_id}" %>
+          <% if expired %>
+            <button type="button" class="action-secondary action-small shrink-0" data-clipboard-target="button" aria-describedby="<%= recipient_id %>" disabled><%= t("admin.invitations.index.expired") %></button>
+          <% else %>
+            <button type="button" class="action-secondary action-small shrink-0" data-clipboard-target="button" data-action="clipboard#copy" aria-describedby="<%= recipient_id %>"><%= t("admin.invitations.index.copy") %></button>
+          <% end %>
+        </div>
+      </div>
+      <% if expired %>
+        <p class="description-text">
+          <%= mail_configured ? t("admin.invitations.index.resend_before_sharing_this_link") : t("admin.invitations.index.revoke_and_create_a_replacement_before_sharing") %>
+        </p>
+      <% end %>
+      <div class="flex flex-wrap items-start gap-2">
+        <% if !mail_configured %>
+          <%= button_to invitation.delivery_requested? ? t("admin.invitations.index.resend") : t("admin.invitations.index.send_email"), admin_invitation_resend_path(invitation), disabled: true, aria: { describedby: recipient_id }, class: "action-quiet action-small", title: t("admin.invitations.mail_delivery_unavailable") %>
+        <% else %>
+          <% wait = invitation.resend_available_in.ceil %>
+          <% if wait.positive? %>
+            <div data-controller="countdown" data-countdown-seconds-value="<%= wait %>" data-countdown-pending-label-value="<%= t("countdown.pending", label: t("admin.invitations.index.resend"), seconds: "%{seconds}") %>">
+              <%= button_to t("admin.invitations.index.resend_in_seconds", seconds: (wait)), admin_invitation_resend_path(invitation), disabled: true, aria: { describedby: recipient_id }, class: "action-quiet action-small", data: { countdown_target: "button", countdown_label: t("admin.invitations.index.resend") } %>
+            </div>
+          <% else %>
+            <%= button_to invitation.delivery_requested? ? t("admin.invitations.index.resend") : t("admin.invitations.index.send_email"), admin_invitation_resend_path(invitation), aria: { describedby: recipient_id }, class: "action-quiet action-small" %>
+          <% end %>
+        <% end %>
+        <%= button_to t("admin.invitations.index.revoke"), admin_invitation_path(invitation), method: :delete, aria: { describedby: recipient_id }, class: "action-danger action-small", data: { turbo_confirm: t("admin.invitations.index.revoke_the_invitation_for_email_every_shared_or_emailed", email: (invitation.email)), turbo_confirm_tone: "error" } %>
+      </div>
+    </div>
+  </details>
+</li>

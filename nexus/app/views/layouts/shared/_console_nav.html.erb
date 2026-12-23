@@ -1,43 +1,24 @@
 <% groups = [
   [t("work_console.work"), [
-    [t("work_console.overview"), root_path, "lucide--house", controller_path == "dashboard"],
-    [t("management_console.connect"), agent_connection_path, "lucide--plug", controller_path == "agent_connections"],
-    [t("layouts.application.agents"), agents_path, "lucide--bot", controller_path == "agents" || controller_path.start_with?("agents/")],
-    [t("layouts.application.workspaces"), workspaces_path, "lucide--folders", controller_path == "workspaces" || controller_path.start_with?("workspaces/", "conversations", "runs")],
+    [t("work_console.overview"), root_path, "heroicons--home-20-solid", controller_path == "dashboard"],
+    [t("work_console.attention"), attention_path, "heroicons--exclamation-circle-20-solid", controller_path == "attention" || controller_path.start_with?("attention/")],
+    [t("layouts.application.workspaces"), workspaces_path, "heroicons--folder-20-solid", controller_path == "workspaces"],
   ]],
   [t("work_console.resources"), [
-    [t("memory_collections.title"), memory_collections_path, "lucide--notebook", controller_path.start_with?("memory_collections")],
-    [t("layouts.application.runners"), runners_path, "lucide--server", ["runners", "runner_connections"].include?(controller_path) || controller_path.start_with?("runners/")],
-    [t("work_console.attention"), attention_path, "lucide--circle-help", controller_path == "attention" || controller_path.start_with?("attention/")],
-    [t("usage_reports.title"), usage_path, "lucide--chart-no-axes-combined", controller_path == "usage_reports"],
-    [t("work_console.tools"), settings_mcp_connections_path, "lucide--plug", controller_path.start_with?("settings/mcp_connections")],
+    [t("layouts.application.agents"), agents_path, "heroicons--cpu-chip-20-solid", ["agents", "agent_connections"].include?(controller_path) || controller_path.start_with?("agents/")],
+    [t("layouts.application.runners"), runners_path, "heroicons--server-stack-20-solid", ["runners", "runner_connections"].include?(controller_path) || controller_path.start_with?("runners/")],
+    [t("work_console.tools"), settings_mcp_connections_path, "heroicons--puzzle-piece-20-solid", controller_path.start_with?("settings/mcp_connections")],
   ]],
-] %>
-<ul class="menu w-full gap-0.5 px-0">
-  <% groups.each do |heading, items| %>
-    <li class="menu-title mt-2 text-xs"><%= heading %></li>
-    <% items.each do |label, path, icon, active| %>
-      <li>
-        <%= link_to path, class: class_names("gap-2.5", "menu-active": active), aria: { current: ("page" if active) } do %>
-          <span class="iconify <%= icon %> size-4" aria-hidden="true"></span>
-          <%= label %>
-        <% end %>
-      </li>
-    <% end %>
-  <% end %>
-  <li class="mt-3">
-    <% settings_active = controller_path.start_with?("settings/") && !controller_path.start_with?("settings/mcp_connections") %>
-    <%= link_to settings_path, class: class_names("gap-2.5", "menu-active": settings_active), aria: { current: ("page" if settings_active) } do %>
-      <span class="iconify lucide--settings-2 size-4" aria-hidden="true"></span>
-      <%= t("layouts.application.settings") %>
-    <% end %>
-  </li>
-  <% if Current.user&.admin? %>
-    <li>
-      <%= link_to admin_model_usage_path, class: "gap-2.5" do %>
-        <span class="iconify lucide--shield size-4" aria-hidden="true"></span>
-        <%= t("layouts.application.administration") %>
-      <% end %>
-    </li>
-  <% end %>
-</ul>
+  [t("work_console.data_and_insights"), [
+    [t("memory_collections.title"), memory_collections_path, "heroicons--book-open-20-solid", controller_path.start_with?("memory_collections")],
+    [t("usage_reports.title"), usage_path, "heroicons--chart-bar-square-20-solid", controller_path == "usage_reports"],
+  ]],
+]
+settings_active = controller_path.start_with?("settings/") && !controller_path.start_with?("settings/mcp_connections")
+account_links = [[t("layouts.application.settings"), settings_path, "heroicons--cog-6-tooth-20-solid", settings_active]]
+if Current.user&.admin?
+  account_links << [t("layouts.application.administration"), admin_model_usage_path, "heroicons--shield-check-20-solid", false]
+end
+groups << [nil, account_links]
+%>
+<%= render "layouts/shared/nav_groups", groups: groups %>

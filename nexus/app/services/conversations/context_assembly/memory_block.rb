@@ -53,13 +53,19 @@ module Conversations
           return Block.empty if entries.empty? && !catalog
 
           chosen, omitted = fit(entries, budget)
-          return Block.new(segments: [], included: 0, omitted: omitted.length) if chosen.empty? && !catalog
+          return Block.new(segments: [], included: 0, omitted: omitted.length) if !selected&.index_only? && chosen.empty? && !catalog
 
           header = if catalog
             roots = context.bindings.map { |binding| "#{binding.name}/ (#{binding.scope}; #{binding.access == :read ? "read only" : "read and write"})" }
             "#{BOUND_HEADER}\nAvailable roots: #{roots.join(", ")}."
           else
             source.standalone? ? STANDALONE_HEADER : HEADER
+          end
+          if selected&.index_only?
+            return Block.new(
+              segments: [Segment.plain("user", render_index(entries, header))],
+              included: entries.length, omitted: 0
+            )
           end
           Block.new(
             segments: [Segment.plain("user", render_text(chosen, omitted, header))],
@@ -101,6 +107,15 @@ module Conversations
               end
             end
             [chosen, omitted]
+          end
+
+          def render_index(entries, header)
+            descriptions = MemoryDocument.where(id: entries.map(&:first)).pluck(:id, :description).to_h
+            lines = entries.sort_by { |_, path, _| path }.map do |id, path, bytes|
+              desc = descriptions[id].presence
+              desc ? "- #{path} (#{bytes} bytes): #{desc}" : "- #{path} (#{bytes} bytes)"
+            end
+            ([header, "Memory directory index (use memory_read to load details):"] + lines).join("\n")
           end
 
           def render_text(chosen, omitted, header)

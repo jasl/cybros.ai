@@ -13,26 +13,30 @@ port and path must still match. HTTPS retains the hostname for certificate check
 
 | Command | Purpose |
 | --- | --- |
-| `rho server [--bind] [--port] [--display-name]` | Start the foreground daemon |
+| `rho server [--bind] [--port] [--display-name] [--work-dir] [--workspace] [--expect-external-encryption] [--unsafe-plaintext]` | Start the foreground daemon |
 | `rho setup [--nexus-url URL]`, `rho setup model`, `rho setup telegram [--finish]` | Guided terminal setup, or one section of it |
 | `rho connect [--api-key\|--api-key-stdin]`, `rho disconnect`, `rho status` | OAuth or API-key connection and its state |
-| `rho console --open` | Open the browser page's public URL |
-| `rho run "…" [--model] [--workspace] [--runner] [--dir] [--attach] [-p] [--output-format json\|stream-json] [--timeout] [--code-mode\|--no-code-mode]` | One noninteractive request; see [Terminal requests](../use/terminal-requests.md) |
+| `rho console [--open]` | Print or open the browser page's public URL |
+| `rho run "…" [--model] [--agent] [--instructions] [--workspace] [--runner] [--dir] [--attach] [-p] [--output-format text\|json\|stream-json] [--until CMD] [--attempts N] [--timeout] [--[no-]code-mode]` | One noninteractive request; see [Terminal requests](../use/terminal-requests.md) |
 | `rho models [--workload …]` | Usable models from Nexus |
 | `rho workspaces`, `rho workspaces create NAME`, `rho workspaces use ID` | Workspaces and the saved default |
-| `rho runners`, `rho runners use ID\|--none` | Eligible runners and the saved default |
+| `rho runners`, `rho runners use ID\|--none`, `rho set_default_runner CONVERSATION_ID RUNNER_ID` | Eligible runners and default selection |
+| `rho persona show\|set FILE\|reset` | Read or update your Human persona document |
 | `rho memory CONVERSATION ls\|read\|grep\|write\|edit\|delete [--speaker SPEAKER_UUID]` | [Memory documents](../use/files-images-memory.md#memory) |
-| `rho memory-review CONVERSATION status\|enable\|disable\|resume` | Optional [background memory review](../use/files-images-memory.md#background-memory-review) |
+| `rho memory-review CONVERSATION [status\|enable\|disable\|resume]` | Optional [background memory review](../use/files-images-memory.md#background-memory-review) |
 | `rho jobs CONVERSATION create\|list\|history\|pause\|resume\|cancel` | Schedules |
-| `rho extensions list\|enable\|disable\|configure` | Plugins and their settings |
+| `rho agents [duplicate SOURCE NAME [owner\|external]\|rm NAME]` | List, duplicate or remove persistent Bots |
+| `rho bots current\|new\|resume\|history …` | Inspect or switch a Bot's current conversation |
+| `rho presets [import\|import-file\|export\|duplicate\|rm …]` | Import, export, duplicate or remove [Agent Presets](../use/agent-presets.md) |
+| `rho extensions list\|enable\|disable\|configure\|packages` | Plugins, settings and managed local extension packages |
 | `rho settings [JSON]` | Read or update core settings |
-| `rho mcp …`, `rho mcp probe`, `rho mcp login\|logout` | MCP servers |
-| `rho web fetch URL` | What the `web_fetch` tool would read |
+| `rho mcp [probe\|enable\|disable\|login\|logout NAME]` | MCP servers |
+| `rho web fetch URL [--raw]` | What the `web_fetch` tool would read |
 | `rho telegram status` | Shared Telegram Connections, status and update offsets |
-| `rho t3 token` | Save or issue the T3 service bearer |
-| `rho call_tool`, `rho fetch`, `rho ps`, `rho logs` | Operator calls on a runner: a routed tool, file bytes, processes, process logs |
-| `rho agents`, `rho env`, `rho runner`, `rho processes` | Management verbs of the shipped gems |
-| `rho version`, `rho doctor [--strict]`, `rho update [--dry-run\|--rollback]`, `rho uninstall` | The installation |
+| `rho acp-agents [probe\|enable\|disable NAME\|sessions\|kill\|logs SESSION]` | Manage delegated ACP child agents |
+| `rho processes` (`rho ps`), `rho logs ID [--tail N]`, `rho kill ID` | Background processes and logs on a runner |
+| `rho env [DIR]`, `rho runner` | Inspect or change the local working directory and runner identity |
+| `rho version`, `rho doctor [--strict]`, `rho update [--dry-run\|--rollback\|--restart]`, `rho uninstall [--purge] [--force]` | The installation |
 | `rho-acp [--mode] [--model] [--runner]`, `rho-acp connect` | The ACP server for editors |
 
 `rho settings` prints the current core settings. Pass a quoted JSON object to
@@ -83,12 +87,12 @@ The stack's management script, in the installation directory.
 
 | Command | Purpose |
 | --- | --- |
-| `instructions` | Browser URLs and setup steps |
+| `init`, `install`, `instructions` | Initialize configuration, pull images and print browser setup URLs |
 | `status`, `logs [nexus\|rho]`, `manager logs` | Health and logs |
 | `up`, `stop` | Start and stop, preserving data |
 | `setup`, `setup model`, `setup telegram` | Guided terminal setup |
 | `connect` | Re-pair rho |
-| `rho …`, `cmctl …` | Run the bundled tools |
+| `rho …`, `cmctl …` | Run the bundled `rho` and `cmctl` management commands |
 | `check`, `update [RELEASE] [--no-backup]`, `upgrade-status`, `upgrade-log`, `upgrade-resume ID`, `update-manager` | Upgrades; see [Status, logs and upgrades](../operate/status-logs-upgrades.md) |
 | `backup`, `backups`, `restore BACKUP_ID DIRECTORY` | Snapshots; see [Backup and restore](../operate/backup-and-restore.md) |
 | `compose …`, `manager …` | Ordinary Compose for operator repairs |
@@ -101,9 +105,9 @@ The human operator CLI over the Platform API; see [cmctl](../operate/cmctl.md).
 
 | Command | Purpose |
 | --- | --- |
-| `cmctl login --url URL [--device | --email EMAIL]`, `cmctl logout`, `cmctl status` | The saved operator session |
+| `cmctl login --url URL [--device | --email EMAIL [--password-stdin]]`, `cmctl logout [--local]`, `cmctl status` | The saved operator session |
 | `cmctl setup --url URL [--device]` | Guided provider and model setup |
-| `cmctl providers`, `cmctl provider add\|edit\|show\|enable\|disable\|discover\|reset ID`, `cmctl provider key set ID` | Provider connections and keys |
+| `cmctl providers`, `cmctl provider add\|edit\|show\|enable\|disable\|discover\|reset ID`, `cmctl provider key set\|clear ID` | Provider connections and keys |
 | `cmctl models [--available] [--workload …]`, `cmctl model add\|edit\|hide\|unhide\|test\|invalidate\|restore\|remove\|reset REF` | Model definitions |
 | `cmctl account cost-unit UNIT`, `cmctl account retention [DAYS\|off]` | Account settings |
 

@@ -105,8 +105,8 @@ module CybrosAgent
       include Fields
       def initialize: (dispatch: _Dispatch, path: String) -> void
       def list: (?around_turn_public_id: String?, ?after_position: Integer?, ?before_position: Integer?,
-                 ?limit: Integer?, ?include_execution: bool?, ?execution_before: String?,
-                 ?execution_prefix: String?) -> ConversationHistoryPage
+                 ?limit: Integer?, ?include_execution: bool?, ?include_tool_outputs: bool?,
+                 ?execution_before: String?, ?execution_prefix: String?) -> ConversationHistoryPage
     end
   end
 end

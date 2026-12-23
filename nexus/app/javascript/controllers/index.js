@@ -17,6 +17,9 @@ application.register("countdown", CountdownController)
 import DropdownController from "./ui/dropdown_controller"
 application.register("dropdown", DropdownController)
 
+import LocalTimeController from "./ui/local_time_controller"
+application.register("local-time", LocalTimeController)
+
 import SidebarController from "./ui/sidebar_controller"
 application.register("sidebar", SidebarController)
 

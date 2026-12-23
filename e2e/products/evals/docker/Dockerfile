@@ -117,7 +117,6 @@ COPY --chown=1000:1000 agents/rho/rho-webui /rho/src/agents/rho/rho-webui
 COPY --chown=1000:1000 agents/rho/rho-ingress-telegram /rho/src/agents/rho/rho-ingress-telegram
 COPY --chown=1000:1000 agents/rho/rho-acp /rho/src/agents/rho/rho-acp
 COPY --chown=1000:1000 agents/rho/rho-acp-client /rho/src/agents/rho/rho-acp-client
-COPY --chown=1000:1000 agents/rho/rho-t3 /rho/src/agents/rho/rho-t3
 COPY --chown=1000:1000 agents/rho/rho /rho/src/agents/rho/rho
 COPY --chown=1000:1000 install /rho/src/install
 

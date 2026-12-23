@@ -1,0 +1,190 @@
+zh-CN:
+  deployment:
+    phases:
+      accepted: "已接受升级"
+      preparing: "正在准备镜像"
+      draining: "正在等待进行中的工作结束"
+      stopping: "正在停止服务"
+      backing_up: "正在备份数据库"
+      migrating: "正在更新数据库"
+      activating: "正在启动服务"
+      resuming: "正在恢复等待中的工作"
+      verifying: "正在检查服务是否就绪"
+      completed: "升级完成"
+    statuses:
+      running: "进行中"
+      succeeded: "成功"
+      failed: "已失败"
+      interrupted: "已中断"
+    messages:
+      checking: "正在检查已配置的镜像来源…"
+      check_incomplete: "未完成版本检查。请手动重试。"
+      check_unavailable: "无法进行版本检查。请手动重试。"
+      submitting: "正在提交所选版本…"
+      request_refused: "升级请求被拒绝。请重新加载页面后再试。"
+      request_unknown: "请求可能已被接受。正在检查已保存的状态，系统不会自动开始新的升级。"
+      request_missing: "暂未找到匹配的请求。你可以再次检查，或手动重试同一请求。重试时会沿用原来的请求标识、版本和备份选项。"
+      result_saved: "已保存升级结果。"
+      following: "正在跟踪升级进度。"
+      reconnect_paused: "自动重连已暂停。请选择「重新连接」，或从命令行查看安装更新程序的状态。"
+      reconnecting: "正在等待服务重启并重新连接。已接受的升级会继续进行。"
+      backup_skipped: "本次升级已跳过"
+      backup_available: "可在安装主机上获取"
+      backup_expired: "已不再保留"
+      backup_bytes: "%{size} 字节"
+      access_ended: "管理员访问权限已失效。请重新登录以查看此次升级。"
+      access_required: "需要管理员权限。已接受的升级会继续进行。"
+    preflight_statuses:
+      passed: "通过"
+      blocked: "已阻塞"
+      warning: "警告"
+    errors:
+      administrator_required: "请以管理员身份登录后继续。"
+      select_checked_image: "请选择已检查的 %{brand} 镜像。"
+      request_too_large: "升级请求过大。"
+      updater_unavailable: "安装更新程序不可用。请在安装目录中检查其状态。"
+  clipboard:
+    copied: "已复制"
+  countdown:
+    pending: "%{seconds} 秒后%{label}"
+  runners:
+    kinds:
+      runner: "Runner"
+      tool_provider: "工具提供方"
+    assignment_scopes:
+      user_private: "仅本人"
+      account_wide: "账户共享"
+  executors:
+    presence:
+      not_seen: "尚未联系"
+      online: "在线"
+      offline: "离线 · 上次在线于 %{time} 前"
+  members:
+    facts:
+      email: "电子邮件"
+      kind: "类型"
+      role: "角色"
+      joined: "加入时间"
+      steward: "负责人"
+    kinds:
+      human: "用户"
+      agent: "Agent"
+    roles:
+      owner: "所有者"
+      admin: "管理员"
+      member: "成员"
+      system: "系统"
+    role_options:
+      owner: "所有者"
+      admin: "管理员"
+      member: "成员"
+      system: "系统"
+    statuses:
+      active: "活跃"
+      suspended: "已暂停"
+      removed: "已移除"
+    inactive_name: "%{name}（%{status}）"
+  oauth:
+    authorization_invalid: "授权请求无效"
+    device:
+      terminal_consent_html: "本终端将以 %{name} 的身份登录，并拥有你当前在 Nexus API 中的权限。你可以随时在设置中撤销此登录会话。"
+      subjects:
+        terminal: "终端"
+        tool_provider: "工具提供方"
+        runner: "Runner"
+        agent: "Agent 程序"
+      facts:
+        type: "类型"
+        expires: "到期时间"
+        also: "其他影响"
+      agent_program: "Agent 程序"
+      expires_from_now: "将在 %{time} 后到期"
+  pagination:
+    navigation: 分页导航
+    previous: 上一页
+    next: 下一页
+    summary: "显示 %{noun} %{from}–%{to}，共 %{total} 项"
+    nouns:
+      attempts:
+        one: "调用尝试"
+        other: "调用尝试"
+      models:
+        one: "模型"
+        other: "模型"
+      api_keys:
+        one: "API 密钥"
+        other: "API 密钥"
+      invitations:
+        one: "邀请"
+        other: "邀请"
+      members:
+        one: "成员"
+        other: "成员"
+      users:
+        one: "用户"
+        other: "用户"
+      agents:
+        one: "Agent"
+        other: "Agent"
+      runners:
+        one: "Runner"
+        other: "Runner"
+      workspaces:
+        one: "工作区"
+        other: "工作区"
+      sessions:
+        one: "登录会话"
+        other: "登录会话"
+      tokens:
+        one: "令牌"
+        other: "令牌"
+      eligible_members:
+        one: "符合条件的成员"
+        other: "符合条件的成员"
+      eligible_users:
+        one: "符合条件的用户"
+        other: "符合条件的用户"
+  model_counts:
+    one: "%{count} 个模型"
+    other: "%{count} 个模型"
+  model_workloads:
+    text_generation: "文本生成"
+    image_generation: "图像生成"
+    speech_generation: "语音生成"
+    transcription: "语音转文字"
+    embedding: "向量嵌入"
+  workspace_states:
+    active: "活跃"
+    archiving: "正在归档"
+    archived: "已归档"
+    restoring: "正在恢复"
+    deleting: "正在删除"
+    deleted: "已删除"
+  credential_planes:
+    member: "成员"
+    platform: "平台"
+  sessions:
+    devices:
+      api: "API 登录会话"
+      mobile: "移动端浏览器"
+      firefox: "Firefox"
+      edge: "Edge"
+      chrome: "Chrome"
+      safari: "Safari"
+      web: "Web 登录会话"
+  admin:
+    model_providers:
+      provider_added: "已添加提供商。添加模型后，即可在准备就绪时启用提供商。"
+      connection_saved: "已保存提供商连接。"
+      connection_reset: "已重置提供商定义，已存储的凭据保持有效。"
+      model_removed: "已移除模型。你可以重新添加模型，或恢复安装时自带的定义。"
+      model_saved: "已保存模型。提供商启用并连接后，Agent 即可使用该模型。"
+      model_reset: "已将模型恢复为安装时自带的定义。"
+      model_reset_stale: "设置已更改。请查看模型的当前设置后重试。"
+      model_reset_failed: "无法重置模型。"
+  errors:
+    messages:
+      already_configured_provider: "已存在。请在提供商概览中编辑其连接。"
+      already_configured_model: "已存在。请在提供商概览中编辑或恢复它。"
+      stale_configuration: "这些设置已在其他登录会话中更改。请刷新页面后再保存。"
+      invalid_definition: "无法保存定义。请检查协议、URL、能力和定价公式。"

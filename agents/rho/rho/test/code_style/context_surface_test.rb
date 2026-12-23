@@ -30,7 +30,7 @@ class ContextSurfaceTest < Minitest::Test
   SURFACE = %i[
     adaptations adopt_follower approval_rules backing_run bearer clock compaction_policy config conversation_bindings conversation_modes conversation_model conversation_tool_names
     current_conversation_public_id declare_named_agent declare_profile endpoint environment environments
-    executor_plane
+    executor_plane channel_bot_conversation personal_desk
     failures follow realtime_for forget grant grants home host_binding host_bindings host_of inventory kernel_tool_configuration
     agent_presets execution_contexts execution_selection conversation_execution lead_hints learn_runner list_preset_tools list_named_agents listed_followers live_process_in log
     run_command runs_for member_plane notes own_runner? own_user_public_id page? registry remember

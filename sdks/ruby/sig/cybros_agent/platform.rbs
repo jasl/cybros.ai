@@ -78,7 +78,6 @@ module CybrosAgent
 
       def initialize: (dispatch: Api::_Dispatch) -> void
       def fetch: () -> Profile
-      def budgets: () -> BudgetReads
     end
 
     class PersonaContext

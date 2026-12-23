@@ -1,4 +1,5 @@
 require "httpx"
+require "time"
 # The rescue below can run before the first session loads this plugin.
 require "httpx/plugins/follow_redirects"
 # THE ONE THIRD-PARTY WARNING, SILENCED WHERE IT IS MADE: httpx's SSRF
@@ -56,7 +57,7 @@ module Rho
     end
     # A redirect this client will not follow — cross-site, https → http,
     # the bound spent, a `Location` no URI parser takes, or a same-site hop
-    # whose `Retry-After` httpx cannot parse — reported with the status it
+    # with a malformed `Retry-After` — reported with the status it
     # answered and the `Location` it named. A malformed `Location`, or one
     # longer than `Client::URL_ACTIONABLE_BYTES`, leaves `location` nil,
     # because that field names a URL a caller could fetch whole; the
@@ -297,9 +298,11 @@ module Rho
       # The URL is parsed by the rule before the session is built.
       def get(url)
         uri = UrlRule.parse(url)
-        session = build_session(uri)
+        stream = nil
+        session = build_session(uri) { stream.request.response }
         begin
-          read(session, uri)
+          stream = session.request("GET", uri.to_s, stream: true)
+          read(stream, uri)
         ensure
           session.close
         end
@@ -335,11 +338,16 @@ module Rho
 
         def seconds(value) = "#{value == value.to_i ? value.to_i : value}s"
 
-        def build_session(original)
+        def build_session(original, &current_response)
           session = HTTPX
             .plugin(:ssrf_filter, safe_private_ranges: @allow_private_network ? LIFTED_RANGES : [])
             .plugin(:follow_redirects, max_redirects: MAX_REDIRECTS, follow_insecure_redirects: false,
-              redirect_on: ->(location) { UrlRule.same_site?(original, location) })
+              redirect_on: lambda { |location|
+                next false unless UrlRule.same_site?(original, location)
+
+                check_retry_after(original, location, current_response.call.headers["retry-after"])
+                true
+              })
             .plugin(:stream)
             .plugin(NoAltSvc)
             .plugin(CybrosAgent::HttpDeadline)
@@ -357,9 +365,8 @@ module Rho
         # ROOT request's one stream, and the root's `response` follows the
         # live hop; the collector reads it on every chunk, so a 302's HTML
         # body ("Redirecting…") never lands in the page.
-        def read(session, uri)
+        def read(stream, uri)
           collector = Collector.new(host: uri.hostname, cap: WIRE_CAP)
-          stream = session.request("GET", uri.to_s, stream: true)
           request = stream.request
           begin
             stream.each do |chunk|
@@ -380,14 +387,6 @@ module Rho
             raise malformed(uri, response) if malformed_location?(response)
 
             raise Unreachable, "#{uri.hostname} sent a response header web_fetch cannot parse"
-          rescue ArgumentError
-            # httpx parses a same-site hop's `Retry-After` after it builds
-            # the next request and before it sends it, so a value that is
-            # neither seconds nor an HTTP date raises with that hop unsent.
-            hop = unsent_hop(request)
-            raise unless hop
-
-            raise unparsed_retry_after(uri, hop)
           end
           response = request.response
           halted!(uri, response) if REDIRECT_STATUS.cover?(response.status) && response.headers.key?("location")
@@ -438,19 +437,16 @@ module Rho
             status: response.status, location: nil)
         end
 
-        # The next hop follow_redirects built and has not sent: the root's
-        # `redirect_request`, still idle.
-        def unsent_hop(request)
-          hop = request.redirect_request
-          hop if !hop.equal?(request) && hop.state == :idle
-        end
+        # HTTPX can ignore malformed delays and follow immediately. Check the
+        # current response in redirect_on, before it sends the next request.
+        def check_retry_after(uri, target, value)
+          return if value.nil? || value.match?(/\A[0-9]+\z/)
 
-        # The 3xx itself is gone by then (the root's live response is the
-        # unsent hop's), so the sentence names the URL that hop would fetch.
-        def unparsed_retry_after(uri, hop)
-          location = hop.uri.to_s
-          Redirected.new("redirect: #{uri} → #{shown(location)}; the server's Retry-After is not a number of seconds " \
-                         "or an HTTP date, so web_fetch cannot follow it — call web_fetch with the new url to read it",
+          Time.httpdate(value)
+        rescue ArgumentError
+          location = target.to_s
+          raise Redirected.new("redirect: #{uri} → #{shown(location)}; the server's Retry-After is not a number of seconds " \
+                               "or an HTTP date, so web_fetch cannot follow it — call web_fetch with the new url to read it",
             status: nil, location: whole(location))
         end
 

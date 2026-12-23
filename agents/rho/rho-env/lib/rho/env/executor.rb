@@ -132,6 +132,10 @@ module Rho
         @pool.cancel(run_public_id: run_public_id, task_key: task_key)
       end
 
+      def operation_ready(run_public_id:, task_key:)
+        @pool.wake_operation(run_public_id: run_public_id, task_key: task_key)
+      end
+
       # How long a stop waits for answers already on their way to the
       # kernel. The pool's stop waits for HANDLERS to return; the fiber that
       # ran one then submits the answer, and a reactor interrupted before

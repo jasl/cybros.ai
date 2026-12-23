@@ -1,6 +1,7 @@
 use super::*;
 request!(Login {email:String,password:SecretString} {});
 request!(SetCostUnit {cost_unit:String} {});
+request!(SetCostLimit {amount:Option<String>} {period:String});
 request!(SetRetention {execution_details_retention_days:Option<i64>} {});
 request!(CreateAgent {display_name:String} {});
 vocabulary!(RunnerStatus { Active, Revoked });
@@ -27,10 +28,6 @@ request!(McpCredential {lock_version:i64,bearer_token:SecretString} {});
 request!(McpVersion {lock_version:i64} {});
 request!(UpgradeDeployment {candidate:crate::types::platform::DeploymentRelease} {backup:bool});
 request!(CheckRelease {} {tag:String,backup:bool});
-request!(CreateBudget {amount:String,starts_at:String} {reason:String,expires_at:String});
-vocabulary!(BudgetAdjustmentKind { Credit, Debit });
-request!(UpdateBudget {kind:BudgetAdjustmentKind,amount:String} {reason:String});
-request!(RevokeBudget {} {reason:String});
 vocabulary!(UsageUnitRequest { Hour, Day, Month });
 query!(UsageReportQuery {
     from: String,

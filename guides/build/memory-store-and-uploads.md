@@ -47,7 +47,7 @@ GET/POST  /agent_api/v1/workspaces/{id}/conversations/{id}/store_entries
 GET/POST  /agent_api/v1/profile/store_entries
 ```
 
-Entries are keyed by `namespace` and `key`, hold any JSON value including `null`, and commit before external effects so an application can resume from them. Creation requires an `Idempotency-Key` and replays its receipt. Reads and writes share the resource's rate-limit budget.
+Entries are keyed by `namespace` and `key`, hold any JSON value including `null`, and commit before external effects so an application can resume from them. Workspace and conversation store creations require an `Idempotency-Key` and replay their receipt; `/agent_api/v1/profile/store_entries` retains no receipt and returns `409 key_taken` if a key already exists. Reads and writes share the resource's rate-limit budget.
 
 ## Uploads
 
@@ -55,6 +55,7 @@ Stage bytes first, then name them on an input or an InferenceRequest; a steer ca
 
 ```http
 POST /agent_api/v1/uploads                       # stage bytes (member plane)
+GET  /agent_api/v1/uploads/{id}                  # upload metadata
 GET  /agent_api/v1/uploads/{id}/bytes            # read, with HTTP Range
 GET  /agent_api/v1/uploads/{id}/thumbnail        # 256 px on the longest edge
 GET  /agent_api/v1/uploads/{id}/preview          # 1600 px

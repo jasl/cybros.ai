@@ -3,9 +3,10 @@
 ## Is the runner connected?
 
 ```sh
-rho status                         # on the runner
-docker exec rho-env rho status  # in a container
-rho runners                        # from the agent's installation: eligible runners
+rho status                           # on the runner
+./cybros rho status                  # in the Docker stack
+docker exec <rho-container> rho status  # in a standalone rho container
+rho runners                          # from the agent's installation: eligible runners
 ```
 
 In the Nexus browser, **Runners** lists each runner you manage with its presence (`online` while an inbox subscription is open, `offline` with `last_seen_at`, `not_yet_seen`) and credential state. Presence is display only; Nexus addresses work by eligibility, never by presence, so an offline runner simply accumulates addressed rows until it returns or the task deadline settles them.
@@ -34,7 +35,7 @@ Give containers a 30-second grace period. rho handles termination, stops the pro
 
 ## Logs and diagnostics
 
-- `docker logs rho-env`, or the service manager's log on a host.
+- `docker logs <rho-container>`, or the service manager's log on a host.
 - `rho doctor --strict` checks the installed runtime and tools (Playwright, document tools) without making a model request.
 - `./cybros logs rho` for the stack's runner.
 

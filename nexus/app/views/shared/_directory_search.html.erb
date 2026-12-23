@@ -1,0 +1,8 @@
+<%# locals: (form:, label:, query:, placeholder:, maxlength:) %>
+<div class="inventory-search">
+  <%= form.label :query, label, class: "form-label" %>
+  <div class="relative">
+    <span aria-hidden="true" class="iconify heroicons--magnifying-glass-20-solid pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-zinc-500 sm:start-2.5 sm:size-4 dark:text-zinc-400"></span>
+    <%= form.search_field :query, value: query, maxlength:, placeholder:, class: "form-input w-full ps-10 sm:ps-8" %>
+  </div>
+</div>

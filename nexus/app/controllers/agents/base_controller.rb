@@ -30,6 +30,7 @@ class Agents::BaseController < ApplicationController
       @static_executor_keys = @current_address&.api_keys&.exists? || false
       @declaration = AgentAPI::ProfilePresenter.configuration(@agent)
       @recent_work = WorkReports::RecentWork.call(user: Current.user, agent: @agent)
+      @agent_usage = Users::UsageSummary.for_user(@agent)
       @application_connection = API::AgentPresenter.full(@agent).fetch(:application_connection) if @agent.named_agent?
     end
 

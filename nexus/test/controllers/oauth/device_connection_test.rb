@@ -19,14 +19,16 @@ class OAuth::DeviceConnectionTest < ActionDispatch::IntegrationTest
     get oauth_device_grant_path(@grant.public_id)
 
     assert_select "h1", text: "Connect agent program"
-    assert_select "p", text: @grant.formatted_user_code
+    assert_select "[role=group][aria-label='Verify the device request']" do
+      assert_select "p", text: @grant.formatted_user_code
+      assert_select "[role=alert]", text: /only if you started it yourself/i
+    end
     assert_select "body", text: /#{Regexp.escape(@grant.agent_identifier)}/, count: 0
     assert_select "body", text: /Hidden helper name/, count: 0
     assert_select "body", text: /Hidden executor name/, count: 0
     assert_select "*", text: /\Aapi\z/, count: 0
     assert_select "[role=alert]", text: /replaces the old device immediately/
     assert_select "[role=alert]", text: /work already running there cannot move/i
-    assert_select "[role=alert]", text: /only if you started it yourself/i
     assert_select "[role=alert]", text: /close this page/i
 
     assert_select "form[action=?]", oauth_device_grant_connection_path(@grant.public_id) do
@@ -273,7 +275,7 @@ class OAuth::DeviceConnectionTest < ActionDispatch::IntegrationTest
       "input[type=hidden][name='connection[expected_live_runner]']" \
         "[value='#{existing.public_id}']"
     )
-    assert_select ".badge", text: "Account-wide"
+    assert_select "span", text: "Account-wide"
     assert_select "p", text: /Reconnecting keeps this registration's existing scope/
 
     post oauth_device_grant_connection_path(@grant.public_id),
@@ -350,7 +352,7 @@ class OAuth::DeviceConnectionTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "input[name='connection[account_wide]']", count: 0
-    assert_select ".badge", text: "Account-wide"
+    assert_select "span", text: "Account-wide"
     assert_select(
       "input[name='connection[expected_live_runner]']" \
         "[value='#{existing.public_id}']"
@@ -478,6 +480,7 @@ class OAuth::DeviceConnectionTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("oauth.device.canceled", subject: "agent program"), flash[:notice]
     assert @grant.reload.canceled?
     follow_redirect!
+    assert_select "section[aria-label='Connection status'] h2", text: "Connection canceled"
     assert_select "p", text: "This connection was canceled. No credential was shared with the agent program.", count: 1
     assert_select "[role=alert]", count: 0
     assert_select "input[type=submit][value=?]", "Cancel connection", count: 0

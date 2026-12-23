@@ -15,6 +15,7 @@ class Runs::TasksController < Runs::BaseController
     @compaction_state = compaction_state if @compaction_step
     @compact = @compaction_step.nil? && Runs::Tasks::Compact.refusal_for(
       run: @run, node: @task, acting_user: acting_user).nil?
+    @trace_tasks = @run.tasks.order(:id).limit(50).to_a
   end
 
   private

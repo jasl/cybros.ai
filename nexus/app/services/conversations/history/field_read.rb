@@ -39,14 +39,16 @@ module Conversations
           point = @location || { entry_position: 0, part_index: 0, character_offset: 0 }
           raise Parameters::Invalid, "location is invalid" if point[:entry_position].nil?
 
-          entries = @body.content_body_entries.where("position >= ?", point[:entry_position])
-            .reorder(:position).limit(ENTRY_LIMIT).includes(:content_fragment).to_a
-          if @location && entries.first&.position != point[:entry_position]
+          all_entries = @body.entry_payloads
+          start_pos = point[:entry_position]
+          if @location && (start_pos < 0 || start_pos >= all_entries.length)
             raise Parameters::Invalid, "location is invalid"
           end
-          entries.each do |entry|
-            first = entry.position == point[:entry_position]
-            parts = @body.search_entry_parts(entry).to_a
+          slice = all_entries.drop(start_pos).first(ENTRY_LIMIT)
+          slice.each_with_index do |payload, idx|
+            position = start_pos + idx
+            first = position == point[:entry_position]
+            parts = @body.search_entry_parts(payload, position: position).to_a
             if first && @location && !parts.any? { |part| part.fetch(:part_index) == point[:part_index] }
               raise Parameters::Invalid, "location is invalid" unless point[:part_index].zero? && point[:character_offset].zero?
             end
@@ -57,10 +59,10 @@ module Conversations
               return if append(part.fetch(:text), part.except(:text).merge(character_offset: offset))
             end
           end
-          return if entries.empty?
+          return if slice.empty?
 
-          next_position = @body.content_body_entries.where("position > ?", entries.last.position).reorder(:position).pick(:position)
-          @next_after = Location.encode(entry_position: next_position) if next_position
+          next_position = start_pos + slice.length
+          @next_after = Location.encode(entry_position: next_position) if next_position < all_entries.length
         end
 
         def append(text, point)

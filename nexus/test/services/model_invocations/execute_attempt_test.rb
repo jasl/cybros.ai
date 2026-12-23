@@ -26,7 +26,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       assert_equal 1, adapter.requests.length
     end
     assert_equal "completed", attempt.reload.status
-    assert_equal "settled", attempt.settlement_state
+    assert UsageRecord.exists?(model_invocation_public_id: attempt.model_invocation.public_id)
   end
 
   test "a model hidden after admission is refused before any provider IO" do
@@ -40,7 +40,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       assert_empty adapter.requests
     end
 
-    assert_equal %w[canceled not_applicable], attempt.reload.values_at(:status, :settlement_state)
+    assert_equal "canceled", attempt.reload.status
     assert_equal "model_hidden", attempt.model_invocation.reload.failure_reason_key
     assert_predicate attempt.model_invocation, :availability_skipped?
     refute_predicate attempt, :started?
@@ -57,7 +57,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       assert_empty adapter.requests
     end
 
-    assert_equal %w[canceled not_applicable], attempt.reload.values_at(:status, :settlement_state)
+    assert_equal "canceled", attempt.reload.status
     assert_equal "model_hidden", attempt.model_invocation.reload.failure_reason_key
     assert_predicate attempt.model_invocation, :availability_skipped?
     refute_predicate attempt, :started?
@@ -81,7 +81,6 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
     end
 
     assert_equal "completed", attempt.reload.status
-    assert_equal "settled", attempt.settlement_state
     assert UsageRecord.exists?(model_invocation_public_id: attempt.model_invocation.public_id)
   end
 
@@ -89,11 +88,13 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
     attempt = admitted_attempt(workload: "embedding", model: "dev/mock-embedding",
       input: "embed me")
 
-    ModelInvocations::ExecuteAttempt.call(attempt: attempt, host: "model_runner")
+    ModelInvocations::ExecutionClaim.stub(:pair_allowed?, false) do
+      ModelInvocations::ExecuteAttempt.call(attempt: attempt, host: "model_runner")
+    end
 
     attempt.reload
     assert_equal "prepared", attempt.status,
-      "the runner does not own this lane; the queue host's job still will"
+      "the runner does not own a restricted lane; the allowed host still will"
     assert_equal "running", attempt.model_invocation.reload.status
   end
 
@@ -355,13 +356,13 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
     first = admitted_attempt
     invocation = first.model_invocation
     first.update!(
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current
     )
     ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 2,
       admission_shape: "admitted_free", deadline_at: 10.minutes.from_now,
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current,
       consumer_public_id: first.consumer_public_id, payer_public_id: first.payer_public_id
     )
@@ -447,7 +448,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       ModelInvocations::ExecuteAttempt.call(attempt: attempt, host: "solid_queue", stream_sink: sink)
     end
 
-    items = InferenceRequestEventItem.where(inference_request_id: attempt.model_invocation.inference_request_id).order(:sequence)
+    items = attempt.model_invocation.inference_request.event_items.order(:sequence)
     assert_equal %w[text_delta rollback], items.map(&:item_type)
     assert_equal "refused", items.last.payload.fetch("reason")
   end
@@ -476,7 +477,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       end
 
       assert_equal status, attempt.model_invocation.reload.status
-      items = InferenceRequestEventItem.where(inference_request_id: attempt.model_invocation.inference_request_id)
+      items = attempt.model_invocation.inference_request.event_items
         .where(item_type: %w[text_delta rollback]).order(:sequence)
       assert_equal [["text_delta", "kept"], ["rollback", nil]], items.map { |item| [item.item_type, item.payload["text"]] },
         "what streamed is withdrawn and the buffered tail never lands: the failed row holds none of it"
@@ -487,13 +488,13 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
     first = admitted_attempt
     invocation = first.model_invocation
     first.update!(
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current
     )
     ModelInvocationAttempt.create!(
       account: @account, model_invocation: invocation, ordinal: 2,
       admission_shape: "admitted_free", deadline_at: 10.minutes.from_now,
-      provider_started_at: Time.current, status: "failed", settlement_state: "settled",
+      provider_started_at: Time.current, status: "failed",
       terminal_at: Time.current,
       consumer_public_id: first.consumer_public_id, payer_public_id: first.payer_public_id
     )
@@ -559,7 +560,7 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
 
     attempt.reload
     assert_equal "completed", attempt.status, "the provider result outranks its replay copy"
-    assert_equal "settled", attempt.settlement_state, "and the receipt landed"
+    assert UsageRecord.exists?(model_invocation_public_id: attempt.model_invocation.public_id), "and the receipt landed"
     assert_empty settled, "a failed sink stays quiet for the rest of the execution"
   end
 
@@ -577,7 +578,6 @@ class ModelInvocations::ExecuteAttemptTest < ActiveJob::TestCase
       attempt.reload
       assert_not_predicate attempt, :started?
       assert_equal status, attempt.status
-      assert_equal "not_applicable", attempt.settlement_state
       invocation = attempt.model_invocation.reload
       assert_equal status, invocation.status
       assert_equal reason.to_s, invocation.failure_reason_key

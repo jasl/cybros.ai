@@ -1,0 +1,12 @@
+module Rho
+  class Routines
+    CHECK_IN_PREFIX: String
+
+    def self.does_for_wake: (String? wake) -> String
+    def self.wake_for_does: (String? does) -> String
+    def self.prepare_prompt: (String prompt, does: String?) -> String
+
+    def initialize: (channels: Channels) -> void
+    def list: (client: untyped, workspace_public_id: String) -> Hash[String, untyped]
+  end
+end

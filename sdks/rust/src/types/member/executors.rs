@@ -149,6 +149,8 @@ pub struct DiscoveredExecutor {
 pub struct Claim {
     pub claim_token: crate::credentials::SecretString,
     pub deadline_at: Option<String>,
+    #[serde(default)]
+    pub remaining_ms: Option<i64>,
 }
 
 /// Live-data permission for the original task. `max_age_ms` starts when the
@@ -161,6 +163,8 @@ pub struct TaskRealtime {
     pub offer_sdp: Option<String>,
     pub answer_sdp: Option<String>,
     pub max_age_ms: u32,
+    #[serde(default)]
+    pub ice_servers: Option<Vec<JsonObject>>,
     #[serde(flatten)]
     pub extra: JsonObject,
 }

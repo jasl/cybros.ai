@@ -299,7 +299,7 @@ class AgentAPI::V1::StoreEntriesTest < ActionDispatch::IntegrationTest
     assert_nil StoreEntry.find_by(id: entry.id)
   end
 
-  test "a conversation create replays through conversation_command_receipts, scoped to its conversation" do
+  test "a conversation create replays through idempotency_receipts, scoped to its conversation" do
     conversation = Conversation.create!(workspace: @shared, creating_user: users(:member))
     sibling = Conversation.create!(workspace: @shared, creating_user: users(:member))
     key = SecureRandom.uuid
@@ -319,8 +319,8 @@ class AgentAPI::V1::StoreEntriesTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal created.fetch("public_id"), response.parsed_body.dig("store_entry", "public_id")
     assert_equal 1,
-      ConversationCommandReceipt.where(operation: "store_entry_create", host: conversation).count
-    assert_equal 0, WorkspaceCommandReceipt.where(operation: "store_entry_create").count
+      IdempotencyReceipt.where(operation: "store_entry_create", host: conversation).count
+    assert_equal 0, IdempotencyReceipt.where(operation: "store_entry_create", host_id: nil).count
 
     post conversation_entries_path(conversation), headers: with_key(bearer(@member), key),
       params: { store_entry: { namespace: "notes", key: "doc", value: "other" } }, as: :json
@@ -422,7 +422,7 @@ class AgentAPI::V1::StoreEntriesTest < ActionDispatch::IntegrationTest
       params: payload, as: :json
     assert_response :created
 
-    assert_no_difference [-> { WorkspaceCommandReceipt.count }, -> { ConversationCommandReceipt.count }] do
+    assert_no_difference -> { IdempotencyReceipt.count } do
       post agent_api_v1_profile_store_entries_path, headers: with_key(bearer_secret(@agent_secret), key),
         params: payload, as: :json
     end

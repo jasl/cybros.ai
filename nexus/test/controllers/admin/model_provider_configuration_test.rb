@@ -98,6 +98,7 @@ class Admin::ModelProviderConfigurationTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_empty configuration.fetch(:models)
     assert_select "input[name='model_definition[model_id]'][value='namespace/model']"
+    assert_select "details[open] fieldset input[name='model_definition[input_per_mtok]'][value='0.5']"
     post admin_model_provider_model_definition_path("local-test"), params: { model_definition: model_fields }
     assert_response :see_other
     stale = provider_policy.lock_version
@@ -357,12 +358,12 @@ class Admin::ModelProviderConfigurationTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_select "li[data-model-id='namespace/model']" do
-      assert_select ".badge", text: "Added"
+      assert_select "span", text: "Added"
       assert_select "a[href=?]", admin_model_provider_model_definition_path("local-test", model: "local-test/namespace/model"), text: "Edit model"
       assert_select "a", text: "Add model", count: 0
     end
     assert_select "li[data-model-id='vendor/chat']" do
-      assert_select ".badge", text: "Added", count: 2
+      assert_select "span", text: "Added", count: 2
       %w[alias-a alias-b].each do |id|
         assert_select "a[href=?][data-turbo-frame='_top']", admin_model_provider_model_definition_path("local-test", model: "local-test/#{id}"), text: "Edit model"
       end
@@ -385,11 +386,11 @@ class Admin::ModelProviderConfigurationTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_select "li[data-model-id=text]" do
-      assert_select ".badge", text: "Added"
+      assert_select "span", text: "Added"
       assert_select "a[href=?]", admin_model_provider_model_definition_path("test_api", model: "test_api/text"), text: "Edit model"
     end
     assert_select "li[data-model-id=alternate]" do
-      assert_select ".badge", text: "Removed"
+      assert_select "span", text: "Removed"
       assert_select "a[href=?]", admin_model_provider_model_definition_path("test_api", model: "test_api/alternate"), text: "Review model"
     end
     assert_select "li a", text: "Add model", count: 0
@@ -413,11 +414,11 @@ class Admin::ModelProviderConfigurationTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_select "li[data-model-id='namespace/model']" do
-      assert_select ".badge", text: "Removed"
+      assert_select "span", text: "Removed"
       assert_select "a[href=?]", admin_model_provider_model_definition_path("local-test", model: "local-test/namespace/model"), text: "Review model"
     end
     assert_select "li[data-model-id=occupied]" do
-      assert_select ".badge", text: "Model ID in use"
+      assert_select "span", text: "Model ID in use"
       assert_select "a[href=?]", admin_model_provider_model_definition_path("local-test", model: "local-test/occupied"), text: "Edit model"
     end
     assert_select "li a", text: "Add model", count: 0

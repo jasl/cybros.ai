@@ -134,7 +134,10 @@ See [Lifecycle hooks](../../build/lifecycle-hooks.md) for event ordering and
 
 MCP tool rules match the frozen callable name. Their task `target` contains
 `kind: "mcp"`, `connection_public_id`, `display_name`, `account_label` and
-`tool_name`; the last is the remote name. Show this target with parameters and
+`tool_name`. Nexus captures the connection name and optional account label when
+it creates the task. A later rename preserves these labels on existing tasks.
+Use the connection ID when the task has no display name. The remote tool name
+is in `tool_name`. Show this target with parameters and
 `effect_profile` when requesting a decision. The conservative MCP effect is
 `write`, destructive, open-scope, non-idempotent and without reconciliation.
 Remote read-only/idempotency annotations do not change that profile.

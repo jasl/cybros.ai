@@ -6,8 +6,9 @@ import { confirmWithDialog } from "../../app/javascript/confirm_dialog"
 async function withFakeDialog(run) {
   const originalDocument = globalThis.document
   const listeners = {}
+  const title = { textContent: "" }
   const message = { textContent: "" }
-  const confirmButton = { textContent: "" }
+  const confirmButton = { textContent: "", dataset: {} }
   const dialog = {
     dataset: { confirmLabel: "Confirm" },
     returnValue: "stale-from-last-time",
@@ -22,11 +23,11 @@ async function withFakeDialog(run) {
     },
   }
   globalThis.document = {
-    getElementById: (id) => (id === "turbo-confirm" ? dialog : message),
+    getElementById: (id) => ({ "turbo-confirm": dialog, "turbo-confirm-title": title, "turbo-confirm-message": message })[id],
   }
 
   try {
-    return await run({ dialog, message, confirmButton })
+    return await run({ dialog, title, message, confirmButton })
   } finally {
     if (originalDocument === undefined) {
       delete globalThis.document
@@ -37,11 +38,12 @@ async function withFakeDialog(run) {
 }
 
 test("shows the message, repeats the submitter's verb, and resolves true on confirm", async () => {
-  await withFakeDialog(async ({ dialog, message, confirmButton }) => {
+  await withFakeDialog(async ({ dialog, title, message, confirmButton }) => {
     const submitter = { value: "", textContent: "  Revoke  " }
     const answer = confirmWithDialog("Revoke helper? It stops working.", null, submitter)
 
     expect(dialog.open).toBe(true)
+    expect(title.textContent).toBe("Revoke")
     expect(message.textContent).toBe("Revoke helper? It stops working.")
     expect(confirmButton.textContent).toBe("Revoke")
 
@@ -76,5 +78,24 @@ test("an input submitter carries its label through value; no submitter uses the 
     expect(confirmButton.textContent).toBe("Confirmer")
     dialog.closeWith("cancel")
     await bare
+  })
+})
+
+test("applies primary or warning dialog tone from data-turbo-confirm-tone and defaults to error", async () => {
+  await withFakeDialog(async ({ dialog }) => {
+    const primary = confirmWithDialog("Retry task?", { dataset: { turboConfirmTone: "primary" } }, { value: "Retry", textContent: "" })
+    expect(dialog.dataset.tone).toBe("primary")
+    dialog.closeWith("cancel")
+    await primary
+
+    const warning = confirmWithDialog("Archive?", null, { value: "", textContent: "Archive", dataset: { turboConfirmTone: "warning" } })
+    expect(dialog.dataset.tone).toBe("warning")
+    dialog.closeWith("cancel")
+    await warning
+
+    const destructive = confirmWithDialog("Stop?", null, { value: "", textContent: "Stop" })
+    expect(dialog.dataset.tone).toBe("error")
+    dialog.closeWith("cancel")
+    await destructive
   })
 })

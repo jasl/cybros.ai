@@ -22,15 +22,18 @@ module Rho
     INITIAL_CONTENT = "# Memory\n\nStable notes and a dated index of past work.\n".freeze
 
     # The plugin's defaults: whether a conversation that never chose joins
-    # at its first completed reply, and with which document and model.
-    Defaults = Data.define(:auto_enable, :path, :model) do
-      def self.none = new(auto_enable: false, path: "speaker/review.md", model: nil)
+    # at its first completed reply, with which document, cadence and model.
+    Defaults = Data.define(:auto_enable, :path, :model, :every_turns) do
+      def initialize(every_turns: 1, **) = super
 
-      # The plugin configuration carries the schema's defaults for the two
+      def self.none = new(auto_enable: false, path: "speaker/review.md", model: nil, every_turns: 1)
+
+      # The plugin configuration carries the schema's defaults for the
       # required fields; the model is nullable.
       def self.from_configuration(configuration)
+        cadence = Integer(configuration.fetch("every_turns", 1), exception: false) || 1
         new(auto_enable: configuration.fetch("auto_enable") == true, path: configuration.fetch("path").to_s,
-          model: configuration["model"])
+          model: configuration["model"], every_turns: cadence.clamp(1, 50))
       end
     end
 
@@ -152,7 +155,7 @@ module Rho
       resume if state.pending
       turn = @conversation.turns.fetch(settlement.turn_public_id)
       current = state
-      return if turn.position <= current.after_position
+      return if turn.position - current.after_position < @defaults.every_turns
 
       # A running review owns its one snapshot. Busy arrivals advance the
       # watermark without replacing it or being reconsidered later.

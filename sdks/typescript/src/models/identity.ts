@@ -107,57 +107,6 @@ export interface PlatformDeploymentLog {
   operation: PlatformDeploymentUpgrade;
 }
 
-export interface PlatformBudget {
-  public_id: string;
-  user_public_id: string;
-  user_kind: string;
-  credited_amount: string;
-  debited_amount: string;
-  headroom: string;
-  cost_unit: string;
-  starts_at: string;
-  expires_at: string | null;
-  revoked_at: string | null;
-  revoked_by_public_id: string | null;
-  revoke_reason: string | null;
-  usable: boolean;
-}
-
-export interface PlatformBudgetPage {
-  user_public_id: string;
-  user_kind: string;
-  cost_unit: string | null;
-  measured_at: string;
-  current_budget: PlatformBudget | null;
-  items: PlatformBudget[];
-  next_after: string | null;
-}
-export interface PlatformBudgetSnapshot { budget: PlatformBudget; measured_at: string; }
-export interface PlatformBudgetLedgerEntry {
-  public_id: string;
-  sequence: number;
-  kind: string;
-  amount: string;
-  cost_unit: string;
-  actor_public_id: string | null;
-  reason: string | null;
-  created_at: string;
-}
-
-export interface PlatformBudgetEntry {
-  sequence: number;
-  kind: string;
-  amount: string;
-  reason: string | null;
-  operation_key: string;
-  created_at: string;
-}
-
-export interface PlatformBudgetAdjustment {
-  budget: PlatformBudget;
-  entry: PlatformBudgetEntry;
-}
-
 export interface PlatformUsageCounters {
   request_count: number;
   input_tokens: number;
@@ -348,6 +297,28 @@ export interface PlatformCostUnit {
 
 export interface PlatformRetention {
   execution_details_retention_days: number | null;
+}
+
+export interface PlatformUserUsage {
+  current_month: Record<string, unknown>;
+  last_7_days: Record<string, unknown>;
+  total: Record<string, unknown>;
+  quota_spent_amount: string;
+}
+
+export interface PlatformUserQuota {
+  public_id: string;
+  kind: string;
+  handle: string | null;
+  display_name: string | null;
+  email: string | null;
+  role: string;
+  status: string;
+  cost_limit: string | null;
+  cost_limit_period: 'monthly' | 'total';
+  cost_limit_reached: boolean;
+  usage: PlatformUserUsage;
+  created_at: string;
 }
 
 export interface ModelProvider {

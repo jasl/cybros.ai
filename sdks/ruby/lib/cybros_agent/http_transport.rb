@@ -2,6 +2,7 @@ require "httpx"
 require "json"
 require "uri"
 require_relative "http_deadline"
+require_relative "http_keep_alive"
 
 module CybrosAgent
   # The one httpx transport behind the API clients and the device flow. The
@@ -9,6 +10,8 @@ module CybrosAgent
   # memoises the token and would keep presenting a rotated-out one.
   class HttpTransport
     DEFAULT_OPERATION_TIMEOUT = 30
+    DEFAULT_KEEP_ALIVE_TIMEOUT = 20
+    MAX_IDLE_SESSIONS = 4
     TOTAL_TIMEOUT_MULTIPLIER = 4
     METHODS = %i[get post patch put delete].freeze
     REQUEST_NOT_SENT_ERRORS = [
@@ -31,20 +34,28 @@ module CybrosAgent
     # sent, so none is RequestNotSentError.
     RAW_TRANSPORT_ERRORS = [SystemCallError, SocketError, IOError].freeze
 
-    def initialize(base_url:, timeout: DEFAULT_OPERATION_TIMEOUT)
+    def initialize(base_url:, timeout: DEFAULT_OPERATION_TIMEOUT, keep_alive_timeout: DEFAULT_KEEP_ALIVE_TIMEOUT)
       @base = URI(base_url.to_s.chomp("/"))
       @operation_timeout = positive_timeout(timeout)
+      @keep_alive_timeout = positive_timeout(keep_alive_timeout)
       @resolver_cache = HTTPX::Options.new.resolver_cache
-      @session = HTTPX.plugin(HttpDeadline).with(
-        origin: @base,
-        base_path: @base.path,
-        resolver_cache: @resolver_cache,
-        debug_redact: true,
-        timeout: {
-          operation_timeout: timeout,
-          total_request_timeout: timeout * TOTAL_TIMEOUT_MULTIPLIER,
-        }
-      )
+      @pool_mutex = Mutex.new
+      @session = build_session(timeout)
+      @session_in_use = false
+      @idle_sessions = []
+      @closed = false
+    end
+
+    def close
+      sessions = @pool_mutex.synchronize do
+        @closed = true
+        taken = @idle_sessions.dup
+        @idle_sessions.clear
+        taken << @session unless @session_in_use
+        taken
+      end
+      sessions.each(&:close)
+      nil
     end
 
     # Resolve, connect and TLS all run before httpx's total-request timer
@@ -69,7 +80,7 @@ module CybrosAgent
       }
       return streamed(method, path, request, sink) if sink
 
-      response = @session.request(method, path, **request)
+      response = with_session { |session| session.request(method, path, **request) }
       raise transport_error(response) if response.is_a?(HTTPX::ErrorResponse)
 
       Response.new(status: response.status, headers: response.headers, body: read(response, accept:))
@@ -94,63 +105,83 @@ module CybrosAgent
         end
       end
 
-      # The stream plugin yields each chunk as it lands; a success is
-      # written to the sink and a failure — any status the ladder maps —
-      # is read whole so the caller's `failure` sees its envelope.
+      # Start the request through #each. Reading status first can consume an
+      # empty response, after which #each can dispatch the request again.
       def streamed(method, path, request, sink)
-        response = stream_session.request(method, path, **request, stream: true)
-        raise transport_error(response) if response.is_a?(HTTPX::ErrorResponse)
+        with_session do |base_session|
+          stream = base_session.plugin(:stream).request(method, path, **request, stream: true)
+          envelope = "".b
 
-        begin
-          status, bodiless = streamed_status(response)
-          if (200..299).cover?(status)
-            response.each { |chunk| sink.write(chunk) } unless bodiless
-            Response.new(status: status, headers: response.headers, body: nil)
-          else
-            Response.new(status: status, headers: response.headers,
-              body: bodiless ? nil : streamed_envelope(response))
+          begin
+            stream.each do |chunk|
+              if (200..299).cover?(stream.status)
+                sink.write(chunk)
+              else
+                envelope << chunk
+              end
+            end
+          rescue HTTPX::HTTPError => error
+            # HTTPX raises for 4xx/5xx after yielding the response body.
+            raise unless error.response.equal?(stream.request.response)
+          rescue HTTPX::Error
+            # The stream enumerator raises the failure stored on its request.
+            # Reuse its dispatch state, without retaining an unscrubbed cause.
+            raise transport_error(stream.request.response), cause: nil
           end
-        rescue HTTPX::HTTPError
-          raise
-        rescue HTTPX::Error
-          # The stream enumerator raises the failure stored on its request.
-          # Reuse its dispatch state, without retaining an unscrubbed cause.
-          raise transport_error(response.request.response), cause: nil
+
+          response = stream.request.response
+          Response.new(status: response.status, headers: response.headers, body: parse(envelope, accept: JSON_MEDIA))
         end
       end
 
-      # A streamed refusal's envelope: with the stream plugin on, httpx
-      # hands every chunk to the stream and stores none of the body, so
-      # `body.to_s` is empty and the failure ladder would build a code-less
-      # error — the JSON is read off the chunks instead. The plugin ends a
-      # 4xx/5xx stream with its own `raise_for_status`, after the last
-      # chunk: that error is the end of the stream, the status is already
-      # ours.
-      def streamed_envelope(response)
-        chunks = []
-        begin
-          response.each { |chunk| chunks << chunk }
-        rescue HTTPX::HTTPError
-          nil
+      def build_session(timeout = @operation_timeout)
+        HTTPX.plugin(HttpKeepAlive).plugin(HttpDeadline).with(
+          origin: @base,
+          base_path: @base.path,
+          persistent: true,
+          max_connections_per_origin: 1,
+          resolver_cache: @resolver_cache,
+          debug_redact: true,
+          timeout: {
+            keep_alive_timeout: @keep_alive_timeout,
+            operation_timeout: timeout,
+            total_request_timeout: timeout * TOTAL_TIMEOUT_MULTIPLIER,
+          }
+        )
+      end
+
+      def with_session
+        session, primary = checkout_session
+        yield session
+      ensure
+        checkin_session(session, primary) if session
+      end
+
+      def checkout_session
+        @pool_mutex.synchronize do
+          if !@session_in_use
+            @session_in_use = true
+            return [@session, true]
+          end
+          pooled = @idle_sessions.pop
+          return [pooled, false] if pooled
         end
-        parse(chunks.join, accept: JSON_MEDIA)
+        [build_session, false]
       end
 
-      # httpx's stream plugin answers the status once the first chunk has
-      # landed, and an answer with no body — the 304 of a conditional read,
-      # an empty file — ends the stream before any chunk: the plugin's
-      # enumerator raises StopIteration through `status`. The request has
-      # finished by then, so the second ask reads the status off it; and
-      # there is nothing left to stream or read — a further `each` would
-      # send the request AGAIN, so the caller is told.
-      def streamed_status(response)
-        [response.status, false]
-      rescue StopIteration
-        [response.status, true]
-      end
-
-      def stream_session
-        @stream_session ||= @session.plugin(:stream)
+      def checkin_session(session, primary)
+        to_close = nil
+        @pool_mutex.synchronize do
+          if primary
+            @session_in_use = false
+            to_close = session if @closed
+          elsif @closed || @idle_sessions.length >= MAX_IDLE_SESSIONS - 1
+            to_close = session
+          else
+            @idle_sessions << session
+          end
+        end
+        to_close&.close
       end
 
       # The credential's Authorization is merged last: a caller can add
@@ -166,6 +197,7 @@ module CybrosAgent
         {
           connect_timeout: [HTTPX::Options::CONNECT_TIMEOUT, timeout].min,
           settings_timeout: [HTTPX::Options::SETTINGS_TIMEOUT, timeout].min,
+          keep_alive_timeout: @keep_alive_timeout,
           operation_timeout: [@operation_timeout, timeout].min,
           total_request_timeout: timeout,
         }

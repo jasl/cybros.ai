@@ -31,7 +31,6 @@ class InferenceRequestEvents::StreamSinkRaceTest < ActiveSupport::TestCase
       deadline_at: 10.minutes.from_now,
       provider_started_at: Time.current,
       status: "running",
-      settlement_state: "pending",
       consumer_public_id: @human.public_id,
       payer_public_id: @human.public_id
     )
@@ -69,7 +68,7 @@ class InferenceRequestEvents::StreamSinkRaceTest < ActiveSupport::TestCase
     appending = nil
 
     assert_predicate @invocation.reload, :canceled?
-    assert_empty InferenceRequestEventItem.where(inference_request_id: @inference_request.id),
+    assert_empty @inference_request.event_items,
       "a delta must not commit after the authority cut"
   ensure
     release_row_lock(held) if held

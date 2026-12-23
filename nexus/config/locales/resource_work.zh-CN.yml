@@ -2,10 +2,13 @@ zh-CN:
   resource_work:
     title: Agent 工作概览
     open: 查看工作统计
-    coverage: 仅计入你当前可读的工作。Conversation Run 按 Turn 记录的回答 Agent 归属；独立 Run 按创建者归属。
-    usage_coverage: 用量来自可读 Conversation 内归属给此 Agent 的消费记录。Human 发起的试运行计入 Human。无法归属的独立用量不在其中。未知费用不等于零，这些金额不是余额或额度。
+    coverage: 仅计入你当前可读的工作。会话运行按轮次记录的回答 Agent 归属；独立运行按创建者归属。
+    usage_coverage: 用量来自可读会话内归属给此 Agent 的消费记录。用户发起的试运行计入该用户。无法归属的独立用量不在其中。未知费用不等于零，这些金额不是余额或额度。
+    readable_runs: 可读运行
     agent_filter: Agent 关联
-    executor_filter: Executor 关联
-    executor_coverage: Executor 关联依据保留的 Task 目标和当前认领者。重试可能更换认领者；已清理的执行详情无法查询。
+    agent_filter_value: "Agent 关联：%{id}"
+    executor_filter: 执行器关联
+    executor_filter_value: "执行器关联：%{id}"
+    executor_coverage: 执行器关联依据保留的任务目标和当前认领者。重试可能更换认领者；已清理的执行详情无法查询。
     clear_resource: 清除资源筛选
     trial: 试运行 Agent

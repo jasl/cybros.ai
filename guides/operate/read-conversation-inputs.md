@@ -1,8 +1,8 @@
 # Read and cancel Conversation inputs
 
-Open a Conversation under **Workspaces → Work → Conversations** to read its
-accepted inputs and retained results. New requests and text or attachment edits
-are submitted from the application or SDK through the
+Open a Workspace, select **Conversations** in the Workspace sidebar, and open a
+Conversation to read its accepted inputs and retained results. New requests and
+text or attachment edits are submitted from the application or SDK through the
 [inputs API](../reference/agent-api/conversation-inputs.md).
 
 ## Review pending inputs

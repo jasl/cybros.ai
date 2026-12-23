@@ -126,7 +126,7 @@ class RunDeclarationTest < Minitest::Test
       runner_executor_public_ids: %w[remote-a own-runner], remote: [RunnerDocument.new(public_id: "remote-a", served_tools: remote)])
 
     names = declaration.fetch(:tool_definitions).map { |entry| name_of(entry) }
-    assert_equal %w[Agent list_extensions manage_extension], names
+    assert_equal %w[Agent channel_dispatch list_extensions manage_extension propose_skill], names
     assert_includes declaration.fetch(:tool_definitions), kernel_alias
     assert_equal kernel, declaration.fetch(:kernel_tools)
     assert_equal %w[remote-a own-runner], declaration.fetch(:runner_executor_public_ids), "caller order is preserved"
@@ -588,7 +588,7 @@ class RunDeclarationTest < Minitest::Test
     assert_equal kernel, step.kernel_tools
     assert_equal %w[own-runner other-runner], step.runner_executor_public_ids
     assert_nil step.runner_tool_names
-    assert_equal %w[list_extensions manage_extension], step.tools.map { |entry| name_of(entry) }
+    assert_equal %w[channel_dispatch list_extensions manage_extension propose_skill], step.tools.map { |entry| name_of(entry) }
     assert_equal instructions, step.instructions
     assert step.instructions.start_with?(Rho::RunDeclaration::GUIDELINE), "the standalone seed keeps its stable guidance first"
   end

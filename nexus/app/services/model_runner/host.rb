@@ -3,16 +3,13 @@ require "async/condition"
 require "pg"
 
 module ModelRunner
-  # The model runner: one Async reactor carries every provider stream, so
-  # concurrency is bound by neither threads nor the pool. The rows are the
-  # only queue, ProviderStart the only arbiter, and the sweeps own recovery.
+  # Single Async reactor hosting all model workloads (streaming text and unary/blob).
+  # Driven by PostgreSQL LISTEN/NOTIFY for sub-millisecond admission and cancellation,
+  # with a calm 30-second fallback tick so idle personal/NAS servers stay quiet.
   class Host
     HOST = "model_runner".freeze
     CLAIM_BATCH_LIMIT = 32
-    TICK_INTERVAL = 0.5
-    # `settled` is the in-process fact the tick reads: the stream said its
-    # last word and the fiber is finishing (flip, wakes), so a cut would
-    # only lose the wakes it still owes.
+    TICK_INTERVAL = 30.0
     InFlight = Struct.new(:attempt, :sink, :fiber, :settled, keyword_init: true)
 
     def initialize(
@@ -26,15 +23,24 @@ module ModelRunner
       @in_flight = {}
       @stopping = false
       @admission_dirty = false
+      @cut_dirty = false
       @work_condition = Async::Condition.new
       @admission_condition = Async::Condition.new
     end
 
-    def stop = @stopping = true
+    def stop
+      @stopping = true
+      @stop_writer&.write_nonblock(".", exception: false)
+    end
 
     def run
-      install_signal_traps
+      reader, @stop_writer = IO.pipe
+      previous = %w[TERM INT].to_h { |signal| [signal, trap(signal) { stop }] }
       Sync do |task|
+        shutdown = task.async do
+          reader.read(1)
+          @work_condition.signal
+        end
         listener = task.async { listen_loop }
         ticker = task.async { tick_loop }
         admitter = task.async { admission_loop }
@@ -46,40 +52,41 @@ module ModelRunner
         claim_loop(task)
         drain_in_flight
       ensure
-        [listener, ticker, admitter].compact.each { |loop_task| loop_task.stop if loop_task.running? }
+        [shutdown, listener, ticker, admitter].compact.each { |loop_task| loop_task.stop if loop_task.running? }
         @logger.info("event=model_runner_stopped")
       end
+    ensure
+      previous&.each { |signal, handler| trap(signal, handler) }
+      @stop_writer&.close
+      @stop_writer = nil
+      reader&.close
     end
 
     private
 
-      def install_signal_traps
-        # Traps only flip the flag; the 0.5s ticker wakes every loop, so no
-        # fiber machinery runs in signal context.
-        %w[TERM INT].each { |signal| trap(signal) { @stopping = true } }
-      end
-
       def claim_loop(task)
         until @stopping
+          if @cut_dirty
+            @cut_dirty = false
+            with_executor { abort_cut_in_flight }
+          end
           claimed = with_executor { claim_batch }
           claimed.each { |attempt| spawn_execution(task, attempt) }
           next if claimed.any?
 
-          @work_condition.wait
+          @work_condition.wait unless @stopping
         end
       end
 
       def claim_batch
         capacity = @max_in_flight - @in_flight.size
         return [] if capacity <= 0
-        # Maintenance leaves attempts prepared; wait for an ordinary wake
-        # instead of immediately recompiling the same refused work.
         return [] if Deployments::Maintenance.active?
 
         ModelInvocationAttempt
           .where(status: "prepared")
           .joins(:model_invocation)
-          .where(model_invocations: { status: "running", workload: "text_generation" })
+          .where(model_invocations: { status: "running" })
           .where.not(id: @in_flight.keys)
           .order(:id)
           .limit(capacity.clamp(..CLAIM_BATCH_LIMIT))
@@ -107,16 +114,13 @@ module ModelRunner
             )
           end
         rescue ExecutionAborted => error
-          # The abort writes no row; the sink drops its pending tail, since
-          # durable deltas already told the story up to the cut.
           entry.sink&.on_stream_canceled(attempt.model_invocation)
+          with_executor { ModelInvocations::ConvergePostCut.call }
           @logger.info(
             "event=model_runner_execution_aborted attempt=#{attempt.public_id} " \
             "reason=#{error.message}"
           )
         rescue StandardError => error
-          # One fiber's failure is one fiber's: the row is the sweeps' to
-          # recover, and the backtrace is what makes that path diagnosable.
           Rails.error.report(error, handled: true, severity: :error,
             context: { event: "model_runner_execution_error", attempt: attempt.public_id })
         ensure
@@ -141,8 +145,6 @@ module ModelRunner
         Rails.error.report(error, handled: true, severity: :error, context: { event: "model_runner_tick_error" })
       end
 
-      # The kernel cuts the invocation and this host stops paying for its
-      # stream; settling the row stays the converger's.
       def abort_cut_in_flight
         return if @in_flight.empty?
 
@@ -154,19 +156,12 @@ module ModelRunner
 
         @in_flight.each_value do |entry|
           next unless cut_parent_ids.include?(entry.attempt.model_invocation_id)
-          # An attempt that settled its own parent is finishing, not cut:
-          # the terminal the tick sees is this fiber's own, and its
-          # post-terminal wakes must run — a raise here lands in the
-          # enqueue's IO wait and the row waits for the recurring floor.
           next if entry.settled
 
           abort_in_flight(entry, ExecutionAborted.cancel)
         end
       end
 
-      # Same mechanism Async::Task#stop uses internally: the scheduler raises
-      # into the suspended fiber, which unwinds through the adapter's
-      # cancel-safe request.
       def abort_in_flight(entry, error)
         fiber = entry.fiber
         return unless fiber&.alive?
@@ -177,8 +172,6 @@ module ModelRunner
         nil
       end
 
-      # Single-flight admission, so a runner with no queue host attached
-      # still self-feeds.
       def admission_loop
         until @stopping
           if @admission_dirty
@@ -205,21 +198,27 @@ module ModelRunner
         @admission_condition.signal
       end
 
-      # Dedicated raw LISTEN connection — never from the AR pool, whose
-      # checkin would drop the registration — self-healing with a full claim
-      # poll on every (re)connect.
       def listen_loop
         until @stopping
           begin
             with_listen_connection do |connection|
+              request_admission
               @work_condition.signal
               until @stopping
                 next unless connection.socket_io.wait_readable(1)
 
                 connection.consume_input
                 notified = false
-                notified = true while connection.notifies
-                @work_condition.signal if notified
+                saw_cut = false
+                while (note = connection.notifies)
+                  notified = true
+                  saw_cut = true if note[:extra] == ModelInvocations::Wake::CUT_SIGNAL
+                end
+                if notified
+                  @cut_dirty = true if saw_cut
+                  request_admission
+                  @work_condition.signal
+                end
               end
             end
           rescue PG::Error, IOError, SystemCallError => error
@@ -231,8 +230,6 @@ module ModelRunner
 
       def with_listen_connection
         config = ActiveRecord::Base.connection_db_config.configuration_hash
-        # pg serializes nil options as empty strings, overriding libpq's PGHOST,
-        # PGUSER and PGPASSWORD defaults used by deployments with discrete env.
         connection = PG.connect(**{
           host: config[:host], port: config[:port], dbname: config[:database],
           user: config[:username], password: config[:password],
@@ -243,8 +240,6 @@ module ModelRunner
         connection&.close
       end
 
-      # In-flight streams get the grace to finish; survivors are aborted
-      # and go to the deadline sweep, never requeued free — a started attempt may be billed.
       def drain_in_flight
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @shutdown_grace
         sleep(0.1) while @in_flight.any? &&

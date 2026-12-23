@@ -50,7 +50,7 @@ class Runs::SteersTest < ActiveJob::TestCase
   end
 
   def request_texts(node)
-    request_body(node).content_body_entries.map { |e| e.content_fragment.payload.dig("parts", 0, "text") }
+    request_body(node).entry_payloads.map { |e| e.dig("parts", 0, "text") }
   end
 
   test "a steer lands on the one ready model task and rides its sealed request" do

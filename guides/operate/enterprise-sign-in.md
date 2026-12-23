@@ -1,8 +1,8 @@
 # Enterprise sign-in
 
-An active owner or administrator configures login providers under **Administration → Authentication**. Each Human connects their own Nexus account under **Settings → Sign-in methods**. A provider identifies the person. Their existing Nexus membership controls their role and access.
+An active owner or administrator configures OIDC and OAuth 2.0 single sign-on (SSO) providers under **Administration → Authentication** (such as GitLab, Google Workspace, Microsoft Entra ID, Okta, Keycloak or Authentik; SAML is not supported). Each Human connects their own Nexus account under **Settings → Sign-in methods**. A provider identifies the person; their existing Nexus membership controls their role, workspaces and budgets. Once configured, browser OAuth sign-in from `rho` and device-code sign-in from `cmctl` (`cmctl login --device`) also authenticate through your SSO provider.
 
-## Connect GitLab
+## Connect GitLab or an OIDC provider
 
 1. Create a sign-in provider and choose **GitLab or OpenID Connect**. Enter a name people will recognize and your exact GitLab issuer, such as `https://gitlab.example.com`. Save the draft and copy its callback URL. Set the installation's canonical HTTPS `BASE_URL` before registering a production callback.
 2. Register a confidential OAuth application in GitLab with that exact redirect URI and the scopes `openid profile email`. Enter its Application ID and client secret on the Nexus provider. The secret is write-only and encrypted in the database. Keep the installation's encryption keys with your protected backup.

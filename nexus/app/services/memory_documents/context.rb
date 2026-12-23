@@ -33,7 +33,7 @@ module MemoryDocuments
     def defaults_missing? = unprepared_defaults.any?
 
     def capture
-      MemoryContext.new(automatic: @configuration.automatic, bindings: sources.map do |binding|
+      MemoryContext.new(automatic: @configuration.automatic, mode: @configuration.mode, bindings: sources.map do |binding|
         entry = binding.selection
         next entry if entry.capture
 

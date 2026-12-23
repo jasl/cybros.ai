@@ -169,6 +169,8 @@ module CybrosAgent
       def run: (String public_id) -> RunContext
       def conversation: (String public_id) -> ConversationContext
       def schedules: () -> WorkspaceSchedulesContext
+      def triggers: () -> TriggersContext
+      def outbox_messages: () -> OutboxMessagesContext
       def task: (
         run_public_id: String, task_key: String
       ) -> TasksContext

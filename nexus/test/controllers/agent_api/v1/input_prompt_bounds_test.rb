@@ -47,8 +47,7 @@ class AgentAPI::V1::InputPromptBoundsTest < ActionDispatch::IntegrationTest
 
     invocation = materialize(conversation)
     body = invocation.content_bodies.find_by!(role: "request")
-    entry = body.content_body_entries.includes(:content_fragment).first
-    assert_equal long_prompt, entry.content_fragment.payload.dig("parts", 0, "text")
+    assert_equal long_prompt, body.entry_payloads.first.dig("parts", 0, "text")
   end
 
   test "PATCH preserves long raw instructions through materialization" do
@@ -84,7 +83,7 @@ class AgentAPI::V1::InputPromptBoundsTest < ActionDispatch::IntegrationTest
 
   test "a submitted body over the storage wall writes neither input nor receipt" do
     conversation = create_conversation!
-    assert_no_difference ["Input.count", "ConversationCommandReceipt.count", "ContentBody.count"] do
+    assert_no_difference ["Input.count", "IdempotencyReceipt.count", "ContentBody.count"] do
       post inputs_path(conversation), headers: auth("oversize"), as: :json,
         params: { input: reply_fields(text: "x" * Nexus::SizeBounds.fetch(:snapshot_bound)) }
     end

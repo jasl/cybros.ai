@@ -46,16 +46,13 @@ class ModelInvocations::DeadlineSweepTest < ActiveSupport::TestCase
     assert_equal 1, clock_reads, "the pass and both terminal rows share one database instant"
     attempt.reload
     assert_equal "timed_out", attempt.status
-    assert_equal "not_applicable", attempt.settlement_state
     assert_equal now, attempt.terminal_at
     invocation = attempt.model_invocation.reload
     assert_equal "timed_out", invocation.status
     assert_equal now, invocation.terminal_at
   end
 
-  # It spent its call, so settlement stays open: the provider may still have
-  # answered, and pricing what it answered is the settlement path's job.
-  test "a started attempt past its deadline closes with settlement open" do
+  test "a started attempt past its deadline closes as timed out" do
     attempt = admitted_attempt(model: DevModelLane::PRICED_TEXT_MODEL)
     start(attempt)
     expire(attempt)
@@ -64,7 +61,7 @@ class ModelInvocations::DeadlineSweepTest < ActiveSupport::TestCase
 
     attempt.reload
     assert_equal "timed_out", attempt.status
-    assert_equal "pending", attempt.settlement_state, "settlement is another owner's"
+    assert_not_nil attempt.terminal_at
   end
 
   test "a hard execution deadline never requeues even when fallback routes exist" do
@@ -126,7 +123,7 @@ class ModelInvocations::DeadlineSweepTest < ActiveSupport::TestCase
 
     attempt.reload
     assert_equal "canceled", attempt.status, "one event, one word"
-    assert_equal "pending", attempt.settlement_state
+    assert_not_nil attempt.terminal_at
   end
 
   # The reason is frozen where an operator can read it a day later. The

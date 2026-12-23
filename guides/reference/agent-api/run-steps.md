@@ -15,11 +15,11 @@ graph itself on [Run orchestration](run-orchestration.md).
 
 An envelope is `{steps: [...]}` and a step is an object with ONE verb key:
 
-    { "tool":  { "name", "input"?, "route"?, "key"?, "timeout_ms"?, "model_defaults"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "after"? } }
-    { "model": { "prompt", "key"?, "model", "workload"?, "tools"?, "instructions"?, "configuration"?, "compaction"?,
+    { "tool":  { "name", "input"?, "route"?, "executor_context"?, "key"?, "timeout_ms"?, "model_defaults"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "after"? } }
+    { "model": { "prompt", "key"?, "model", "workload"?, "tools"?, "instructions"?, "configuration"?, "compaction"?, "executor_contexts"?,
                  "fan_on_failure"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "attachments"?, "after"?, "results"?,
                  "kernel_tools"?, "runner_executor_public_ids"?, "runner_tool_names"?, "mcp_tools"?, "model_selection"?, "fallback_models"? } }
-    { "ask":   { "prompt", "options"?, "multi"?, "fields"?, "key"?, "timeout_ms"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "after"? } }
+    { "ask":   { "prompt", "options"?, "multi"?, "fields"?, "indefinite"?, "key"?, "timeout_ms"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "after"? } }
     { "wait":  { "task", "run_public_id"?, "key"?, "timeout_ms"?, "detached"?, "lifetime"?, "wake"?, "on_failure"?, "visibility"?, "after"? } }
     { "parallel": [ step | [step, ...], ... ], "until"?: "all" | "any" | k, "losers"?: "cancel" | "run_out",
       "key"?, "on_failure"?, "lifetime"?, "wake"? }

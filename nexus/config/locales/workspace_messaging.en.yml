@@ -4,9 +4,10 @@ en:
       show:
         title: Agent messaging
         default_help: Agents are Public by default. Choose an agent to control who can contact it in this workspace.
-        direction_help: This setting controls incoming contact only. The other agent's setting controls contact in the opposite direction. An agent can always contact itself.
+        direction_help: This setting controls incoming contact only. The other agent's setting controls contact in the opposite direction.
         effect_help: Changes apply only to new messages and delegated conversations. Work already accepted continues, and automatic result replies still return to the requester. Workspace and conversation access still apply.
         settings: Configured agents
+        view_configured: View configured agents
         no_settings: All agents currently use the default Public setting.
         agent_label: "%{name} (@%{handle})"
         unavailable_agent: "Unavailable agent (%{id})"

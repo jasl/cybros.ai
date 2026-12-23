@@ -37,28 +37,29 @@ en:
       rate_limited: Try creating another key later.
     index:
       my_agents: My agents
+      actions_for_agent: Actions for %{name}
       connect_agent: Connect agent
       removed: Removed
       active: Active
       not_registered: Not registered
       registered: Registered
-      manage: Manage
       agent_pages: Agent pages
       an_agent_program_connects_itself_start_it_on_the: >-
         Create an Agent and issue API keys, or start your agent program and follow its connection link.
       no_agents: No agents
       agents_you_manage_each_agent_has_at_most_one: Agents you manage. Each Agent has at most one current
         registration.
-      program: Agent
       defined_by: Defined by
       status: Status
-      registration: Connection
-      credential_readiness: Access
-      action: Action
-      not_defined: "—"
+      registration: Registration
+      credential_readiness: Credential readiness
       removed_program: a removed program
-      manage_member: Manage %{member}
     show:
+      identity: "Identity"
+      named: "Named Agent"
+      independent: "Independent Agent"
+      connection_name: "Connected application"
+      credentials: "Credentials"
       my_agents: My agents
       description: Description
       defined_by: Defined by
@@ -85,7 +86,7 @@ en:
       registration: Application connection
       this_agent_can_have_at_most_one_durable_registered: >-
         Reconnecting from another device replaces the previous credentials. Existing work stays where
-        it started. Access status shows whether credentials are valid; last seen shows recent activity.
+        it started. Credential readiness shows whether credentials are valid. Presence shows recent activity.
       no_credentials_issued_for_this_registration: No credentials issued for this registration
       api_keys_issued: API keys issued for this registration
       not_registered: Not registered
@@ -121,14 +122,12 @@ en:
         — it opens this installation with the code already filled in.
       no_runners_connected: No runners connected
       machines_you_manage_as_execution_capacity_runners_and_tools: >-
-        Machines you manage as execution capacity — runners and tools providers. Scope controls who can
+        Machines you manage as execution capacity — Runners and tool providers. Scope controls who can
         discover them for new work.
-      machine: Machine
       scope: Scope
       credential_readiness: Credential readiness
       registered: Registered
       presence: Presence
-      actions: Actions
       revoke_credentials_for_name_it_stops_working_immediately_and: >-
         Revoke credentials for %{name}? It stops working immediately and keeps its registration — starting
         the same Runner product and connecting again restores it.
@@ -139,7 +138,19 @@ en:
       revoke_name: Revoke %{name}
       elapsed_ago: "%{elapsed} ago"
   settings:
+    language:
+      title: Language
+      label: Display language
+      description: Choose the language Nexus uses in this browser.
+      save: Save language
+      options:
+        en: English
+        zh-CN: 简体中文
     shell:
+      section: Settings sections
+      account_group: Account
+      security_group: Security & access
+      integrations_group: External tools
       profile: Profile
       email: Email
       password: Password
@@ -149,13 +160,12 @@ en:
       cost_unit: Cost unit
       retention: Retention
       settings: Settings
-      manage_your_profile_sign_in_credentials_and_active_sessions: Manage your profile, sign-in credentials,
-        and active sessions.
       system_settings: System settings
       as_an_administrator_you_can_configure_models_and_installation: As an administrator, you can configure
         models and installation-wide settings.
     emails:
       show:
+        description: Changing your email expires password reset links sent to the old address.
         settings: Settings
         email: Email
         current_password: Current password
@@ -249,16 +259,14 @@ en:
   workspaces:
     agent_badge:
       agent_workspace: Agent workspace
-    edit:
-      edit_workspace: Edit workspace
-      name: Name
-      metadata_json: Metadata (JSON)
-      save_changes: Save changes
-      description: Change the workspace name. Additional application data is available under advanced settings.
-      advanced_metadata: Advanced settings · application data
-      the_workspace_could_not_be_updated_check_the_fields: The workspace could not be updated — check
-        the fields below.
-      metadata_hint: Optional data used by applications. Enter a JSON object, up to %{maximum} when stored.
+    settings:
+      details_form:
+        name: Name
+        metadata_json: Metadata (JSON)
+        save_changes: Save changes
+        advanced_metadata: Advanced settings · application data
+        update_failed: Check the fields below and try again.
+        metadata_hint: Optional data used by applications. Enter a JSON object, up to %{maximum} when stored.
     index:
       workspaces: Workspaces
       new_workspace: New workspace
@@ -278,6 +286,8 @@ en:
       shared_homes_for_the_data_you_and_your_agents: Shared homes for the data you and your agents work
         on.
       name: Name
+      action: Action
+      settings_for_workspace: Settings for %{name} (created %{date})
       access: Access
       state: State
       owner: Owner
@@ -325,8 +335,6 @@ en:
         Private keeps the data to you and your agents. Account-wide shares it with every active member;
         switching back to private cuts their access immediately.
       update_access: Update access
-      change_the_name_or_update_the_small_json_metadata: Rename this workspace or edit its additional application data.
-      edit_details: Edit details
       hand_this_workspace_to_another_active_member_you_stop: Hand this workspace to another active member.
         You stop managing it immediately.
       transfer_ownership: Transfer ownership

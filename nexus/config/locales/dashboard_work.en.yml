@@ -34,6 +34,7 @@ en:
       other: "%{count} recorded model attempts"
     attempts: Model requests
     recorded_tokens: Tokens
+    token_count: "%{tokens} tokens"
     known_cost: Recorded cost
     cost_complete: Cost evidence complete
     cost_partial: Known portion only

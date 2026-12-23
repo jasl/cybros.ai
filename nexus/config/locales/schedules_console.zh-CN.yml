@@ -12,12 +12,15 @@ zh-CN:
     not_set: 无
     next_page: 下一页
     refresh: 刷新
-    read_at: "读取于 %{at}"
+    read_at_html: "读取于 %{at}"
     back_to_schedules: 返回排程
     clock: 执行时间
+    recurrence: 排程规则
+    more_actions: 排程操作
     next_run: 下次计划时间
     last_enqueued: 最近触发时间
     last_error: 最近调度问题
+    last_error_value: "最近调度问题：%{reason}"
     clock_description: 此处的已完成仅指排程。请查看最近一次执行，确认工作是否已成功完成。
     pause: 暂停排程
     resume: 恢复排程
@@ -39,8 +42,9 @@ zh-CN:
     model: 保存的模型
     saved_configuration: 保存的执行配置
     last_execution: 最近一次执行
+    execution: 执行
     execution_history: 执行历史
-    execution_scope: 每次执行都有独立会话。即使继续对话或重新生成回复，这里仍保留该次执行的结果。
+    execution_scope: 每次执行都有独立会话。即使后续继续该会话或重新生成回复，这里仍保留该次执行的结果。
     no_visible_execution: 当前可读范围内没有可查看的执行。
     no_latest_execution: 最近一次执行不可读取或尚未派发。可以打开历史查看更早的可读执行。
     child_conversation: 打开执行会话

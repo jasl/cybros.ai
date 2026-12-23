@@ -1,7 +1,7 @@
 module ContentBodies
-  # Identity-copies a sealed body onto a new owner: pointer rows onto the
-  # same fragments, zero content bytes, nothing re-proven.
   class CloneSealed
+    CHAINABLE_ROLES = %w[request input].freeze
+
     def self.call(...) = new(...).call
 
     def initialize(source:, owner:, role:)
@@ -11,33 +11,31 @@ module ContentBodies
     end
 
     def call
+      full_payloads = @source.entry_payloads
+      chainable = @source.input_id.nil? &&
+        CHAINABLE_ROLES.include?(@role) &&
+        full_payloads.any? &&
+        @source.chain_depth < ContentBody::MAX_PREFIX_DEPTH
+
       body = @owner.content_bodies.create!(
-        role: @role, readable_text: @source.readable_text, byte_size: @source.byte_size
+        account: @owner.account,
+        role: @role,
+        prefix_body_id: (chainable ? @source.id : nil),
+        prefix_offset: 0,
+        prefix_length: (chainable ? full_payloads.length : 0),
+        chain_depth: (chainable ? @source.chain_depth + 1 : 0),
+        head_entries: [],
+        entries: (chainable ? [] : full_payloads),
+        readable_text: @source.readable_text,
+        byte_size: @source.byte_size,
+        sealed_at: Time.current
       )
-      copy_entries(body)
+      body.cache_entry_payloads(full_payloads)
       copy_uploads(body)
-      body.seal
       body
     end
 
     private
-
-      def copy_entries(body)
-        now = Time.current
-        rows = @source.content_body_entries.reorder(:position)
-          .pluck(:content_fragment_id, :position)
-          .map do |fragment_id, position|
-            {
-              account_id: body.account_id,
-              content_body_id: body.id,
-              content_fragment_id: fragment_id,
-              position: position,
-              created_at: now,
-              updated_at: now,
-            }
-          end
-        ContentBodyEntry.insert_all!(rows) if rows.any?
-      end
 
       def copy_uploads(body)
         rows = @source.content_body_uploads.pluck(:content_upload_id).map do |upload_id|

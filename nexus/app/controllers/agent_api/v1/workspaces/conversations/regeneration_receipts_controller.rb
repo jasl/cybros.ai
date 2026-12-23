@@ -22,8 +22,16 @@ class AgentAPI::V1::Workspaces::Conversations::RegenerationReceiptsController <
   # @response_ref (200) #/components/responses/AgentApiV1WorkspacesConversationsRegenerationReceiptsShow
   def show
     conversation = find_listable_conversation(@workspace)
-    receipt = ConversationCommandReceipt.unexpired.find_by!(
-      host: conversation, acting_user: acting_user, operation: "regeneration",
+    scope_key = IdempotencyReceipt.scope_key_for(
+      operation: "regeneration",
+      account_id: current_account.id,
+      workspace_id: @workspace.id,
+      acting_user_id: acting_user.id,
+      host_type: "Conversation",
+      host_id: conversation.id
+    )
+    receipt = IdempotencyReceipt.unexpired.find_by!(
+      scope_key: scope_key,
       idempotency_key: params.require(:idempotency_key).to_s
     )
     render json: receipt.response_body

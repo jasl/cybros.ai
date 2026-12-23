@@ -23,7 +23,7 @@ class RunBranchRecoveryJourneyTest < ApplicationSystemTestCase
     page.save_screenshot(Rails.root.join("tmp/screenshots/run-branch-cancel-desktop.png"))
     click_button "Cancel branch"
     assert_selector "#turbo-confirm[open]", text: "Completed effects are kept"
-    find("#turbo-confirm[open] .modal-action button[value='cancel']").click
+    within("#turbo-confirm[open]") { click_button "Cancel", exact: true }
     assert_equal "running", branch.reload.status
     confirm_through_dialog { click_button "Cancel branch" }
     assert_text "Cancellation request accepted"

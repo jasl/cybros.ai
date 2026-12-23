@@ -1,5 +1,10 @@
-<%= render layout: "memory_collections/shell", locals: { error: @error, title: memory_collection_name(@collection) } do %>
-  <p class="font-mono text-sm wrap-anywhere"><%= @draft["path"] %></p>
-  <%= link_to t("data_console.read_saved"), memory_collection_document_path(@collection, path: @draft["path"]), class: "link link-hover" %>
-  <%= link_to t("data_console.memory.back"), memory_collection_documents_path(@collection), class: "link link-hover" %>
+<% documents_path = memory_collection_documents_path(@collection) %>
+<% error_content = capture do %>
+  <p class="mt-2 font-mono wrap-anywhere"><%= @draft["path"] %></p>
+  <div class="mt-4 flex flex-wrap gap-3">
+    <%= link_to t("data_console.read_saved"), memory_collection_document_path(@collection, path: @draft["path"]), class: "action-secondary" %>
+    <%= link_to t("data_console.memory.back"), documents_path, class: "action-quiet" %>
+  </div>
 <% end %>
+<%= render "memory_collections/shell",
+  error: @error, error_content:, title: memory_collection_name(@collection), collection: @collection, current: :documents %>

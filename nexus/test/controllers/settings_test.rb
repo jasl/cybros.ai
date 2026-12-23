@@ -23,7 +23,7 @@ class SettingsTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", settings_sessions_path
       assert_select "input[name='profile[display_name]'][value=?]", users(:member).display_name
       assert_select "input[name='profile[handle]'][value=?]", "member"
-      assert_select "form[action=?][data-turbo-frame='_top']", settings_profile_path
+      assert_select "form[action=?][data-turbo-frame='_top'][aria-labelledby='profile-details-heading']", settings_profile_path
       assert_select "input[name='email[email]']", count: 0
       assert_select "input[name='password[password]']", count: 0
     end
@@ -48,7 +48,7 @@ class SettingsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#settings" do
       assert_select "a[href=?][aria-current='page']", settings_email_path, text: "Email"
       assert_select "input[name='email[email]'][value=?]", identities(:member).email
-      assert_select "form[action=?][data-turbo-frame='_top']", settings_email_path
+      assert_select "form[action=?][data-turbo-frame='_top'][aria-labelledby='sign-in-email-heading']", settings_email_path
       assert_select "input[name='profile[display_name]']", count: 0
       assert_select "input[name='password[password]']", count: 0
     end
@@ -62,7 +62,7 @@ class SettingsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#settings" do
       assert_select "a[href=?][aria-current='page']", settings_password_path, text: "Password"
       assert_select "input[name='password[password]']"
-      assert_select "form[action=?][data-turbo-frame='_top']", settings_password_path
+      assert_select "form[action=?][data-turbo-frame='_top'][aria-labelledby='sign-in-password-heading']", settings_password_path
       assert_select "input[name='profile[display_name]']", count: 0
       assert_select "input[name='email[email]']", count: 0
     end
@@ -102,7 +102,7 @@ class SettingsTest < ActionDispatch::IntegrationTest
       assert_select "p.field-error"
       assert_select "input[name='profile[display_name]'][value='']"
     end
-    assert_select "aside summary span", text: users(:member).display_name
+    assert_select ".account-menu summary span", text: users(:member).display_name
     assert_not_equal "", users(:member).reload.display_name
 
     get settings_profile_path
@@ -159,8 +159,8 @@ class SettingsTest < ActionDispatch::IntegrationTest
     other_device = create_browser_session(identities(:member))
     original_session = Session.find_by!(public_id: parsed_cookies.signed[:session_id])
 
-    # The presented session is consumed and replaced: net zero rows.
-    assert_no_difference -> { Session.count } do
+    # All existing sessions for this identity are deleted and one replacement is created.
+    assert_difference -> { Session.count }, -1 do
       patch settings_password_path, params: {
         password: { current_password: "password", password: "a brand new password", password_confirmation: "a brand new password" },
       }
@@ -171,14 +171,13 @@ class SettingsTest < ActionDispatch::IntegrationTest
     assert identity.authenticate("a brand new password")
     assert_equal 1, identity.credential_recovery_generation
 
-    # This browser rides the replacement.
+    # This browser rides the replacement; both earlier sessions are gone.
     replacement = Session.find_by!(public_id: parsed_cookies.signed[:session_id])
     assert_not_equal original_session.id, replacement.id
     assert replacement.usable?
-    # The presented session was consumed (deleted); the other device's row
-    # survives but is fenced by its stale generation snapshot.
     assert_nil Session.find_by(id: original_session.id)
-    assert_not other_device.reload.usable?
+    assert_nil Session.find_by(id: other_device.id)
+    assert_nil Session.find_usable(other_device.public_id)
 
     get settings_path
     assert_response :success
@@ -193,6 +192,7 @@ class SettingsTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert identities(:member).reload.authenticate("password")
+    assert_select "form[action=?] [role=alert]", settings_password_path
     assert_select "turbo-frame#settings"
     assert_select "input[name='password[password]'][value]", count: 0
   end

@@ -23,7 +23,7 @@ Controller-handled failures use one JSON envelope on both API families:
 | `401` | `unauthorized` | The credential is missing, expired, revoked, fenced or on the wrong plane — deliberately indistinguishable | Present a live credential of the right plane, or reconnect |
 | `403` | `not_authorized`, `administrator_required`, `user_not_administrable` | Standing refused by name: a `read` principal writing, a non-administrator on an admin route, a target the caller cannot administer | Act as a principal with the required standing |
 | `404` | `not_found` | A scoped-finder miss; an inaccessible or tombstoned record reads identically | Check the id and your access |
-| `409` | `stale_object`, `already_claimed`, `not_addressed_here`, `task_not_claimable`, `execution_in_progress`, `budget_window_overlap`, `cost_unit_conflict`, `idempotency_envelope_mismatch`, … | The operation conflicts with current state | Refetch, then decide; never retry blindly |
+| `409` | `stale_object`, `already_claimed`, `not_addressed_here`, `task_not_claimable`, `execution_in_progress`, `cost_unit_conflict`, `idempotency_envelope_mismatch`, … | The operation conflicts with current state | Refetch, then decide; never retry blindly |
 | `410` | `execution_details_pruned` | Retention removed the execution's detail | Read the retained text; post a new input instead of regenerating |
 | `422` | `validation_failed`, `invalid_steps`, `schedule_finished`, `unknown_result_upload`, … | The body is well-formed but refused by the resource | Correct the field the message names |
 | `429` | `rate_limited` | The resource's budget is spent | Honor `Retry-After` (a whole number of seconds) |

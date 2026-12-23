@@ -17,6 +17,7 @@ module User::Lifecycle
         :not_active
       else
         update!(status: :suspended, authority_generation: authority_generation + 1)
+        sessions.delete_all
         ConversationLink.close_for_principal(self)
         :suspended
       end
@@ -53,6 +54,7 @@ module User::Lifecycle
           authority_generation: authority_generation + 1,
           **(human? ? { managed_resource_shutdown_generation: managed_resource_shutdown_generation + 1 } : {})
         )
+        sessions.delete_all if human?
         revoke_agent_credentials if agent?
         ConversationLink.close_for_principal(self)
         # Human-owned connections are configuration rows, not executors. The
@@ -72,7 +74,26 @@ module User::Lifecycle
     end
   end
 
+  # Terminal erasure never deletes the attribution row. The caller holds this
+  # record's lock and has already proved that removal work has drained.
+  def erase
+    return :not_agent unless agent_member?
+
+    with_lock do
+      if erased?
+        :already_erased
+      elsif !removed?
+        :not_removed
+      else
+        update!(erased_at: Time.current)
+        Executor.address_for(self)&.revoke
+        :erased
+      end
+    end
+  end
+
   def restore(reconnect: false)
+    return :erased if erased?
     return resume_human_access(from: :removed, outcome: :restored, reconnect: reconnect) if human?
 
     # The steward's liveness is read on another row and the verb names it
@@ -113,9 +134,9 @@ module User::Lifecycle
       end
     end
 
-    # Removal fences both Agent planes atomically while retaining its address
-    # for reconnect. Work stops asynchronously.
     def revoke_agent_credentials
+      now = Time.current
+      access_tokens.where(revoked_at: nil).update_all(revoked_at: now, updated_at: now)
       Executor.address_for(self)&.revoke_credentials
     end
 

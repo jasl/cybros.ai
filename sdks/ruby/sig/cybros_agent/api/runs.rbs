@@ -254,6 +254,8 @@ module CybrosAgent
       attr_reader is_error: bool?
       attr_reader title: String?
       attr_reader metadata: Hash[String, untyped]?
+      attr_reader tool_input: Hash[String, untyped]?
+      attr_reader output: String?
       attr_reader output_preview: String?
       attr_reader output_bytes: Integer?
       attr_reader started_at: String?
@@ -328,7 +330,7 @@ module CybrosAgent
       attr_reader workspace_public_id: String
 
       def initialize: (dispatch: _Dispatch, workspace_public_id: String) -> void
-      def list: (?after: String?, ?limit: Integer?, ?status: untyped, ?attention: String?, ?order: String?, ?from: String?, ?to: String?, ?answering_user_public_id: String?, ?agent_public_id: String?, ?executor_public_id: String?, ?kind: String?) -> Page[Run]
+      def list: (?after: String?, ?limit: Integer?, ?status: untyped, ?attention: String?, ?order: String?, ?from: String?, ?to: String?, ?answering_user_public_id: String?, ?agent_public_id: String?, ?executor_public_id: String?, ?kind: String?, ?tool_name: String?) -> Page[Run]
       def create: (
         steps: Array[untyped], idempotency_key: String, approval_mode: String,
         ?billing_subject: untyped, ?prompt_mechanism: untyped, ?approval_rules: untyped,

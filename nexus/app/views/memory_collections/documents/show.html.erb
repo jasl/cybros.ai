@@ -1,13 +1,33 @@
-<%= render layout: "memory_collections/shell", locals: { back_path: memory_collection_documents_path(@collection), back_label: memory_collection_name(@collection), error: @error, title: @document.name } do %>
-  <p class="text-sm text-base-content/60"><%= t("data_console.memory.metadata", version: @document.lock_version, bytes: @document.bytesize, time: l(@document.memory_document_version.created_at, format: :long)) %></p>
-  <p class="font-mono text-xs wrap-anywhere"><%= @document.public_id %></p>
-  <% if @document.description.present? %><p class="text-sm wrap-anywhere"><%= @document.description %></p><% end %>
-  <pre class="rounded-box border border-base-300 bg-base-200 p-4 sm:p-6 whitespace-pre-wrap wrap-anywhere text-sm"><%= @document.content %></pre>
+<% inventory = memory_collection_inventory.presence %>
+<% actions = capture do %>
   <% if @data_writable %>
     <div class="flex flex-wrap gap-3">
-      <%= link_to t("data_console.edit"), edit_memory_collection_document_path(@collection, path: @document.name), class: "btn btn-primary btn-sm" %>
-      <%= button_to t("data_console.delete"), memory_collection_document_path(@collection), method: :delete, params: { memory: { path: @document.name, expected_public_id: @document.public_id, expected_lock_version: @document.lock_version } }, class: "btn btn-error btn-soft btn-sm", data: { turbo_confirm: t("data_console.memory.delete_confirmation") } %>
+      <%= link_to t("data_console.edit"), edit_memory_collection_document_path(@collection, path: @document.name, inventory: inventory), class: "action-primary" %>
+      <%= render layout: "work/actions_dropdown", locals: { label: t("data_console.actions") } do %>
+        <%= button_to t("data_console.delete"), memory_collection_document_path(@collection), method: :delete, params: { memory: { path: @document.name, expected_public_id: @document.public_id, expected_lock_version: @document.lock_version } }, class: "dropdown-item text-red-700 focus-visible:text-white dark:text-red-400 dark:focus-visible:text-white", data: { turbo_confirm: t("data_console.memory.delete_confirmation"), turbo_confirm_tone: "error" } %>
+      <% end %>
     </div>
   <% end %>
-  <p class="text-xs text-base-content/60"><%= t("data_console.memory.retention") %></p>
+<% end %>
+<%= render layout: "memory_collections/shell", locals: { back_path: memory_collection_documents_path(@collection, inventory: inventory), back_label: memory_collection_name(@collection), error: @error, title: @document.name, description: @document.description, actions: actions } do %>
+  <% unless @data_writable %>
+    <p role="status" class="notice-info"><%= t(@collection.archived? ? "memory_collections.archived_help" : "data_console.read_only") %></p>
+  <% end %>
+  <%= render "shared/directory_facts", facts: [
+    [t("data_console.size"), t("data_console.size_in_bytes", bytes: number_with_delimiter(@document.bytesize))],
+    [t("data_console.updated_at"), local_time_tag(@document.memory_document_version.created_at)],
+  ] %>
+  <section aria-labelledby="memory-content-heading">
+    <h2 id="memory-content-heading" class="section-heading"><%= t("data_console.memory.content") %></h2>
+    <div class="ruled-section mt-4 min-w-0 pt-3 [&_pre]:text-base/6 sm:[&_pre]:text-sm/6">
+      <%= render "work/copyable_text", text: @document.content %>
+    </div>
+  </section>
+  <details class="detail-disclosure">
+    <summary><%= t("data_console.details") %></summary>
+    <%= render "shared/facts_panel", facts: {
+      t("data_console.version") => number_with_delimiter(@document.lock_version),
+      t("data_console.identifier") => render("shared/copyable_id", value: @document.public_id),
+    } %>
+  </details>
 <% end %>

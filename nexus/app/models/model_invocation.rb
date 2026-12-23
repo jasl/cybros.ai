@@ -136,7 +136,11 @@ class ModelInvocation < ApplicationRecord
 
   # Selection is already resolved. Each caller owns the request options,
   # creation key and owner, along with the surrounding transaction.
+  INTERACTIVE_PRIORITY = 1
+  BACKGROUND_PRIORITY = 0
+
   def self.create_for_selection(selection:, **attributes)
+    attributes[:priority] ||= default_priority_for(attributes)
     create!(
       **attributes,
       workload: selection.workload,
@@ -147,6 +151,23 @@ class ModelInvocation < ApplicationRecord
       admission_deadline_seconds:
         selection.execution_profile.total_execution_deadline_seconds
     )
+  end
+
+  def self.default_priority_for(attributes)
+    if attributes[:inference_request] || attributes[:inference_request_id]
+      INTERACTIVE_PRIORITY
+    elsif (conv = attributes[:conversation])
+      conv.schedule_id.nil? && conv.parent_conversation_id.nil? ? INTERACTIVE_PRIORITY : BACKGROUND_PRIORITY
+    elsif (run = attributes[:run])
+      host_conv = run.conversation
+      if host_conv
+        host_conv.schedule_id.nil? && host_conv.parent_conversation_id.nil? && run.turn&.origin == "person" ? INTERACTIVE_PRIORITY : BACKGROUND_PRIORITY
+      else
+        INTERACTIVE_PRIORITY
+      end
+    else
+      BACKGROUND_PRIORITY
+    end
   end
 
   def terminal? = TERMINAL_STATUSES.include?(status)
@@ -221,7 +242,19 @@ class ModelInvocation < ApplicationRecord
       refusal_category: refusal_category&.to_s&.first(64).presence,
       **(status.to_s == "canceled" ? { canceled_at: now } : {})
     )
+    self.class.notify_runner_after_commit(CUT_SIGNAL) if status.to_s == "canceled"
     true
+  end
+
+  NOTIFY_CHANNEL = "model_invocations_admitted".freeze
+  ADMIT_SIGNAL = "admit".freeze
+  CUT_SIGNAL = "cut".freeze
+
+  def self.notify_runner_after_commit(signal = ADMIT_SIGNAL)
+    sql = sanitize_sql_array(["SELECT pg_notify(?, ?)", NOTIFY_CHANNEL, signal.to_s])
+    ApplicationRecord.current_transaction.after_commit do
+      ApplicationRecord.with_connection { |connection| connection.execute(sql) }
+    end
   end
 
   # The invocation namespace's own idempotency key, derived from the branch

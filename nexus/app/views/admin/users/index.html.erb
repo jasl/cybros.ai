@@ -1,68 +1,65 @@
 <% content_for :title, t("admin.users.index.users") %>
 
 <div class="space-y-6">
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div class="space-y-1">
-      <h1 class="text-xl font-medium tracking-tight"><%= t("admin.users.index.users") %></h1>
-      <p class="text-sm text-base-content/60"><%= t("admin.users.index.description") %></p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <%= link_to t("admin.users.index.invitations"), admin_invitations_path, class: "btn btn-ghost btn-sm" %>
-      <% unless Current.account.sso_only? %>
-        <%= link_to t("admin.users.index.add_user"), new_admin_user_path, class: "btn btn-primary btn-sm" %>
+  <% filters = capture do %>
+    <%= form_with url: admin_users_path, method: :get, class: "inventory-filters", role: "search" do |form| %>
+      <%= render "shared/directory_search", form:, label: t("admin.users.index.search"), query: @query,
+        placeholder: t("admin.users.index.search_placeholder"), maxlength: Admin::UsersController::SEARCH_QUERY_MAX_LENGTH %>
+      <div>
+        <%= form.label :status, t("admin.users.index.status"), class: "form-label" %>
+        <%= form.select :status, [[t("admin.users.index.all_statuses"), ""]] + User.statuses.keys.map { |status| [t("members.statuses.#{status}"), status] }, { selected: @status }, class: "form-select" %>
+      </div>
+      <%= form.submit t("admin.users.index.apply"), class: "action-secondary" %>
+      <% if @query.present? || @status %>
+        <%= link_to t("admin.users.index.clear"), admin_users_path, class: "action-quiet action-small" %>
       <% end %>
-    </div>
-  </header>
-
-  <%= form_with url: admin_users_path, method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
-    <div class="min-w-48 flex-1">
-      <%= form.label :query, t("admin.users.index.search"), class: "label text-xs" %>
-      <%= form.search_field :query, value: @query, maxlength: Admin::UsersController::SEARCH_QUERY_MAX_LENGTH, placeholder: t("admin.users.index.search_placeholder"), class: "input input-sm w-full" %>
-    </div>
-    <div>
-      <%= form.label :status, t("admin.users.index.status"), class: "label text-xs" %>
-      <%= form.select :status, [[t("admin.users.index.all_statuses"), ""]] + User.statuses.keys.map { |status| [t("members.statuses.#{status}"), status] }, { selected: @status }, class: "select select-sm" %>
-    </div>
-    <%= form.submit t("admin.users.index.apply"), class: "btn btn-sm btn-ghost" %>
-    <% if @query.present? || @status %>
-      <%= link_to t("admin.users.index.clear"), admin_users_path, class: "btn btn-sm btn-ghost" %>
     <% end %>
   <% end %>
+  <%= render layout: "shared/page_header", locals: { filters:, title: t("admin.users.index.users"), description: t("admin.users.index.description") } do %>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to t("admin.users.index.invitations"), admin_invitations_path, class: "action-quiet action-small" %>
+      <% unless Current.account.sso_only? %>
+        <%= link_to t("admin.users.index.add_user"), new_admin_user_path, class: "action-primary" %>
+      <% end %>
+    </div>
+  <% end %>
 
-  <section class="overflow-x-auto rounded-box border border-base-300 bg-base-200">
+  <%= render layout: "shared/table_panel", locals: { pagy: @users_pagy, noun: "users", aria_label: t("admin.users.index.users_pages") } do %>
     <% if @users.any? %>
-      <table class="table">
+      <table class="data-table tabular-nums @3xl:table-fixed" aria-label="<%= t("admin.users.index.users") %>">
         <thead>
           <tr>
-            <th><%= t("admin.users.index.user") %></th>
-            <th><%= t("admin.users.index.role") %></th>
-            <th><%= t("admin.users.index.status") %></th>
-            <th class="hidden lg:table-cell"><%= t("admin.users.index.joined") %></th>
-            <th><span class="sr-only"><%= t("admin.users.index.actions") %></span></th>
+            <th scope="col" class="@3xl:w-[21%]"><%= t("admin.users.index.user") %></th>
+            <th scope="col" class="hidden @3xl:table-cell @3xl:w-[11%]"><%= t("admin.users.index.role") %></th>
+            <th scope="col" class="hidden @3xl:table-cell @3xl:w-[15%]"><%= t("admin.users.index.status") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-[19%]"><%= t("admin.users.cost_limits.current_month") %></th>
+            <th scope="col" class="hidden text-end @3xl:table-cell @3xl:w-[19%]"><%= t("admin.users.cost_limits.cost_limit") %></th>
+            <th scope="col" class="hidden @3xl:table-cell"><%= t("admin.users.index.joined") %></th>
           </tr>
         </thead>
         <tbody>
+          <% cost_unit = Current.account.cost_unit %>
           <% @users.each do |user| %>
-            <tr data-user-id="<%= user.public_id %>">
-              <td class="min-w-44">
-                <%= link_to member_display_name(user), admin_user_path(user), class: "font-medium link link-hover" %>
-                <p class="mt-1 text-xs text-base-content/60 hyphens-none wrap-anywhere"><%= user.email %></p>
-              </td>
-              <td><span class="badge badge-ghost badge-sm whitespace-nowrap"><%= t("members.role_options.#{user.role}") %></span></td>
-              <td><span class="<%= badge_classes(user.active?, tone: :success, extra: "whitespace-nowrap") %>"><%= t("members.statuses.#{user.status}") %></span></td>
-              <td class="hidden text-base-content/60 whitespace-nowrap lg:table-cell"><%= l(user.created_at.to_date, format: :long) %></td>
-              <td><%= link_to t("admin.users.index.manage"), admin_user_path(user), class: "btn btn-ghost btn-sm", aria: { label: t("admin.users.index.manage_user", name: member_display_name(user)) } %></td>
+            <% usage = @usage_by_user.fetch(user.public_id) %>
+            <tr class="relative" data-user-id="<%= user.public_id %>">
+              <% joined_on = user.created_at.to_date %>
+              <% details = [
+                [t("admin.users.index.role"), t("members.role_options.#{user.role}")],
+                [t("admin.users.index.status"), tag.span(t("members.statuses.#{user.status}"), class: status_badge_classes(user.status, extra: "whitespace-nowrap"))],
+                [t("admin.users.cost_limits.current_month"), render("shared/usage_cell", totals: usage.current_month, cost_unit:)],
+                [t("admin.users.cost_limits.cost_limit"), render("shared/cost_limit_cell", usage:, cost_unit:)],
+                [t("admin.users.index.joined"), tag.time(l(joined_on), datetime: joined_on.iso8601, title: l(joined_on, format: :long))],
+              ] %>
+              <%= render layout: "shared/stacked_table_cells", locals: { details: } do %>
+                <%= link_to member_display_name(user), admin_user_path(user), class: "row-link font-medium text-link wrap-anywhere" %>
+                <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400 hyphens-none wrap-anywhere"><%= user.email %></p>
+              <% end %>
             </tr>
           <% end %>
         </tbody>
       </table>
     <% else %>
-      <div class="p-10 text-center">
-        <p class="text-sm font-medium"><%= t("admin.users.index.no_users") %></p>
-        <p class="mt-1 text-sm text-base-content/60"><%= t("admin.users.index.no_users_hint") %></p>
-      </div>
+      <%= render "shared/empty_state", title: t("admin.users.index.no_users"), description: t("admin.users.index.no_users_hint"), icon: "heroicons--users", standalone: true %>
     <% end %>
-  </section>
-
-  <%= render "shared/pagination_footer", pagy: @users_pagy, noun: "users", aria_label: t("admin.users.index.users_pages") %>
+  <% end %>
 </div>

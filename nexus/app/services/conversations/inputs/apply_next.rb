@@ -45,10 +45,8 @@ module Conversations
       end
 
       def call
+        prepare_speaker_defaults_ahead
         outcome = nil
-        # Preparation may insert a User/Speaker FK. Release the host first,
-        # then resolve the actual head again under its lock. One retry covers
-        # ordinary first use; continued edits leave the queue for its normal wake.
         2.times do
           @memory_preparation = nil
           outcome = materialize_next
@@ -61,6 +59,25 @@ module Conversations
       end
 
       private
+
+        def prepare_speaker_defaults_ahead
+          head = Input.where(host_type: "Conversation", host_id: @conversation_id)
+            .waiting_at(DatabaseClock.now).first
+          return if head.nil? || head.kernel_origin?
+
+          conversation = Conversation.find_by(id: @conversation_id)
+          return if conversation.nil? || conversation.tombstoned?
+
+          context = MemoryDocuments::Context.new(
+            workspace: conversation.workspace,
+            conversation: conversation,
+            principal: head.processing_user,
+            configuration: head.execution_memory_context,
+            agent: head.execution_agent,
+            execution: true
+          )
+          context.prepare_defaults if context.defaults_missing?
+        end
 
         def materialize_next
           outcome = ApplicationRecord.transaction(requires_new: true) do
@@ -603,8 +620,6 @@ module Conversations
           resolved.resolved? ? [resolved.selection, nil, prepared] : [nil, resolved.refusal]
         end
 
-        # Authored trailing work needs the same Run owner as declared tools.
-        # Every other principal's head remains one model call.
         def materialize_head(input, selection, normalized, assembled)
           if input.kernel_origin? || input.steps.present? || input.execution_configuration&.tool_approval_required?
             materialize_loop(input, selection, normalized.value.value, normalized.value.uploads, assembled)
